@@ -28,7 +28,7 @@ function readProfile(slot = 1): Profile | null {
     const saved = JSON.parse(raw) as Profile;
     const vehicles = saved.fleet?.vehicles?.length ? saved.fleet.vehicles : INITIAL_FLEET.vehicles;
     const selectedVehicleId = vehicles.some(vehicle => vehicle.id === saved.fleet?.selectedVehicleId) ? saved.fleet!.selectedVehicleId : vehicles[0].id;
-    return { ...saved, saveVersion: 8, business: { ...INITIAL_BUSINESS, ...(saved.business ?? {}), buildings: saved.business?.buildings ?? [], employees: saved.business?.employees ?? [] }, worldDay: saved.worldDay ?? 1, visitedCities: saved.visitedCities?.length ? saved.visitedCities : [saved.currentCity ?? "Yangon"], campaign: { ...INITIAL_CAMPAIGN, ...(saved.campaign ?? {}), completed: saved.campaign?.completed ?? [] }, rivals: { ...INITIAL_RIVALS, ...(saved.rivals ?? {}), traders: (saved.rivals?.traders ?? INITIAL_RIVALS.traders).map(trader => ({ ...trader, inventory: trader.inventory ?? {}, goodsBought: trader.goodsBought ?? 0, goodsSold: trader.goodsSold ?? 0, lastTrade: trader.lastTrade ?? "No recent trade" })) }, fleet: { ...INITIAL_FLEET, ...(saved.fleet ?? {}), vehicles: vehicles.map(vehicle => ({ ...vehicle, level: vehicle.level ?? 1 })), selectedVehicleId, cargo: { ...INITIAL_FLEET.cargo, ...(saved.fleet?.cargo ?? {}) } }, market: { ...INITIAL_MARKET, ...(saved.market ?? {}), inventory: { ...INITIAL_MARKET.inventory, ...(saved.market?.inventory ?? {}) } } };
+    return { ...saved, saveVersion: 8, business: { ...INITIAL_BUSINESS, ...(saved.business ?? {}), buildings: saved.business?.buildings ?? [], employees: saved.business?.employees ?? [] }, worldDay: saved.worldDay ?? 1, visitedCities: saved.visitedCities?.length ? saved.visitedCities : [saved.currentCity ?? "Yangon"], campaign: { ...INITIAL_CAMPAIGN, ...(saved.campaign ?? {}), completed: saved.campaign?.completed ?? [] }, rivals: { ...INITIAL_RIVALS, ...(saved.rivals ?? {}), traders: (saved.rivals?.traders ?? INITIAL_RIVALS.traders).map(trader => ({ ...trader, inventory: trader.inventory ?? {}, goodsBought: trader.goodsBought ?? 0, goodsSold: trader.goodsSold ?? 0, lastTrade: trader.lastTrade ?? "No recent trade" })) }, fleet: { ...INITIAL_FLEET, ...(saved.fleet ?? {}), vehicles: vehicles.map(vehicle => ({ ...vehicle, level: vehicle.level ?? 1 })), selectedVehicleId, cargo: { ...INITIAL_FLEET.cargo, ...(saved.fleet?.cargo ?? {}) } }, market: { ...INITIAL_MARKET, ...(saved.market ?? {}), history: saved.market?.history ?? [], inventory: { ...INITIAL_MARKET.inventory, ...(saved.market?.inventory ?? {}) } } };
   } catch { return null; }
 }
 function persist(profile: Profile, slot = 1) { localStorage.setItem(slotKey(slot), JSON.stringify({ ...profile, saveVersion: 8 })); }
@@ -218,12 +218,16 @@ export default function App() {
     const owned = market.inventory[goodId] ?? 0;
     if (action === "buy") {
       if (market.wallet < price) { setNotice("Not enough coins for this purchase."); return; }
-      const next = { ...market, wallet: market.wallet - price, inventory: { ...market.inventory, [goodId]: owned + 1 }, transactions: market.transactions + 1 };
+      const nextWallet = market.wallet - price;
+      const entry = { id: `${worldDay}-${market.transactions + 1}-${goodId}-buy`, day: worldDay, city: selectedCity, goodId, goodName: good.name, action: "buy" as const, quantity: 1, unitPrice: price, total: price, walletAfter: nextWallet };
+      const next = { ...market, wallet: nextWallet, inventory: { ...market.inventory, [goodId]: owned + 1 }, transactions: market.transactions + 1, history: [entry, ...(market.history ?? [])].slice(0, 100) };
       updateSave(next); setNotice(`Bought 1 ${good.name} for ${price.toLocaleString()} coins.`);
     } else {
       if (owned < 1) { setNotice("You do not have this item in your inventory."); return; }
       const revenue = Math.round(price * 0.9);
-      const next = { ...market, wallet: market.wallet + revenue, inventory: { ...market.inventory, [goodId]: owned - 1 }, totalProfit: market.totalProfit + revenue - good.basePrice, transactions: market.transactions + 1 };
+      const nextWallet = market.wallet + revenue;
+      const entry = { id: `${worldDay}-${market.transactions + 1}-${goodId}-sell`, day: worldDay, city: selectedCity, goodId, goodName: good.name, action: "sell" as const, quantity: 1, unitPrice: revenue, total: revenue, walletAfter: nextWallet };
+      const next = { ...market, wallet: nextWallet, inventory: { ...market.inventory, [goodId]: owned - 1 }, totalProfit: market.totalProfit + revenue - good.basePrice, transactions: market.transactions + 1, history: [entry, ...(market.history ?? [])].slice(0, 100) };
       updateSave(next); setNotice(`Sold 1 ${good.name} for ${revenue.toLocaleString()} coins.`);
     }
   }
@@ -368,6 +372,8 @@ export default function App() {
           <div className="good-top"><span className="good-icon">{good.icon}</span><span className="good-category">{good.category}</span></div><strong className="good-name">{good.name}</strong><div className="good-price">{price.toLocaleString()} <small>coins / unit</small></div><div className="good-owned">IN STOCK: {owned}</div>
           <div className="trade-actions"><button onClick={() => trade(good.id,"buy")} disabled={market.wallet < price}>BUY 1</button><button onClick={() => trade(good.id,"sell")} disabled={owned < 1}>SELL 1</button></div>
         </article>; })}</div>
+        <div className="eyebrow garage-subhead">RECENT TRANSACTIONS</div>
+        <div className="transaction-history">{(market.history ?? []).slice(0, 12).map(entry => <article className="transaction-row" key={entry.id}><span className={entry.action === "buy" ? "transaction-buy" : "transaction-sell"}>{entry.action.toUpperCase()}</span><div><strong>{entry.goodName} × {entry.quantity}</strong><small>DAY {entry.day} • {entry.city}</small></div><b>{entry.action === "buy" ? "−" : "+"}{entry.total.toLocaleString()} COINS</b></article>)}{!(market.history?.length) && <p className="market-footnote">Your completed buy and sell orders will appear here.</p>}</div>
         <p className="market-footnote">*Profit is an approximate realized margin against each item's base game price. All prices are fictional game-balance values, not real-world market prices.</p>
         <button className="secondary-button" onClick={() => setScreen("map")}>RETURN TO WORLD MAP</button>
       </section>}
