@@ -6,6 +6,7 @@ import { INITIAL_FLEET, VEHICLE_CATALOG, cargoUnits, loadCargo, unloadCargo, sel
 
 type Profile = { traderName: string; companyName: string; selectedCity?: string; currentCity?: string; market?: MarketState; fleet?: FleetState; saveVersion?: number };
 const PROFILE_KEY = "golden-routes-profile";
+const slotKey = (slot: number) => `golden-routes-save-slot-${slot}`;
 const cities = [
   { name: "Yangon", region: "Lower Myanmar", specialty: "Port • Textiles", description: "Your starting trading hub and gateway to the sea." },
   { name: "Mandalay", region: "Central Myanmar", specialty: "Silk • Handicrafts", description: "A central market known for traditional crafts." },
@@ -14,21 +15,22 @@ const cities = [
   { name: "Taunggyi", region: "Shan Highlands", specialty: "Tea • Coffee", description: "Highland produce brings new opportunities." },
   { name: "Mawlamyine", region: "Southern Coast", specialty: "Seafood • Rubber", description: "A coastal market with southern trade goods." },
 ];
-function readProfile(): Profile | null {
+function readProfile(slot = 1): Profile | null {
   try {
-    const raw = localStorage.getItem(PROFILE_KEY);
+    const raw = localStorage.getItem(slotKey(slot)) ?? (slot === 1 ? localStorage.getItem(PROFILE_KEY) : null);
     if (!raw) return null;
     const saved = JSON.parse(raw) as Profile;
     const vehicles = saved.fleet?.vehicles?.length ? saved.fleet.vehicles : INITIAL_FLEET.vehicles;
     const selectedVehicleId = vehicles.some(vehicle => vehicle.id === saved.fleet?.selectedVehicleId) ? saved.fleet!.selectedVehicleId : vehicles[0].id;
-    return { ...saved, saveVersion: 5, fleet: { ...INITIAL_FLEET, ...(saved.fleet ?? {}), vehicles, selectedVehicleId, cargo: { ...INITIAL_FLEET.cargo, ...(saved.fleet?.cargo ?? {}) } }, market: { ...INITIAL_MARKET, ...(saved.market ?? {}), inventory: { ...INITIAL_MARKET.inventory, ...(saved.market?.inventory ?? {}) } } };
+    return { ...saved, saveVersion: 6, fleet: { ...INITIAL_FLEET, ...(saved.fleet ?? {}), vehicles, selectedVehicleId, cargo: { ...INITIAL_FLEET.cargo, ...(saved.fleet?.cargo ?? {}) } }, market: { ...INITIAL_MARKET, ...(saved.market ?? {}), inventory: { ...INITIAL_MARKET.inventory, ...(saved.market?.inventory ?? {}) } } };
   } catch { return null; }
 }
-function persist(profile: Profile) { localStorage.setItem(PROFILE_KEY, JSON.stringify({ ...profile, saveVersion: 5 })); }
+function persist(profile: Profile, slot = 1) { localStorage.setItem(slotKey(slot), JSON.stringify({ ...profile, saveVersion: 6 })); }
 
 export default function App() {
   const [screen, setScreen] = useState<"menu" | "new-game" | "map" | "market" | "journey" | "garage">("menu");
-  const [profile, setProfile] = useState<Profile | null>(readProfile);
+  const [activeSlot, setActiveSlot] = useState(1);
+  const [profile, setProfile] = useState<Profile | null>(() => readProfile(1));
   const [traderName, setTraderName] = useState(profile?.traderName ?? "");
   const [companyName, setCompanyName] = useState(profile?.companyName ?? "");
   const [selectedCity, setSelectedCity] = useState<string | null>(profile?.selectedCity ?? "Yangon");
@@ -41,7 +43,7 @@ export default function App() {
     setMarket(nextMarket);
     if (currentProfile) {
       const next = { ...currentProfile, selectedCity: city, market: nextMarket, fleet, saveVersion: 5 };
-      persist(next); setProfile(next);
+      persist(next, activeSlot); setProfile(next);
     }
   }
   function beginAdventure() {
@@ -50,7 +52,7 @@ export default function App() {
     persist(next); setProfile(next); setMarket(INITIAL_MARKET); setFleet(INITIAL_FLEET); setSelectedCity("Yangon"); setCurrentCity("Yangon"); setNotice("Welcome! Your first stock is ready to trade."); setScreen("map");
   }
   function continueGame() {
-    const saved = readProfile();
+    const saved = readProfile(activeSlot);
     if (saved) { setProfile(saved); setMarket(saved.market ?? INITIAL_MARKET); setFleet(saved.fleet ?? INITIAL_FLEET); setSelectedCity(saved.selectedCity ?? saved.currentCity ?? "Yangon"); setCurrentCity(saved.currentCity ?? "Yangon"); setScreen("map"); }
     else setScreen("new-game");
   }
@@ -96,11 +98,11 @@ export default function App() {
   return (
     <main className="game-shell">
       <div className="ambient ambient-one" /><div className="ambient ambient-two" />
-      <header className="topbar"><span className="brand-mark">GR</span><span className="topbar-label">MYANMAR • TRADING • ADVENTURE</span><span className="build-tag">PROTOTYPE 0.5 • FLEET</span></header>
+      <header className="topbar"><span className="brand-mark">GR</span><span className="topbar-label">MYANMAR • TRADING • ADVENTURE</span><span className="build-tag">PROTOTYPE 0.6 • SAVE SLOTS</span></header>
       {screen === "menu" && <section className="hero-panel">
         <div className="eyebrow">A JOURNEY THROUGH THE GOLDEN LAND</div><h1>GOLDEN <span>ROUTES</span></h1><p className="subtitle">THE MYANMAR TRADING ADVENTURE</p>
         <p className="intro">Begin with a small trade. Build a network. Create your legacy across Myanmar.</p>
-        <div className="menu-actions"><button className="primary-button" onClick={() => setScreen("new-game")}>NEW GAME <span>→</span></button><button className="secondary-button" onClick={continueGame}>CONTINUE</button></div>
+        <div className="save-slot-picker"><div className="eyebrow">SELECT SAVE SLOT</div><div className="save-slot-list">{[1,2,3].map(slot => <button key={slot} className={activeSlot === slot ? "save-slot active" : "save-slot"} onClick={() => { setActiveSlot(slot); setProfile(readProfile(slot)); }}>{`SLOT ${slot}`}<small>{readProfile(slot)?.traderName ?? "EMPTY"}</small></button>)}</div></div><div className="menu-actions"><button className="primary-button" onClick={() => setScreen("new-game")}>NEW GAME <span>→</span></button><button className="secondary-button" onClick={continueGame}>CONTINUE SLOT {activeSlot}</button></div>
         <div className="feature-row"><span>✦ OFFLINE FIRST</span><span>✦ SIX STARTING CITIES</span><span>✦ BUILD YOUR EMPIRE</span></div>
       </section>}
       {screen === "new-game" && <section className="setup-panel">
