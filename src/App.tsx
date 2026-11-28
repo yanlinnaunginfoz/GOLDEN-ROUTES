@@ -19,7 +19,9 @@ function readProfile(): Profile | null {
     const raw = localStorage.getItem(PROFILE_KEY);
     if (!raw) return null;
     const saved = JSON.parse(raw) as Profile;
-    return { ...saved, saveVersion: 5, fleet: { ...INITIAL_FLEET, ...(saved.fleet ?? {}), vehicles: saved.fleet?.vehicles?.length ? saved.fleet.vehicles : INITIAL_FLEET.vehicles, cargo: { ...INITIAL_FLEET.cargo, ...(saved.fleet?.cargo ?? {}) } }, market: { ...INITIAL_MARKET, ...(saved.market ?? {}), inventory: { ...INITIAL_MARKET.inventory, ...(saved.market?.inventory ?? {}) } } };
+    const vehicles = saved.fleet?.vehicles?.length ? saved.fleet.vehicles : INITIAL_FLEET.vehicles;
+    const selectedVehicleId = vehicles.some(vehicle => vehicle.id === saved.fleet?.selectedVehicleId) ? saved.fleet!.selectedVehicleId : vehicles[0].id;
+    return { ...saved, saveVersion: 5, fleet: { ...INITIAL_FLEET, ...(saved.fleet ?? {}), vehicles, selectedVehicleId, cargo: { ...INITIAL_FLEET.cargo, ...(saved.fleet?.cargo ?? {}) } }, market: { ...INITIAL_MARKET, ...(saved.market ?? {}), inventory: { ...INITIAL_MARKET.inventory, ...(saved.market?.inventory ?? {}) } } };
   } catch { return null; }
 }
 function persist(profile: Profile) { localStorage.setItem(PROFILE_KEY, JSON.stringify({ ...profile, saveVersion: 5 })); }
@@ -94,7 +96,7 @@ export default function App() {
   return (
     <main className="game-shell">
       <div className="ambient ambient-one" /><div className="ambient ambient-two" />
-      <header className="topbar"><span className="brand-mark">GR</span><span className="topbar-label">MYANMAR • TRADING • ADVENTURE</span><span className="build-tag">PROTOTYPE 0.3 • MARKET</span></header>
+      <header className="topbar"><span className="brand-mark">GR</span><span className="topbar-label">MYANMAR • TRADING • ADVENTURE</span><span className="build-tag">PROTOTYPE 0.5 • FLEET</span></header>
       {screen === "menu" && <section className="hero-panel">
         <div className="eyebrow">A JOURNEY THROUGH THE GOLDEN LAND</div><h1>GOLDEN <span>ROUTES</span></h1><p className="subtitle">THE MYANMAR TRADING ADVENTURE</p>
         <p className="intro">Begin with a small trade. Build a network. Create your legacy across Myanmar.</p>
