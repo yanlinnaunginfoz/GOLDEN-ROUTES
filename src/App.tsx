@@ -33,7 +33,7 @@ function readProfile(slot = 1): Profile | null {
     const saved = JSON.parse(raw) as Profile;
     const vehicles = saved.fleet?.vehicles?.length ? saved.fleet.vehicles : INITIAL_FLEET.vehicles;
     const selectedVehicleId = vehicles.some(vehicle => vehicle.id === saved.fleet?.selectedVehicleId) ? saved.fleet!.selectedVehicleId : vehicles[0].id;
-    return { ...saved, saveVersion: 9, business: { ...INITIAL_BUSINESS, ...(saved.business ?? {}), buildings: saved.business?.buildings ?? [], employees: saved.business?.employees ?? [] }, worldDay: saved.worldDay ?? 1, visitedCities: saved.visitedCities?.length ? saved.visitedCities : [saved.currentCity ?? "Yangon"], campaign: { ...INITIAL_CAMPAIGN, ...(saved.campaign ?? {}), completed: saved.campaign?.completed ?? [] }, rivals: { ...INITIAL_RIVALS, ...(saved.rivals ?? {}), traders: (saved.rivals?.traders ?? INITIAL_RIVALS.traders).map(trader => ({ ...trader, inventory: trader.inventory ?? {}, goodsBought: trader.goodsBought ?? 0, goodsSold: trader.goodsSold ?? 0, lastTrade: trader.lastTrade ?? "No recent trade" })) }, fleet: { ...INITIAL_FLEET, ...(saved.fleet ?? {}), vehicles: vehicles.map(vehicle => ({ ...vehicle, level: vehicle.level ?? 1 })), selectedVehicleId, cargo: { ...INITIAL_FLEET.cargo, ...(saved.fleet?.cargo ?? {}) } }, market: { ...INITIAL_MARKET, ...(saved.market ?? {}), history: saved.market?.history ?? [], inventory: { ...INITIAL_MARKET.inventory, ...(saved.market?.inventory ?? {}) } } };
+    return { ...saved, logistics: saved.logistics ?? INITIAL_LOGISTICS, saveVersion: 9, business: { ...INITIAL_BUSINESS, ...(saved.business ?? {}), buildings: saved.business?.buildings ?? [], employees: saved.business?.employees ?? [] }, worldDay: saved.worldDay ?? 1, visitedCities: saved.visitedCities?.length ? saved.visitedCities : [saved.currentCity ?? "Yangon"], campaign: { ...INITIAL_CAMPAIGN, ...(saved.campaign ?? {}), completed: saved.campaign?.completed ?? [] }, rivals: { ...INITIAL_RIVALS, ...(saved.rivals ?? {}), traders: (saved.rivals?.traders ?? INITIAL_RIVALS.traders).map(trader => ({ ...trader, inventory: trader.inventory ?? {}, goodsBought: trader.goodsBought ?? 0, goodsSold: trader.goodsSold ?? 0, lastTrade: trader.lastTrade ?? "No recent trade" })) }, fleet: { ...INITIAL_FLEET, ...(saved.fleet ?? {}), vehicles: vehicles.map(vehicle => ({ ...vehicle, level: vehicle.level ?? 1 })), selectedVehicleId, cargo: { ...INITIAL_FLEET.cargo, ...(saved.fleet?.cargo ?? {}) } }, market: { ...INITIAL_MARKET, ...(saved.market ?? {}), history: saved.market?.history ?? [], inventory: { ...INITIAL_MARKET.inventory, ...(saved.market?.inventory ?? {}) } } };
   } catch { return null; }
 }
 function persist(profile: Profile, slot = 1) { localStorage.setItem(slotKey(slot), JSON.stringify({ ...profile, saveVersion: 9 })); }
@@ -71,7 +71,7 @@ export default function App() {
       setTravelReport(null); setScreen("map");
     }, 2600);
     return () => window.clearTimeout(timer);
-  }, [travelReport, profile, activeSlot, visitedCities, market, fleet]);
+  }, [travelReport, profile, activeSlot, visitedCities, market, fleet, logistics]);
   function updateSave(nextMarket: MarketState, city = selectedCity ?? "Yangon", currentProfile = profile, currentRivals = rivals) {
     setMarket(nextMarket); setRivals(currentRivals);
     if (currentProfile) {
