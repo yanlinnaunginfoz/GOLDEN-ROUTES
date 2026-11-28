@@ -8,6 +8,7 @@ import { CAMPAIGN_CHAPTERS, INITIAL_CAMPAIGN, campaignComplete, campaignProgress
 import { marketEventForDay, marketEventMultiplier } from "./game/marketEvents";
 import { INITIAL_RIVALS, rivalMarketMultiplier, simulateRivalDays, type RivalState } from "./game/rivals";
 import { GAME_CHARACTERS } from "./game/characters";
+import { getChapterDialogue, getDialogueNode } from "./game/dialogue";
 
 type Profile = { traderName: string; companyName: string; avatar?: string; selectedCity?: string; currentCity?: string; market?: MarketState; fleet?: FleetState; business?: BusinessState; worldDay?: number; visitedCities?: string[]; campaign?: CampaignState; rivals?: RivalState; saveVersion?: number };
 const PROFILE_KEY = "golden-routes-profile";
@@ -50,7 +51,7 @@ export default function App() {
   const [campaign, setCampaign] = useState<CampaignState>(profile?.campaign ?? INITIAL_CAMPAIGN);
   const [rivals, setRivals] = useState<RivalState>(profile?.rivals ?? INITIAL_RIVALS);
   const [notice, setNotice] = useState("Your trading journey begins with 10,000 coins.");
-  const [travelReport, setTravelReport] = useState<{ from: string; to: string; mode: TransportMode; hours: number; fare: number; eventTitle: string; eventDescription: string } | null>(null);
+  const [travelReport, setTravelReport] = useState<{ from: string; to: string; mode: TransportMode; hours: number; fare: number; eventTitle: string; eventDescription: string } | null>(null);\n  const [dialogueNodeId, setDialogueNodeId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!travelReport) return;
@@ -234,7 +235,7 @@ export default function App() {
   const destination = cities.find(city => city.name === selectedCity);
   const totalItems = Object.values(market.inventory).reduce((sum, count) => sum + count, 0);
   const campaignStats: CampaignStats = { trades: market.transactions, wallet: market.wallet, visitedCities: visitedCities.length, businesses: business.buildings.length, employees: business.employees.length, vehicles: fleet.vehicles.length, cargo: cargoUnits(fleet.cargo) };
-  const activeChapter = CAMPAIGN_CHAPTERS[campaign.chapterIndex];
+  const activeChapter = CAMPAIGN_CHAPTERS[campaign.chapterIndex];\n  const chapterDialogue = activeChapter ? getChapterDialogue(activeChapter.id) : undefined;\n  const activeDialogueNode = chapterDialogue && dialogueNodeId ? getDialogueNode(chapterDialogue, dialogueNodeId) : undefined;\n  function openChapterDialogue() { if (chapterDialogue) setDialogueNodeId(chapterDialogue.opening); }\n  function advanceDialogue(nextId?: string) { if (nextId) setDialogueNodeId(nextId); else setDialogueNodeId(null); }
   function claimCampaignReward() {
     if (!activeChapter || !campaignComplete(activeChapter, campaignStats)) return;
     const nextCampaign = { chapterIndex: campaign.chapterIndex + 1, completed: [...campaign.completed, activeChapter.id] };
@@ -338,7 +339,7 @@ export default function App() {
         <h2>{activeChapter ? activeChapter.title : "Free Trading Mode"}</h2>
         {activeChapter ? <>
           <div className="campaign-mentor">GUIDED BY {activeChapter.mentor.toUpperCase()}</div>
-          <p className="campaign-story">{activeChapter.story}</p>
+          <p className="campaign-story">{activeChapter.story}</p>\n          {!dialogueNodeId && <button className="secondary-button" onClick={openChapterDialogue}>TALK TO {activeChapter.mentor.toUpperCase()} · STORY BRIEFING</button>}\n          {activeDialogueNode && <div className="dialogue-panel" role="region" aria-label="Campaign character dialogue"><div className="dialogue-character"><span className="dialogue-portrait">{activeDialogueNode.portrait}</span><div><span className="eyebrow">CAMPAIGN CONVERSATION</span><strong>{activeDialogueNode.speaker}</strong></div></div><p className="dialogue-text">{activeDialogueNode.text}</p>{activeDialogueNode.choices ? <div className="dialogue-choices">{activeDialogueNode.choices.map(choice => <button className="secondary-button" key={choice.id} onClick={() => advanceDialogue(choice.next)}>{choice.label}</button>)}</div> : <button className="primary-button full-button" onClick={() => advanceDialogue(activeDialogueNode.next)}>{activeDialogueNode.next ? "CONTINUE CONVERSATION →" : "CLOSE CONVERSATION"}</button>}</div>}
           <div className="campaign-objective"><span>CHAPTER {activeChapter.id} OBJECTIVE</span><strong>{activeChapter.objective}</strong><div className="campaign-progress"><span style={{ width: (campaignProgress(activeChapter, campaignStats) * 100) + "%" }} /></div><small>{Math.round(campaignProgress(activeChapter, campaignStats) * 100)}% COMPLETE</small></div>
           <div className="journey-summary"><span>CHAPTER REWARD</span><strong>🪙 {activeChapter.reward.toLocaleString()}</strong></div>
           <button className="primary-button full-button" disabled={!campaignComplete(activeChapter, campaignStats)} onClick={claimCampaignReward}>CLAIM REWARD & CONTINUE →</button>
