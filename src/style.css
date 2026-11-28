@@ -104,3 +104,9 @@ input:focus{border-color:#e7c879}.full-button{width:100%;margin-top:16px}
 .journey-summary span{font-size:9px;letter-spacing:1.5px;color:#c9b987}
 .journey-summary strong{font:600 18px Cinzel,serif;color:#f4dfad}
 @media(max-width:700px){.transport-grid{grid-template-columns:1fr}.transport-card{display:grid;grid-template-columns:48px 1fr;align-items:center}.transport-card .transport-icon{grid-row:span 4}.transport-card small,.transport-card strong,.transport-stat,.transport-card b{grid-column:2}}
+
+/* Phase 5 — garage, owned fleet and cargo bay */
+.garage-subhead{margin:30px 0 12px;padding-top:18px;border-top:1px solid #d7b66a33}
+.fleet-select{width:100%;padding:10px 8px;border:1px solid #d7b66a66;background:#d7b66a14;color:#f4dfad;font-size:8px;letter-spacing:1px;font-weight:800}
+.fleet-select:disabled{opacity:.45;cursor:not-allowed}
+.garage-panel>.secondary-button{margin-top:16px}
