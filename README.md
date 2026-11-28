@@ -3,7 +3,7 @@
 
 An offline-first trading adventure prototype with fictionalized gameplay market hubs inspired by Myanmar.
 
-## Current prototype — Phase 6
+## Current prototype — Phase 7
 - React + TypeScript + Vite application shell
 - Phaser 3 interactive stylized trade-network map
 - Six selectable cities: Yangon, Mandalay, Bagan, Pathein, Taunggyi, Mawlamyine
@@ -17,6 +17,8 @@ An offline-first trading adventure prototype with fictionalized gameplay market 
 - Starter cargo truck is owned from the beginning; boat and train can be purchased in the garage
 - Garage supports active vehicle selection and one-unit cargo loading/unloading with capacity checks
 - Vehicle condition decreases after journeys; garage repairs restore condition for a coin cost, and zero-condition vehicles cannot dispatch
+- Company management: five business types, levels 1–5, employee roles, salaries, hiring fees, and daily income/expense settlement
+- Manual world-day progression updates business treasury and stores the current day in the selected save slot
 
 ## Run locally
 ```bash
@@ -35,12 +37,12 @@ npm run preview
 - The map is a stylized gameplay illustration, not a navigational map or statement of real transport availability.
 - Vehicle purchase prices, capacities, and condition are fictional gameplay balance values. Repair, upgrades, vehicle-specific cargo bays, and mode-specific route restrictions are future work.
 - Journey event selection is deterministic for repeatable prototype behavior; weather simulation and persistent world-time progression are future work.
-- Save data is stored in this browser only. Clearing browser data or using another browser/device can remove it. Multiple save slots and export/backup are future work.
-- Online multiplayer, story campaign, and business management are not implemented yet.
+- Save data is stored in this browser only. Clearing browser data or using another browser/device can remove it. Save export/backup is future work.
+- Online multiplayer and the full story campaign are not implemented yet. The business management loop is an early playable prototype.
 
 ## Roadmap
-1. Save export/import, vehicle upgrades, vehicle-specific cargo bays, and journey animation/events
-2. Versioned multiple save slots and story campaign
-3. Warehouses, trading posts, workshops, and business management
-4. Balance testing and automated production build checks
+1. Story campaign chapters, objectives, rival AI and narrative events
+2. Save export/import, vehicle upgrades, vehicle-specific cargo bays, and journey animation
+3. Balance and exploit testing for trading, business income, and vehicle economy
+4. Mobile UI polish, accessibility, and offline asset packaging
 5. Evaluate online features after the offline core is stable
