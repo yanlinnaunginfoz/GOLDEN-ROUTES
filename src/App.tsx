@@ -1,8 +1,9 @@
 import { useState } from "react";
 import PhaserWorldMap from "./game/PhaserWorldMap";
 import { GOODS, INITIAL_MARKET, cityPrice, type MarketState } from "./game/economy";
+import { TRANSPORTS, journeyQuote, journeyEvent, type TransportMode } from "./game/transport";
 
-type Profile = { traderName: string; companyName: string; selectedCity?: string; market?: MarketState; saveVersion?: number };
+type Profile = { traderName: string; companyName: string; selectedCity?: string; currentCity?: string; market?: MarketState; saveVersion?: number };
 const PROFILE_KEY = "golden-routes-profile";
 const cities = [
   { name: "Yangon", region: "Lower Myanmar", specialty: "Port • Textiles", description: "Your starting trading hub and gateway to the sea." },
@@ -23,11 +24,13 @@ function readProfile(): Profile | null {
 function persist(profile: Profile) { localStorage.setItem(PROFILE_KEY, JSON.stringify({ ...profile, saveVersion: 2 })); }
 
 export default function App() {
-  const [screen, setScreen] = useState<"menu" | "new-game" | "map" | "market">("menu");
+  const [screen, setScreen] = useState<"menu" | "new-game" | "map" | "market" | "journey">("menu");
   const [profile, setProfile] = useState<Profile | null>(readProfile);
   const [traderName, setTraderName] = useState(profile?.traderName ?? "");
   const [companyName, setCompanyName] = useState(profile?.companyName ?? "");
   const [selectedCity, setSelectedCity] = useState<string | null>(profile?.selectedCity ?? "Yangon");
+  const [currentCity, setCurrentCity] = useState(profile?.currentCity ?? "Yangon");
+  const [transportMode, setTransportMode] = useState<TransportMode>("truck");
   const [market, setMarket] = useState<MarketState>(profile?.market ?? INITIAL_MARKET);
   const [notice, setNotice] = useState("Your trading journey begins with 10,000 coins.");
 
@@ -40,19 +43,19 @@ export default function App() {
   }
   function beginAdventure() {
     if (!traderName.trim() || !companyName.trim()) return;
-    const next: Profile = { traderName: traderName.trim(), companyName: companyName.trim(), selectedCity: "Yangon", market: INITIAL_MARKET, saveVersion: 2 };
-    persist(next); setProfile(next); setMarket(INITIAL_MARKET); setSelectedCity("Yangon"); setNotice("Welcome! Your first stock is ready to trade."); setScreen("map");
+    const next: Profile = { traderName: traderName.trim(), companyName: companyName.trim(), selectedCity: "Yangon", currentCity: "Yangon", market: INITIAL_MARKET, saveVersion: 3 };
+    persist(next); setProfile(next); setMarket(INITIAL_MARKET); setSelectedCity("Yangon"); setCurrentCity("Yangon"); setNotice("Welcome! Your first stock is ready to trade."); setScreen("map");
   }
   function continueGame() {
     const saved = readProfile();
-    if (saved) { setProfile(saved); setMarket(saved.market ?? INITIAL_MARKET); setSelectedCity(saved.selectedCity ?? "Yangon"); setScreen("map"); }
+    if (saved) { setProfile(saved); setMarket(saved.market ?? INITIAL_MARKET); setSelectedCity(saved.selectedCity ?? saved.currentCity ?? "Yangon"); setCurrentCity(saved.currentCity ?? "Yangon"); setScreen("map"); }
     else setScreen("new-game");
   }
   function chooseCity(city: string) {
     setSelectedCity(city);
     if (profile) { const next = { ...profile, selectedCity: city, market, saveVersion: 2 }; persist(next); setProfile(next); }
   }
-  function trade(goodId: string, action: "buy" | "sell") {
+  function startJourney() {\n    if (!selectedCity || selectedCity === currentCity) { setNotice("You are already in this city."); setScreen("map"); return; }\n    const quote = journeyQuote(currentCity, selectedCity, transportMode);\n    if (market.wallet < quote.fare) { setNotice("Not enough coins to pay this journey fare."); setScreen("map"); return; }\n    const event = journeyEvent(market.transactions + quote.km);\n    const finalFare = Math.ceil(quote.fare * event.fareMultiplier);\n    if (market.wallet < finalFare) { setNotice("A journey event increased the fare. Save more coins before departure."); setScreen("map"); return; }\n    const nextMarket = { ...market, wallet: market.wallet - finalFare, transactions: market.transactions + 1 };\n    const nextProfile = profile ? { ...profile, currentCity: selectedCity, selectedCity, market: nextMarket, saveVersion: 3 } : null;\n    setMarket(nextMarket); setCurrentCity(selectedCity); if (nextProfile) { persist(nextProfile); setProfile(nextProfile); }\n    setNotice(`${event.title}: ${event.description} Journey complete — ${quote.hours} game hours, ${finalFare.toLocaleString()} coins.`);\n    setScreen("map");\n  }\n  function trade(goodId: string, action: "buy" | "sell") {
     const good = GOODS.find(item => item.id === goodId);
     if (!good || !selectedCity) return;
     const price = cityPrice(good, selectedCity);
@@ -91,8 +94,19 @@ export default function App() {
         <div className="eyebrow">YOUR TRADING NETWORK</div><h2>Welcome, {profile?.traderName ?? "Trader"}</h2><p className="map-company">COMPANY: {profile?.companyName ?? "Your Trading Company"}</p>
         <div className="economy-strip"><div><span>WALLET</span><strong>🪙 {market.wallet.toLocaleString()}</strong></div><div><span>GOODS IN HOLD</span><strong>{totalItems} units</strong></div><div><span>TRADES</span><strong>{market.transactions}</strong></div></div>
         <div className="map-layout"><div className="map-stage"><PhaserWorldMap selectedCity={selectedCity} onSelectCity={chooseCity}/><div className="map-hint">SELECT A CITY MARKER TO EXPLORE</div></div>
-          <aside className="destination-panel"><div className="eyebrow">DESTINATION INTEL</div>{destination ? <><h3>{destination.name}</h3><p className="destination-region">{destination.region}</p><div className="destination-specialty">{destination.specialty}</div><p className="destination-description">{destination.description}</p><div className="route-status"><span>HOME PORT</span><strong>Yangon</strong></div></> : <p className="destination-description">Choose a city on the map.</p>}
-            <button className="primary-button market-open" onClick={() => setScreen("market")}>OPEN CITY MARKET →</button><button className="secondary-button destination-back" onClick={() => setScreen("menu")}>MAIN MENU</button></aside></div>
+          <aside className="destination-panel"><div className="eyebrow">DESTINATION INTEL</div>{destination ? <><h3>{destination.name}</h3><p className="destination-region">{destination.region}</p><div className="destination-specialty">{destination.specialty}</div><p className="destination-description">{destination.description}</p><div className="route-status"><span>CURRENT CITY</span><strong>{currentCity}</strong></div><button className="primary-button market-open" onClick={() => selectedCity === currentCity ? setScreen("market") : setScreen("journey")}>{selectedCity === currentCity ? "OPEN CITY MARKET →" : "PLAN JOURNEY →"}</button></> : <p className="destination-description">Choose a city on the map.</p>}
+            <button className="primary-button market-open" onClick={() => selectedCity === currentCity ? setScreen("market") : setScreen("journey")}>{selectedCity === currentCity ? "OPEN CITY MARKET →" : "PLAN JOURNEY →"}</button><button className="secondary-button destination-back" onClick={() => setScreen("menu")}>MAIN MENU</button></aside></div>
+      </section>}
+      {screen === "journey" && selectedCity && <section className="market-panel journey-panel">
+        <button className="back-button" onClick={() => setScreen("map")}>← WORLD MAP</button>
+        <div className="eyebrow">TRANSPORT DISPATCH</div><h2>{currentCity} → {selectedCity}</h2>
+        <p className="intro market-intro">Choose how to move your trading cargo. These route figures are game-balance estimates.</p>
+        <div className="transport-grid">{TRANSPORTS.map(option => { const quote = journeyQuote(currentCity,selectedCity,option.id); return <button key={option.id} className={transportMode === option.id ? "transport-card selected" : "transport-card"} onClick={() => setTransportMode(option.id)}>
+          <span className="transport-icon">{option.icon}</span><strong>{option.name}</strong><small>{option.label}</small><span className="transport-stat">{quote.hours} game hrs • {quote.km} km</span><b>{quote.fare.toLocaleString()} coins</b><small>Capacity: {option.capacity} units</small>
+        </button>; })}</div>
+        <div className="journey-summary"><span>AVAILABLE WALLET</span><strong>🪙 {market.wallet.toLocaleString()}</strong></div>
+        <button className="primary-button full-button" onClick={startJourney}>DEPART FOR {selectedCity.toUpperCase()} →</button>
+        <p className="market-footnote">Journey events may add operating costs. Transport capacity is displayed for planning; cargo loading and vehicle ownership will be implemented in a later phase.</p>
       </section>}
       {screen === "market" && <section className="market-panel">
         <button className="back-button" onClick={() => setScreen("map")}>← WORLD MAP</button>
