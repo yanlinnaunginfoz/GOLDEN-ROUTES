@@ -13,12 +13,26 @@ export type LogisticsShipment = {
   operatingCost: number;
   status: "in-transit" | "awaiting-storage" | "delivered";
 };
+export type RecurringLogisticsRoute = {
+  id: string;
+  from: string;
+  to: string;
+  goodId: string;
+  quantity: number;
+  vehicleId: string;
+  intervalDays: number;
+  durationDays: number;
+  operatingCost: number;
+  nextDispatchDay: number;
+  active: boolean;
+};
 export type LogisticsState = {
   shipments: LogisticsShipment[];
+  routes: RecurringLogisticsRoute[];
   warehouses: Record<string, Record<string, number>>;
   lastProcessedDay: number;
 };
-export const INITIAL_LOGISTICS: LogisticsState = { shipments: [], warehouses: {}, lastProcessedDay: 1 };
+export const INITIAL_LOGISTICS: LogisticsState = { shipments: [], routes: [], warehouses: {}, lastProcessedDay: 1 };
 
 export function warehouseCapacity(levels: number): number {
   return Math.max(0, Math.floor(levels)) * 500;
@@ -84,4 +98,54 @@ export function withdrawWarehouseGoods(state: LogisticsState, city: string, good
   if (!quantity) return null;
   const cityStock = { ...state.warehouses[city], [goodId]: stock - quantity };
   return { state: { ...state, warehouses: { ...state.warehouses, [city]: cityStock } }, quantity };
+}
+
+export function createRecurringRoute(
+  state: LogisticsState,
+  route: RecurringLogisticsRoute
+): LogisticsState | null {
+  if (!route.id || !route.from || !route.to || route.from === route.to ||
+      !route.goodId || route.quantity <= 0 || route.intervalDays < 1 ||
+      route.durationDays < 1 || route.operatingCost < 0 ||
+      state.routes.some(item => item.id === route.id)) return null;
+  return { ...state, routes: [...(state.routes ?? []), route] };
+}
+
+export function setRecurringRouteActive(state: LogisticsState, routeId: string, active: boolean): LogisticsState {
+  return { ...state, routes: (state.routes ?? []).map(route => route.id === routeId ? { ...route, active } : route) };
+}
+
+/** Processes arrivals, then dispatches due recurring routes once for each world day. */
+export function advanceLogisticsOperations(
+  state: LogisticsState,
+  day: number,
+  capacity: number,
+  fleet: FleetState,
+  wallet: number
+): { state: LogisticsState; wallet: number; dispatched: string[] } {
+  if (day <= state.lastProcessedDay) return { state, wallet, dispatched: [] };
+  const arrived = advanceLogisticsDay(state, day, capacity);
+  let nextWallet = wallet;
+  const dispatched: string[] = [];
+  const routes = (arrived.routes ?? []).map(route => {
+    if (!route.active || route.nextDispatchDay > day) return route;
+    const vehicle = fleet.vehicles.find(item => item.id === route.vehicleId);
+    const alreadyBusy = arrived.shipments.some(item => item.vehicleId === route.vehicleId && item.status !== "delivered");
+    const stock = arrived.warehouses[route.from]?.[route.goodId] ?? 0;
+    if (!vehicle || vehicle.condition <= 0 || alreadyBusy || stock < route.quantity || nextWallet < route.operatingCost) {
+      return { ...route, nextDispatchDay: day + 1 };
+    }
+    const sourceStock = { ...arrived.warehouses[route.from], [route.goodId]: stock - route.quantity };
+    arrived.warehouses[route.from] = sourceStock;
+    arrived.shipments.push({
+      id: route.id + "-day-" + day, from: route.from, to: route.to, goodId: route.goodId,
+      quantity: route.quantity, remaining: route.quantity, vehicleId: route.vehicleId,
+      dispatchDay: day, arrivalDay: day + route.durationDays, operatingCost: route.operatingCost,
+      status: "in-transit"
+    });
+    nextWallet -= route.operatingCost;
+    dispatched.push(route.id);
+    return { ...route, nextDispatchDay: day + route.intervalDays };
+  });
+  return { state: { ...arrived, routes }, wallet: nextWallet, dispatched };
 }
