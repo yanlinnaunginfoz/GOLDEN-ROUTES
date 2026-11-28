@@ -6,7 +6,7 @@ import { INITIAL_FLEET, VEHICLE_CATALOG, cargoUnits, loadCargo, unloadCargo, sel
 import { INITIAL_BUSINESS, BUSINESS_CATALOG, EMPLOYEE_CATALOG, businessDailyIncome, businessDailyExpenses, advanceBusinessDay, type BusinessState, type BusinessType, type EmployeeRole } from "./game/business";
 import { CAMPAIGN_CHAPTERS, INITIAL_CAMPAIGN, campaignComplete, campaignProgress, type CampaignState, type CampaignStats } from "./game/campaign";
 import { marketEventForDay, marketEventMultiplier } from "./game/marketEvents";
-import { INITIAL_RIVALS, simulateRivalDays, type RivalState } from "./game/rivals";
+import { INITIAL_RIVALS, rivalMarketMultiplier, simulateRivalDays, type RivalState } from "./game/rivals";
 import { GAME_CHARACTERS } from "./game/characters";
 
 type Profile = { traderName: string; companyName: string; avatar?: string; selectedCity?: string; currentCity?: string; market?: MarketState; fleet?: FleetState; business?: BusinessState; worldDay?: number; visitedCities?: string[]; campaign?: CampaignState; rivals?: RivalState; saveVersion?: number };
@@ -210,7 +210,7 @@ export default function App() {
     setNotice("Day " + nextDay + " begins. Business net: " + (businessDailyIncome(business) - businessDailyExpenses(business)).toLocaleString() + " coins.");
   }
   const currentMarketEvent = marketEventForDay(worldDay);
-  function marketPrice(good: (typeof GOODS)[number], city: string) { return Math.round(cityPrice(good, city, worldDay) * marketEventMultiplier(currentMarketEvent, good, city)); }
+  function marketPrice(good: (typeof GOODS)[number], city: string) { return Math.max(1, Math.round(cityPrice(good, city, worldDay) * marketEventMultiplier(currentMarketEvent, good, city) * rivalMarketMultiplier(rivals, good.id, city, worldDay))); }
   function trade(goodId: string, action: "buy" | "sell") {
     const good = GOODS.find(item => item.id === goodId);
     if (!good || !selectedCity) return;
@@ -315,12 +315,12 @@ export default function App() {
       {screen === "rivals" && <section className="market-panel rivals-panel">
         <button className="back-button" onClick={() => setScreen("map")}>← WORLD MAP</button>
         <div className="eyebrow">THE COMPETITION • DAY {worldDay}</div><h2>Rival Traders</h2>
-        <p className="intro market-intro">Independent rival companies continue trading while your world day advances. Their standings are simulated offline.</p>
+        <p className="intro market-intro">Independent rival companies continue trading while your world day advances. Their standings and recent market orders are simulated offline.</p>
         <div className="rival-list">
           <article className="rival-card player-rival"><div className="rival-rank">YOU</div><div><strong>{profile?.traderName ?? "Your Trader"}</strong><small>{profile?.companyName ?? "Your Company"} • {currentCity}</small></div><b>🪙 {(market.wallet + business.treasury).toLocaleString()}</b></article>
           {[...rivals.traders].sort((a,b) => b.wallet - a.wallet).map((rival,index) => <article className="rival-card" key={rival.id}><div className="rival-rank">#{index+1}</div><div><strong>{rival.name}</strong><small>{rival.company} • {rival.currentCity}</small><small>REPUTATION {rival.reputation} • {rival.trades} DEALS</small><small>GOODS BOUGHT {rival.goodsBought ?? 0} • SOLD {rival.goodsSold ?? 0}</small><small>{rival.lastTrade ?? "No recent trade"}</small><small>CARGO {Object.values(rival.inventory ?? {}).reduce((sum, count) => sum + count, 0)} UNITS</small></div><b>🪙 {rival.wallet.toLocaleString()}</b></article>)}
         </div>
-        <p className="market-footnote">Each rival now buys and sells actual goods using the same city prices and daily market events as the player. Their stock, cash, trade history, and travel are saved separately; rival orders do not yet change the player's available stock or quotes.</p>
+        <p className="market-footnote">Each rival now buys and sells actual goods using the same city prices and daily market events as the player. Their stock, cash, trade history, and travel are saved separately. Recent rival purchases raise matching local quotes; sales ease them for seven game days.</p>
         <button className="secondary-button" onClick={() => setScreen("map")}>RETURN TO WORLD MAP</button>
       </section>}
       {screen === "travel" && travelReport && <section className="travel-scene">
