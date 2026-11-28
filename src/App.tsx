@@ -53,7 +53,8 @@ export default function App() {
   const [worldDay, setWorldDay] = useState(profile?.worldDay ?? 1);
   const [visitedCities, setVisitedCities] = useState<string[]>(profile?.visitedCities ?? ["Yangon"]);
   const [campaign, setCampaign] = useState<CampaignState>(profile?.campaign ?? INITIAL_CAMPAIGN);
-  const [rivals, setRivals] = useState<RivalState>(profile?.rivals ?? INITIAL_RIVALS);\n  const [logistics, setLogistics] = useState<LogisticsState>(profile?.logistics ?? INITIAL_LOGISTICS);
+  const [rivals, setRivals] = useState<RivalState>(profile?.rivals ?? INITIAL_RIVALS);
+  const [logistics, setLogistics] = useState<LogisticsState>(profile?.logistics ?? INITIAL_LOGISTICS);
   const [notice, setNotice] = useState("Your trading journey begins with 10,000 coins.");
   const [travelReport, setTravelReport] = useState<{ from: string; to: string; mode: TransportMode; hours: number; fare: number; eventTitle: string; eventDescription: string } | null>(null);
   const [dialogueNodeId, setDialogueNodeId] = useState<string | null>(null);
