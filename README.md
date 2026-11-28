@@ -24,6 +24,7 @@ An offline-first trading adventure prototype with fictionalized gameplay market 
 - Visited cities and campaign progress are saved independently in each offline slot
 - City market quotes vary by in-game day using repeatable seeded price movement
 - Rotating city/category market events add demand bonuses and are applied consistently to buy/sell quotes
+- Offline rival traders simulate daily profit/loss, reputation, trade volume, and city movement; rival standings are viewable in-game
 
 ## Install on Android / use offline
 - Deploy the built site over HTTPS, open it in Chrome on Android, then choose Install app / Add to Home screen from the browser menu.
@@ -51,7 +52,7 @@ npm run preview
 - Online multiplayer, animated journeys, full quest dialogue scenes, and native Android APK packaging are not implemented yet. The web app can be installed as a PWA.
 
 ## Roadmap
-1. Rival AI traders, richer narrative scenes, and player-driven market shocks
+1. Rival AI traders, richer narrative scenes, rival goods-level trading behavior, and player-driven market shocks
 2. Save export/import, vehicle upgrades, vehicle-specific cargo bays, and journey animation
 3. Balance and exploit testing for trading, business income, and vehicle economy
 4. Mobile UI polish, accessibility, and offline asset packaging
