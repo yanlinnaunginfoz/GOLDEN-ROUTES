@@ -145,7 +145,7 @@ export default function App() {
     setNotice(vehicle.name + " upgraded to level " + (vehicle.level + 1) + ".");
   }
   function saveBusiness(nextBusiness: BusinessState, nextWallet = market.wallet, nextDay = worldDay, nextRivals = rivals) {
-    setBusiness(nextBusiness);
+    setBusiness(nextBusiness); setRivals(nextRivals);
     const nextMarket = { ...market, wallet: nextWallet };
     setMarket(nextMarket);
     if (profile) {
@@ -182,8 +182,9 @@ export default function App() {
   function advanceDay() {
     const nextDay = worldDay + 1;
     const nextBusiness = advanceBusinessDay(business, nextDay);
+    const nextRivals = simulateRivalDays(rivals, nextDay);
     setWorldDay(nextDay);
-    saveBusiness(nextBusiness, market.wallet, nextDay);
+    saveBusiness(nextBusiness, market.wallet, nextDay, nextRivals);
     setNotice("Day " + nextDay + " begins. Business net: " + (businessDailyIncome(business) - businessDailyExpenses(business)).toLocaleString() + " coins.");
   }
   const currentMarketEvent = marketEventForDay(worldDay);
