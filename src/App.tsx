@@ -18,7 +18,7 @@ function readProfile(): Profile | null {
     const raw = localStorage.getItem(PROFILE_KEY);
     if (!raw) return null;
     const saved = JSON.parse(raw) as Profile;
-    return { ...saved, saveVersion: 2, market: { ...INITIAL_MARKET, ...(saved.market ?? {}), inventory: { ...INITIAL_MARKET.inventory, ...(saved.market?.inventory ?? {}) } } };
+    return { ...saved, saveVersion: 4, market: { ...INITIAL_MARKET, ...(saved.market ?? {}), inventory: { ...INITIAL_MARKET.inventory, ...(saved.market?.inventory ?? {}) } } };
   } catch { return null; }
 }
 function persist(profile: Profile) { localStorage.setItem(PROFILE_KEY, JSON.stringify({ ...profile, saveVersion: 2 })); }
@@ -43,7 +43,7 @@ export default function App() {
   }
   function beginAdventure() {
     if (!traderName.trim() || !companyName.trim()) return;
-    const next: Profile = { traderName: traderName.trim(), companyName: companyName.trim(), selectedCity: "Yangon", currentCity: "Yangon", market: INITIAL_MARKET, saveVersion: 3 };
+    const next: Profile = { traderName: traderName.trim(), companyName: companyName.trim(), selectedCity: "Yangon", currentCity: "Yangon", market: INITIAL_MARKET, saveVersion: 4 };
     persist(next); setProfile(next); setMarket(INITIAL_MARKET); setSelectedCity("Yangon"); setCurrentCity("Yangon"); setNotice("Welcome! Your first stock is ready to trade."); setScreen("map");
   }
   function continueGame() {
@@ -55,7 +55,20 @@ export default function App() {
     setSelectedCity(city);
     if (profile) { const next = { ...profile, selectedCity: city, market, saveVersion: 2 }; persist(next); setProfile(next); }
   }
-  function startJourney() {\n    if (!selectedCity || selectedCity === currentCity) { setNotice("You are already in this city."); setScreen("map"); return; }\n    const quote = journeyQuote(currentCity, selectedCity, transportMode);\n    if (market.wallet < quote.fare) { setNotice("Not enough coins to pay this journey fare."); setScreen("map"); return; }\n    const event = journeyEvent(market.transactions + quote.km);\n    const finalFare = Math.ceil(quote.fare * event.fareMultiplier);\n    if (market.wallet < finalFare) { setNotice("A journey event increased the fare. Save more coins before departure."); setScreen("map"); return; }\n    const nextMarket = { ...market, wallet: market.wallet - finalFare, transactions: market.transactions + 1 };\n    const nextProfile = profile ? { ...profile, currentCity: selectedCity, selectedCity, market: nextMarket, saveVersion: 3 } : null;\n    setMarket(nextMarket); setCurrentCity(selectedCity); if (nextProfile) { persist(nextProfile); setProfile(nextProfile); }\n    setNotice(`${event.title}: ${event.description} Journey complete — ${quote.hours} game hours, ${finalFare.toLocaleString()} coins.`);\n    setScreen("map");\n  }\n  function trade(goodId: string, action: "buy" | "sell") {
+  function startJourney() {
+    if (!selectedCity || selectedCity === currentCity) { setNotice("You are already in this city."); setScreen("map"); return; }
+    const quote = journeyQuote(currentCity, selectedCity, transportMode);
+    const event = journeyEvent(market.transactions + quote.km);
+    const finalFare = Math.ceil(quote.fare * event.fareMultiplier);
+    if (market.wallet < finalFare) { setNotice("Not enough coins to pay this journey fare and event cost."); return; }
+    const nextMarket = { ...market, wallet: market.wallet - finalFare, transactions: market.transactions + 1 };
+    const nextProfile = profile ? { ...profile, currentCity: selectedCity, selectedCity, market: nextMarket, saveVersion: 4 } : null;
+    setMarket(nextMarket); setCurrentCity(selectedCity);
+    if (nextProfile) { persist(nextProfile); setProfile(nextProfile); }
+    setNotice(event.title + ": " + event.description + " Journey complete — " + quote.hours + " game hours, " + finalFare.toLocaleString() + " coins.");
+    setScreen("map");
+  }
+  function trade(goodId: string, action: "buy" | "sell") {
     const good = GOODS.find(item => item.id === goodId);
     if (!good || !selectedCity) return;
     const price = cityPrice(good, selectedCity);
