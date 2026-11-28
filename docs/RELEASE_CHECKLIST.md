@@ -6,7 +6,7 @@ This checklist separates automated checks from manual playtesting. Do not call t
 - [x] TypeScript project build (npm run build) passes in GitHub Actions.
 - [x] Production bundle is uploaded as a workflow artifact.
 - [x] PWA manifest, app icon, and offline service worker are present.
-- [ ] Automated unit tests cover economy, cargo capacity, business finance, campaign progression, and rival simulation.
+- [x] Automated unit tests cover market goods and pricing, cargo capacity/load/unload, business finance settlement, campaign progression, and deterministic rival simulation.
 - [ ] Browser smoke tests cover all screens and critical actions.
 - [ ] Lighthouse/PWA audit completed on a deployed HTTPS build.
 
