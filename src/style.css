@@ -39,3 +39,25 @@ input:focus{border-color:#e7c879}.full-button{width:100%;margin-top:16px}
 .city-card:hover{background:#d7b66a18;border-color:#e7c879}
 .city-number,.city-link{color:#d7b66a;font-size:9px;letter-spacing:2px}.city-card strong{font:600 19px Cinzel,serif}
 @media(max-width:620px){.game-shell{padding:18px}.topbar-label{font-size:8px;letter-spacing:1px}.build-tag{font-size:8px;letter-spacing:1px}.hero-panel{padding:55px 0}.feature-row{gap:12px;margin-top:42px}.city-grid{grid-template-columns:repeat(2,1fr)}.primary-button,.secondary-button{width:100%}}
+
+/* Phase 2 — interactive Phaser world map */
+.world-panel{max-width:1180px;width:100%;padding:30px 0}
+.world-panel h2{margin-bottom:8px}
+.map-company{font-size:9px;letter-spacing:2px;color:#c9b987;margin:0 0 22px}
+.map-layout{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:18px;align-items:stretch}
+.map-stage{min-width:0;border:1px solid #d7b66a55;background:#10272b;box-shadow:0 18px 55px #0004;overflow:hidden}
+.phaser-map{width:100%;aspect-ratio:5/3;min-height:300px}
+.phaser-map canvas{display:block;max-width:100%;max-height:100%;margin:auto}
+.map-hint{padding:10px 14px;border-top:1px solid #d7b66a33;color:#a9b9ad;font-size:8px;letter-spacing:2px}
+.destination-panel{border:1px solid #d7b66a55;background:#0d1b22cc;padding:20px;display:flex;flex-direction:column;align-items:flex-start}
+.destination-panel h3{font:600 27px Cinzel,serif;color:#f4dfad;margin:15px 0 3px}
+.destination-region{font-size:11px;color:#aebdb4;margin:0 0 17px}
+.destination-specialty{font-size:10px;letter-spacing:1px;color:#e1c16e;border-top:1px solid #d7b66a33;border-bottom:1px solid #d7b66a33;padding:12px 0;width:100%}
+.destination-description{font-size:12px;line-height:1.8;color:#c0cbc4}
+.route-status{margin-top:12px;padding:12px;background:#ffffff08;width:100%;display:flex;justify-content:space-between;align-items:center}
+.route-status span{font-size:8px;letter-spacing:1.5px;color:#d7b66a}
+.route-status strong{font:600 14px Cinzel,serif;color:#f5e8c8}
+.prototype-note{font-size:10px;line-height:1.7;color:#8fa39a;margin-top:14px}
+.destination-back{margin-top:auto;width:100%;min-width:0}
+@media(max-width:850px){.map-layout{grid-template-columns:1fr}.destination-panel{min-height:260px}.destination-back{margin-top:20px}}
+@media(max-width:520px){.world-panel{padding:25px 0}.phaser-map{min-height:240px}.map-hint{font-size:7px}.destination-panel{padding:16px}}
