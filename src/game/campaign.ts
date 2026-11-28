@@ -10,7 +10,7 @@ export type CampaignChapter = {
   reward: number;
 };
 export const CAMPAIGN_CHAPTERS: CampaignChapter[] = [
-  { id: 1, title: "A Small Beginning", mentor: "U Ba Than", story: "Your mentor gives you a modest starting fund and asks you to prove that careful trading can build a lasting company.", objective: "Complete 3 market trades", metric: "trades", target: 3, reward: 1200 },
+  { id: 1, title: "A Small Beginning", mentor: "U Ba Than", story: "Your mentor gives you a modest starting fund and asks you to prove that careful trading can build a lasting company.", objective: "Complete 3 market transactions", metric: "trades", target: 3, reward: 1200 },
   { id: 2, title: "The Road to Mandalay", mentor: "Captain Aung Kyaw", story: "A new route opens toward the central markets. Learn to move goods between cities instead of selling everything at home.", objective: "Visit 2 different cities", metric: "visitedCities", target: 2, reward: 1800 },
   { id: 3, title: "A Growing Reputation", mentor: "May Thiri", story: "May Thiri sees an opportunity to turn your small operation into a recognizable trading name.", objective: "Grow your wallet to 15,000 coins", metric: "wallet", target: 15000, reward: 2200 },
   { id: 4, title: "Store the Harvest", mentor: "U Ba Than", story: "A reliable warehouse will protect your stock and help prepare for larger contracts.", objective: "Establish 1 business", metric: "businesses", target: 1, reward: 2500 },
