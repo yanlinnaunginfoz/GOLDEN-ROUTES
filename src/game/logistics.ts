@@ -127,17 +127,19 @@ export function advanceLogisticsOperations(
   const arrived = advanceLogisticsDay(state, day, capacity);
   let nextWallet = wallet;
   const dispatched: string[] = [];
+  const warehouses = { ...arrived.warehouses };
+  const shipments = [...arrived.shipments];
   const routes = (arrived.routes ?? []).map(route => {
     if (!route.active || route.nextDispatchDay > day) return route;
     const vehicle = fleet.vehicles.find(item => item.id === route.vehicleId);
     const alreadyBusy = arrived.shipments.some(item => item.vehicleId === route.vehicleId && item.status !== "delivered");
-    const stock = arrived.warehouses[route.from]?.[route.goodId] ?? 0;
+    const stock = warehouses[route.from]?.[route.goodId] ?? 0;
     if (!vehicle || vehicle.condition <= 0 || alreadyBusy || stock < route.quantity || nextWallet < route.operatingCost) {
       return { ...route, nextDispatchDay: day + 1 };
     }
-    const sourceStock = { ...arrived.warehouses[route.from], [route.goodId]: stock - route.quantity };
-    arrived.warehouses[route.from] = sourceStock;
-    arrived.shipments.push({
+    const sourceStock = { ...(warehouses[route.from] ?? {}), [route.goodId]: stock - route.quantity };
+    warehouses[route.from] = sourceStock;
+    shipments.push({
       id: route.id + "-day-" + day, from: route.from, to: route.to, goodId: route.goodId,
       quantity: route.quantity, remaining: route.quantity, vehicleId: route.vehicleId,
       dispatchDay: day, arrivalDay: day + route.durationDays, operatingCost: route.operatingCost,
@@ -147,5 +149,5 @@ export function advanceLogisticsOperations(
     dispatched.push(route.id);
     return { ...route, nextDispatchDay: day + route.intervalDays };
   });
-  return { state: { ...arrived, routes }, wallet: nextWallet, dispatched };
+  return { state: { ...arrived, warehouses, shipments, routes }, wallet: nextWallet, dispatched };
 }
