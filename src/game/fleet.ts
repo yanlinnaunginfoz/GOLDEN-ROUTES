@@ -7,6 +7,7 @@ export type OwnedVehicle = {
   purchasePrice: number;
   capacity: number;
   condition: number;
+  level: number;
 };
 
 export type FleetState = {
@@ -22,7 +23,7 @@ export const VEHICLE_CATALOG: Record<TransportMode, { name: string; price: numbe
 };
 
 export const INITIAL_FLEET: FleetState = {
-  vehicles: [{ id: "starter-truck", mode: "truck", name: "Starter Cargo Truck", purchasePrice: 0, capacity: 300, condition: 100 }],
+  vehicles: [{ id: "starter-truck", mode: "truck", name: "Starter Cargo Truck", purchasePrice: 0, capacity: 300, condition: 100, level: 1 }],
   selectedVehicleId: "starter-truck",
   cargo: {}
 };
