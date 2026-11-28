@@ -4,8 +4,9 @@ import { GOODS, INITIAL_MARKET, cityPrice, type MarketState } from "./game/econo
 import { TRANSPORTS, journeyQuote, journeyEvent, type TransportMode } from "./game/transport";
 import { INITIAL_FLEET, VEHICLE_CATALOG, cargoUnits, loadCargo, unloadCargo, selectedVehicle, type FleetState } from "./game/fleet";
 import { INITIAL_BUSINESS, BUSINESS_CATALOG, EMPLOYEE_CATALOG, businessDailyIncome, businessDailyExpenses, advanceBusinessDay, type BusinessState, type BusinessType, type EmployeeRole } from "./game/business";
+import { CAMPAIGN_CHAPTERS, INITIAL_CAMPAIGN, campaignComplete, campaignProgress, type CampaignState, type CampaignStats } from "./game/campaign";
 
-type Profile = { traderName: string; companyName: string; selectedCity?: string; currentCity?: string; market?: MarketState; fleet?: FleetState; business?: BusinessState; worldDay?: number; saveVersion?: number };
+type Profile = { traderName: string; companyName: string; selectedCity?: string; currentCity?: string; market?: MarketState; fleet?: FleetState; business?: BusinessState; worldDay?: number; visitedCities?: string[]; campaign?: CampaignState; saveVersion?: number };
 const PROFILE_KEY = "golden-routes-profile";
 const slotKey = (slot: number) => `golden-routes-save-slot-${slot}`;
 const cities = [
@@ -23,13 +24,13 @@ function readProfile(slot = 1): Profile | null {
     const saved = JSON.parse(raw) as Profile;
     const vehicles = saved.fleet?.vehicles?.length ? saved.fleet.vehicles : INITIAL_FLEET.vehicles;
     const selectedVehicleId = vehicles.some(vehicle => vehicle.id === saved.fleet?.selectedVehicleId) ? saved.fleet!.selectedVehicleId : vehicles[0].id;
-    return { ...saved, saveVersion: 7, business: { ...INITIAL_BUSINESS, ...(saved.business ?? {}), buildings: saved.business?.buildings ?? [], employees: saved.business?.employees ?? [] }, worldDay: saved.worldDay ?? 1, fleet: { ...INITIAL_FLEET, ...(saved.fleet ?? {}), vehicles, selectedVehicleId, cargo: { ...INITIAL_FLEET.cargo, ...(saved.fleet?.cargo ?? {}) } }, market: { ...INITIAL_MARKET, ...(saved.market ?? {}), inventory: { ...INITIAL_MARKET.inventory, ...(saved.market?.inventory ?? {}) } } };
+    return { ...saved, saveVersion: 8, business: { ...INITIAL_BUSINESS, ...(saved.business ?? {}), buildings: saved.business?.buildings ?? [], employees: saved.business?.employees ?? [] }, worldDay: saved.worldDay ?? 1, visitedCities: saved.visitedCities?.length ? saved.visitedCities : [saved.currentCity ?? "Yangon"], campaign: { ...INITIAL_CAMPAIGN, ...(saved.campaign ?? {}), completed: saved.campaign?.completed ?? [] }, fleet: { ...INITIAL_FLEET, ...(saved.fleet ?? {}), vehicles, selectedVehicleId, cargo: { ...INITIAL_FLEET.cargo, ...(saved.fleet?.cargo ?? {}) } }, market: { ...INITIAL_MARKET, ...(saved.market ?? {}), inventory: { ...INITIAL_MARKET.inventory, ...(saved.market?.inventory ?? {}) } } };
   } catch { return null; }
 }
 function persist(profile: Profile, slot = 1) { localStorage.setItem(slotKey(slot), JSON.stringify({ ...profile, saveVersion: 7 })); }
 
 export default function App() {
-  const [screen, setScreen] = useState<"menu" | "new-game" | "map" | "market" | "journey" | "garage" | "business">("menu");
+  const [screen, setScreen] = useState<"menu" | "new-game" | "map" | "market" | "journey" | "garage" | "business" | "campaign">("menu");
   const [activeSlot, setActiveSlot] = useState(1);
   const [profile, setProfile] = useState<Profile | null>(() => readProfile(1));
   const [traderName, setTraderName] = useState(profile?.traderName ?? "");
@@ -40,23 +41,25 @@ export default function App() {
   const [fleet, setFleet] = useState<FleetState>(profile?.fleet ?? INITIAL_FLEET);
   const [business, setBusiness] = useState<BusinessState>(profile?.business ?? INITIAL_BUSINESS);
   const [worldDay, setWorldDay] = useState(profile?.worldDay ?? 1);
+  const [visitedCities, setVisitedCities] = useState<string[]>(profile?.visitedCities ?? ["Yangon"]);
+  const [campaign, setCampaign] = useState<CampaignState>(profile?.campaign ?? INITIAL_CAMPAIGN);
   const [notice, setNotice] = useState("Your trading journey begins with 10,000 coins.");
 
   function updateSave(nextMarket: MarketState, city = selectedCity ?? "Yangon", currentProfile = profile) {
     setMarket(nextMarket);
     if (currentProfile) {
-      const next = { ...currentProfile, selectedCity: city, market: nextMarket, fleet, business, worldDay, saveVersion: 7 };
+      const next = { ...currentProfile, selectedCity: city, market: nextMarket, fleet, business, worldDay, visitedCities, campaign, saveVersion: 8 };
       persist(next, activeSlot); setProfile(next);
     }
   }
   function beginAdventure() {
     if (!traderName.trim() || !companyName.trim()) return;
-    const next: Profile = { traderName: traderName.trim(), companyName: companyName.trim(), selectedCity: "Yangon", currentCity: "Yangon", market: INITIAL_MARKET, fleet: INITIAL_FLEET, business: INITIAL_BUSINESS, worldDay: 1, saveVersion: 7 };
-    persist(next, activeSlot); setProfile(next); setMarket(INITIAL_MARKET); setFleet(INITIAL_FLEET); setBusiness(INITIAL_BUSINESS); setWorldDay(1); setSelectedCity("Yangon"); setCurrentCity("Yangon"); setNotice("Welcome! Your first stock is ready to trade."); setScreen("map");
+    const next: Profile = { traderName: traderName.trim(), companyName: companyName.trim(), selectedCity: "Yangon", currentCity: "Yangon", market: INITIAL_MARKET, fleet: INITIAL_FLEET, business: INITIAL_BUSINESS, worldDay: 1, visitedCities: ["Yangon"], campaign: INITIAL_CAMPAIGN, saveVersion: 8 };
+    persist(next, activeSlot); setProfile(next); setMarket(INITIAL_MARKET); setFleet(INITIAL_FLEET); setBusiness(INITIAL_BUSINESS); setWorldDay(1); setVisitedCities(["Yangon"]); setCampaign(INITIAL_CAMPAIGN); setSelectedCity("Yangon"); setCurrentCity("Yangon"); setNotice("Welcome! Your first stock is ready to trade."); setScreen("map");
   }
   function continueGame() {
     const saved = readProfile(activeSlot);
-    if (saved) { setProfile(saved); setMarket(saved.market ?? INITIAL_MARKET); setFleet(saved.fleet ?? INITIAL_FLEET); setBusiness(saved.business ?? INITIAL_BUSINESS); setWorldDay(saved.worldDay ?? 1); setTraderName(saved.traderName); setCompanyName(saved.companyName); setSelectedCity(saved.selectedCity ?? saved.currentCity ?? "Yangon"); setCurrentCity(saved.currentCity ?? "Yangon"); setScreen("map"); }
+    if (saved) { setProfile(saved); setMarket(saved.market ?? INITIAL_MARKET); setFleet(saved.fleet ?? INITIAL_FLEET); setBusiness(saved.business ?? INITIAL_BUSINESS); setWorldDay(saved.worldDay ?? 1); setVisitedCities(saved.visitedCities ?? [saved.currentCity ?? "Yangon"]); setCampaign(saved.campaign ?? INITIAL_CAMPAIGN); setTraderName(saved.traderName); setCompanyName(saved.companyName); setSelectedCity(saved.selectedCity ?? saved.currentCity ?? "Yangon"); setCurrentCity(saved.currentCity ?? "Yangon"); setScreen("map"); }
     else setScreen("new-game");
   }
   function chooseCity(city: string) {
@@ -139,6 +142,17 @@ export default function App() {
   }
   const destination = cities.find(city => city.name === selectedCity);
   const totalItems = Object.values(market.inventory).reduce((sum, count) => sum + count, 0);
+  const campaignStats: CampaignStats = { trades: market.transactions, wallet: market.wallet, visitedCities: visitedCities.length, businesses: business.buildings.length, employees: business.employees.length, vehicles: fleet.vehicles.length, cargo: cargoUnits(fleet.cargo) };
+  const activeChapter = CAMPAIGN_CHAPTERS[campaign.chapterIndex];
+  function claimCampaignReward() {
+    if (!activeChapter || !campaignComplete(activeChapter, campaignStats)) return;
+    const nextCampaign = { chapterIndex: campaign.chapterIndex + 1, completed: [...campaign.completed, activeChapter.id] };
+    const nextMarket = { ...market, wallet: market.wallet + activeChapter.reward };
+    setCampaign(nextCampaign); setMarket(nextMarket);
+    if (profile) { const next = { ...profile, campaign: nextCampaign, market: nextMarket, saveVersion: 8 }; persist(next, activeSlot); setProfile(next); }
+    setNotice("Chapter complete! " + activeChapter.reward.toLocaleString() + " coins awarded.");
+  }
+
 
   return (
     <main className="game-shell">
@@ -147,7 +161,7 @@ export default function App() {
       {screen === "menu" && <section className="hero-panel">
         <div className="eyebrow">A JOURNEY THROUGH THE GOLDEN LAND</div><h1>GOLDEN <span>ROUTES</span></h1><p className="subtitle">THE MYANMAR TRADING ADVENTURE</p>
         <p className="intro">Begin with a small trade. Build a network. Create your legacy across Myanmar.</p>
-        <div className="save-slot-picker"><div className="eyebrow">SELECT SAVE SLOT</div><div className="save-slot-list">{[1,2,3].map(slot => <button key={slot} className={activeSlot === slot ? "save-slot active" : "save-slot"} onClick={() => { const saved = readProfile(slot); setActiveSlot(slot); setProfile(saved); setTraderName(saved?.traderName ?? ""); setCompanyName(saved?.companyName ?? ""); setMarket(saved?.market ?? INITIAL_MARKET); setFleet(saved?.fleet ?? INITIAL_FLEET); setBusiness(saved?.business ?? INITIAL_BUSINESS); setWorldDay(saved?.worldDay ?? 1); setCurrentCity(saved?.currentCity ?? "Yangon"); setSelectedCity(saved?.selectedCity ?? saved?.currentCity ?? "Yangon"); }}>{`SLOT ${slot}`}<small>{readProfile(slot)?.traderName ?? "EMPTY"}</small></button>)}</div></div><div className="menu-actions"><button className="primary-button" onClick={() => setScreen("new-game")}>NEW GAME <span>→</span></button><button className="secondary-button" onClick={continueGame}>CONTINUE SLOT {activeSlot}</button></div>
+        <div className="save-slot-picker"><div className="eyebrow">SELECT SAVE SLOT</div><div className="save-slot-list">{[1,2,3].map(slot => <button key={slot} className={activeSlot === slot ? "save-slot active" : "save-slot"} onClick={() => { const saved = readProfile(slot); setActiveSlot(slot); setProfile(saved); setTraderName(saved?.traderName ?? ""); setCompanyName(saved?.companyName ?? ""); setMarket(saved?.market ?? INITIAL_MARKET); setFleet(saved?.fleet ?? INITIAL_FLEET); setBusiness(saved?.business ?? INITIAL_BUSINESS); setWorldDay(saved?.worldDay ?? 1); setVisitedCities(saved?.visitedCities ?? [saved?.currentCity ?? "Yangon"]); setCampaign(saved?.campaign ?? INITIAL_CAMPAIGN); setCurrentCity(saved?.currentCity ?? "Yangon"); setSelectedCity(saved?.selectedCity ?? saved?.currentCity ?? "Yangon"); }}>{`SLOT ${slot}`}<small>{readProfile(slot)?.traderName ?? "EMPTY"}</small></button>)}</div></div><div className="menu-actions"><button className="primary-button" onClick={() => setScreen("new-game")}>NEW GAME <span>→</span></button><button className="secondary-button" onClick={continueGame}>CONTINUE SLOT {activeSlot}</button></div>
         <div className="feature-row"><span>✦ OFFLINE FIRST</span><span>✦ SIX STARTING CITIES</span><span>✦ BUILD YOUR EMPIRE</span></div>
       </section>}
       {screen === "new-game" && <section className="setup-panel">
@@ -161,7 +175,7 @@ export default function App() {
         <div className="economy-strip"><div><span>WALLET</span><strong>🪙 {market.wallet.toLocaleString()}</strong></div><div><span>GOODS IN HOLD</span><strong>{totalItems} units</strong></div><div><span>TRADES</span><strong>{market.transactions}</strong></div></div>
         <div className="map-layout"><div className="map-stage"><PhaserWorldMap selectedCity={selectedCity} onSelectCity={chooseCity}/><div className="map-hint">SELECT A CITY MARKER TO EXPLORE</div></div>
           <aside className="destination-panel"><div className="eyebrow">DESTINATION INTEL</div>{destination ? <><h3>{destination.name}</h3><p className="destination-region">{destination.region}</p><div className="destination-specialty">{destination.specialty}</div><p className="destination-description">{destination.description}</p><div className="route-status"><span>CURRENT CITY</span><strong>{currentCity}</strong></div><button className="primary-button market-open" onClick={() => selectedCity === currentCity ? setScreen("market") : setScreen("journey")}>{selectedCity === currentCity ? "OPEN CITY MARKET →" : "PLAN JOURNEY →"}</button></> : <p className="destination-description">Choose a city on the map.</p>}
-            <button className="secondary-button destination-back" onClick={() => setScreen("garage")}>GARAGE & CARGO</button><button className="secondary-button destination-back" onClick={() => setScreen("business")}>COMPANY MANAGEMENT</button><button className="secondary-button destination-back" onClick={() => setScreen("menu")}>MAIN MENU</button></aside></div>
+            <button className="secondary-button destination-back" onClick={() => setScreen("garage")}>GARAGE & CARGO</button><button className="secondary-button destination-back" onClick={() => setScreen("business")}>COMPANY MANAGEMENT</button><button className="secondary-button destination-back" onClick={() => setScreen("campaign")}>STORY CAMPAIGN</button><button className="secondary-button destination-back" onClick={() => setScreen("menu")}>MAIN MENU</button></aside></div>
       </section>}
       {screen === "journey" && selectedCity && <section className="market-panel journey-panel">
         <button className="back-button" onClick={() => setScreen("map")}>← WORLD MAP</button>
@@ -196,6 +210,21 @@ export default function App() {
           <div className="good-top"><span className="good-icon">{good.icon}</span><span className="good-category">{good.category}</span></div><strong className="good-name">{good.name}</strong><div className="good-owned">WAREHOUSE: {stock} • ON VEHICLE: {carried}</div>
           <div className="trade-actions"><button disabled={stock < 1 || cargoUnits(fleet.cargo) >= selectedVehicle(fleet).capacity} onClick={() => { const result = loadCargo(fleet, market.inventory, good.id, 1); if (!result) return; setFleet(result.fleet); const nextMarket = { ...market, inventory: result.inventory }; setMarket(nextMarket); if (profile) { const next = { ...profile, fleet: result.fleet, market: nextMarket, saveVersion: 6 }; persist(next, activeSlot); setProfile(next); } }}>LOAD 1</button><button disabled={carried < 1} onClick={() => { const result = unloadCargo(fleet, market.inventory, good.id, 1); if (!result) return; setFleet(result.fleet); const nextMarket = { ...market, inventory: result.inventory }; setMarket(nextMarket); if (profile) { const next = { ...profile, fleet: result.fleet, market: nextMarket, saveVersion: 6 }; persist(next, activeSlot); setProfile(next); } }}>UNLOAD 1</button></div>
         </article>; })}</div>
+        <button className="secondary-button" onClick={() => setScreen("map")}>RETURN TO WORLD MAP</button>
+      </section>}
+      {screen === "campaign" && <section className="market-panel campaign-panel">
+        <button className="back-button" onClick={() => setScreen("map")}>← WORLD MAP</button>
+        <div className="eyebrow">STORY CAMPAIGN • {campaign.completed.length}/8 CHAPTERS COMPLETE</div>
+        <h2>{activeChapter ? activeChapter.title : "Free Trading Mode"}</h2>
+        {activeChapter ? <>
+          <div className="campaign-mentor">GUIDED BY {activeChapter.mentor.toUpperCase()}</div>
+          <p className="campaign-story">{activeChapter.story}</p>
+          <div className="campaign-objective"><span>CHAPTER {activeChapter.id} OBJECTIVE</span><strong>{activeChapter.objective}</strong><div className="campaign-progress"><span style={{ width: (campaignProgress(activeChapter, campaignStats) * 100) + "%" }} /></div><small>{Math.round(campaignProgress(activeChapter, campaignStats) * 100)}% COMPLETE</small></div>
+          <div className="journey-summary"><span>CHAPTER REWARD</span><strong>🪙 {activeChapter.reward.toLocaleString()}</strong></div>
+          <button className="primary-button full-button" disabled={!campaignComplete(activeChapter, campaignStats)} onClick={claimCampaignReward}>CLAIM REWARD & CONTINUE →</button>
+        </> : <><p className="campaign-story">You have completed the eight-chapter campaign. Your company is free to trade across all six cities and grow without story restrictions.</p><div className="campaign-objective"><strong>FREE TRADING MODE UNLOCKED</strong><small>All chapters completed</small></div></>}
+        <div className="eyebrow garage-subhead">CHAPTER JOURNAL</div>
+        <div className="chapter-list">{CAMPAIGN_CHAPTERS.map(chapter => <div className="chapter-row" key={chapter.id}><span>{String(chapter.id).padStart(2,"0")}</span><div><strong>{chapter.title}</strong><small>{chapter.objective}</small></div><b>{campaign.completed.includes(chapter.id) ? "✓ COMPLETE" : chapter.id === campaign.chapterIndex + 1 ? "CURRENT" : "LOCKED"}</b></div>)}</div>
         <button className="secondary-button" onClick={() => setScreen("map")}>RETURN TO WORLD MAP</button>
       </section>}
       {screen === "business" && <section className="market-panel business-panel">
