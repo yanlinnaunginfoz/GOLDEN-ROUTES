@@ -1,4 +1,4 @@
-import type { GoodCategory } from "./economy";
+import type { GoodsCategory } from "./economy";
 export type MarketEvent = { title: string; description: string; category: GoodCategory | "all"; city: string | "all"; multiplier: number };
 const EVENTS: MarketEvent[] = [
   { title: "Harvest Festival", description: "Food demand rises as local markets prepare for celebrations.", category: "Food", city: "Mandalay", multiplier: 1.22 },
