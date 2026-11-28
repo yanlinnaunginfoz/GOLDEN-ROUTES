@@ -109,4 +109,18 @@ describe("offline rival simulation", () => {
     const advanced = simulateRivalDays(INITIAL_RIVALS, 3);
     expect(simulateRivalDays(advanced, 3)).toBe(advanced);
   });
+  it("executes real goods purchases and persists rival inventory", () => {
+    const advanced = simulateRivalDays(INITIAL_RIVALS, 5);
+    expect(advanced.traders.some(r => (r.goodsBought ?? 0) > 0)).toBe(true);
+    expect(advanced.traders.every(r => Object.values(r.inventory ?? {}).every(quantity => quantity >= 0))).toBe(true);
+    expect(advanced.traders.every(r => typeof r.lastTrade === "string")).toBe(true);
+  });
+  it("upgrades older saves without rival inventory fields", () => {
+    const legacy = {
+      lastSimulatedDay: 1,
+      traders: INITIAL_RIVALS.traders.map(({ inventory, goodsBought, goodsSold, lastTrade, ...trader }) => trader)
+    };
+    const advanced = simulateRivalDays(legacy, 3);
+    expect(advanced.traders.every(r => r.inventory && typeof r.goodsBought === "number" && typeof r.goodsSold === "number")).toBe(true);
+  });
 });
