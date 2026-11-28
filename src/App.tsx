@@ -31,7 +31,6 @@ export default function App() {
   const [companyName, setCompanyName] = useState(profile?.companyName ?? "");
   const [selectedCity, setSelectedCity] = useState<string | null>(profile?.selectedCity ?? "Yangon");
   const [currentCity, setCurrentCity] = useState(profile?.currentCity ?? "Yangon");
-  const [transportMode, setTransportMode] = useState<TransportMode>("truck");
   const [market, setMarket] = useState<MarketState>(profile?.market ?? INITIAL_MARKET);
   const [fleet, setFleet] = useState<FleetState>(profile?.fleet ?? INITIAL_FLEET);
   const [notice, setNotice] = useState("Your trading journey begins with 10,000 coins.");
