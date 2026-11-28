@@ -66,10 +66,10 @@ export default function App() {
     }, 2600);
     return () => window.clearTimeout(timer);
   }, [travelReport, profile, activeSlot, visitedCities, market, fleet]);
-  function updateSave(nextMarket: MarketState, city = selectedCity ?? "Yangon", currentProfile = profile) {
-    setMarket(nextMarket);
+  function updateSave(nextMarket: MarketState, city = selectedCity ?? "Yangon", currentProfile = profile, currentRivals = rivals) {
+    setMarket(nextMarket); setRivals(currentRivals);
     if (currentProfile) {
-      const next = { ...currentProfile, selectedCity: city, market: nextMarket, fleet, business, worldDay, visitedCities, campaign, rivals, saveVersion: 8 };
+      const next = { ...currentProfile, selectedCity: city, market: nextMarket, fleet, business, worldDay, visitedCities, campaign, rivals: currentRivals, saveVersion: 8 };
       persist(next, activeSlot); setProfile(next);
     }
   }
@@ -221,14 +221,14 @@ export default function App() {
       const nextWallet = market.wallet - price;
       const entry = { id: `${worldDay}-${market.transactions + 1}-${goodId}-buy`, day: worldDay, city: selectedCity, goodId, goodName: good.name, action: "buy" as const, quantity: 1, unitPrice: price, total: price, walletAfter: nextWallet };
       const next = recordMarketTransaction({ ...market, wallet: nextWallet, inventory: { ...market.inventory, [goodId]: owned + 1 } }, entry);
-      updateSave(next); setNotice(`Bought 1 ${good.name} for ${price.toLocaleString()} coins.`);
+      const nextRivals = { ...rivals, activity: [...(rivals.activity ?? []), { day: worldDay, city: selectedCity, goodId, action: "buy" as const, quantity: 1 }].filter(entry => entry.day > worldDay - 7).slice(-300) }; updateSave(next, selectedCity, profile, nextRivals); setNotice(`Bought 1 ${good.name} for ${price.toLocaleString()} coins.`);
     } else {
       if (owned < 1) { setNotice("You do not have this item in your inventory."); return; }
       const revenue = Math.round(price * 0.9);
       const nextWallet = market.wallet + revenue;
       const entry = { id: `${worldDay}-${market.transactions + 1}-${goodId}-sell`, day: worldDay, city: selectedCity, goodId, goodName: good.name, action: "sell" as const, quantity: 1, unitPrice: revenue, total: revenue, walletAfter: nextWallet };
       const next = recordMarketTransaction({ ...market, wallet: nextWallet, inventory: { ...market.inventory, [goodId]: owned - 1 }, totalProfit: market.totalProfit + revenue - good.basePrice }, entry);
-      updateSave(next); setNotice(`Sold 1 ${good.name} for ${revenue.toLocaleString()} coins.`);
+      const nextRivals = { ...rivals, activity: [...(rivals.activity ?? []), { day: worldDay, city: selectedCity, goodId, action: "sell" as const, quantity: 1 }].filter(entry => entry.day > worldDay - 7).slice(-300) }; updateSave(next, selectedCity, profile, nextRivals); setNotice(`Sold 1 ${good.name} for ${revenue.toLocaleString()} coins.`);
     }
   }
   const destination = cities.find(city => city.name === selectedCity);
