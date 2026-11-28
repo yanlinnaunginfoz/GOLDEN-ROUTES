@@ -5,6 +5,7 @@ import { TRANSPORTS, journeyQuote, journeyEvent, type TransportMode } from "./ga
 import { INITIAL_FLEET, VEHICLE_CATALOG, cargoUnits, loadCargo, unloadCargo, selectedVehicle, type FleetState } from "./game/fleet";
 import { INITIAL_BUSINESS, BUSINESS_CATALOG, EMPLOYEE_CATALOG, businessDailyIncome, businessDailyExpenses, advanceBusinessDay, type BusinessState, type BusinessType, type EmployeeRole } from "./game/business";
 import { CAMPAIGN_CHAPTERS, INITIAL_CAMPAIGN, campaignComplete, campaignProgress, type CampaignState, type CampaignStats } from "./game/campaign";
+import { marketEventForDay, marketEventMultiplier } from "./game/marketEvents";
 
 type Profile = { traderName: string; companyName: string; selectedCity?: string; currentCity?: string; market?: MarketState; fleet?: FleetState; business?: BusinessState; worldDay?: number; visitedCities?: string[]; campaign?: CampaignState; saveVersion?: number };
 const PROFILE_KEY = "golden-routes-profile";
@@ -124,10 +125,12 @@ export default function App() {
     saveBusiness(nextBusiness, market.wallet, nextDay);
     setNotice("Day " + nextDay + " begins. Business net: " + (businessDailyIncome(business) - businessDailyExpenses(business)).toLocaleString() + " coins.");
   }
+  const currentMarketEvent = marketEventForDay(worldDay);
+  function marketPrice(good: (typeof GOODS)[number], city: string) { return Math.round(cityPrice(good, city, worldDay) * marketEventMultiplier(currentMarketEvent, good, city)); }
   function trade(goodId: string, action: "buy" | "sell") {
     const good = GOODS.find(item => item.id === goodId);
     if (!good || !selectedCity) return;
-    const price = cityPrice(good, selectedCity, worldDay);
+    const price = marketPrice(good, selectedCity);
     const owned = market.inventory[goodId] ?? 0;
     if (action === "buy") {
       if (market.wallet < price) { setNotice("Not enough coins for this purchase."); return; }
@@ -245,10 +248,10 @@ export default function App() {
       </section>}
       {screen === "market" && <section className="market-panel">
         <button className="back-button" onClick={() => setScreen("map")}>← WORLD MAP</button>
-        <div className="eyebrow">LOCAL TRADING EXCHANGE</div><h2>{selectedCity} Market</h2><p className="market-footnote">WORLD DAY {worldDay} • PRICES UPDATE EACH DAY</p><p className="intro market-intro">Buy goods at local prices. Carry them to another city and sell for a different price.</p>
+        <div className="eyebrow">LOCAL TRADING EXCHANGE</div><h2>{selectedCity} Market</h2><p className="market-footnote">WORLD DAY {worldDay} • PRICES UPDATE EACH DAY</p><div className="market-event-banner"><span>TODAY'S MARKET EVENT • {currentMarketEvent.title.toUpperCase()}</span><p>{currentMarketEvent.description}</p>{currentMarketEvent.multiplier > 1 && <small>DEMAND BONUS: +{Math.round((currentMarketEvent.multiplier - 1) * 100)}% in {currentMarketEvent.city} for {currentMarketEvent.category}</small>}</div><p className="intro market-intro">Buy goods at local prices. Carry them to another city and sell for a different price.</p>
         <div className="economy-strip"><div><span>AVAILABLE COINS</span><strong>🪙 {market.wallet.toLocaleString()}</strong></div><div><span>INVENTORY</span><strong>{totalItems} units</strong></div><div><span>REALIZED PROFIT*</span><strong>{market.totalProfit.toLocaleString()}</strong></div></div>
         <div className="market-notice">{notice}</div>
-        <div className="goods-grid">{GOODS.map(good => { const price = cityPrice(good, selectedCity ?? "Yangon", worldDay); const owned = market.inventory[good.id] ?? 0; return <article className="good-card" key={good.id}>
+        <div className="goods-grid">{GOODS.map(good => { const price = marketPrice(good, selectedCity ?? "Yangon"); const owned = market.inventory[good.id] ?? 0; return <article className="good-card" key={good.id}>
           <div className="good-top"><span className="good-icon">{good.icon}</span><span className="good-category">{good.category}</span></div><strong className="good-name">{good.name}</strong><div className="good-price">{price.toLocaleString()} <small>coins / unit</small></div><div className="good-owned">IN STOCK: {owned}</div>
           <div className="trade-actions"><button onClick={() => trade(good.id,"buy")} disabled={market.wallet < price}>BUY 1</button><button onClick={() => trade(good.id,"sell")} disabled={owned < 1}>SELL 1</button></div>
         </article>; })}</div>
