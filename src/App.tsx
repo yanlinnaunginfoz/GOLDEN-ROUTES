@@ -51,7 +51,8 @@ export default function App() {
   const [campaign, setCampaign] = useState<CampaignState>(profile?.campaign ?? INITIAL_CAMPAIGN);
   const [rivals, setRivals] = useState<RivalState>(profile?.rivals ?? INITIAL_RIVALS);
   const [notice, setNotice] = useState("Your trading journey begins with 10,000 coins.");
-  const [travelReport, setTravelReport] = useState<{ from: string; to: string; mode: TransportMode; hours: number; fare: number; eventTitle: string; eventDescription: string } | null>(null);\n  const [dialogueNodeId, setDialogueNodeId] = useState<string | null>(null);
+  const [travelReport, setTravelReport] = useState<{ from: string; to: string; mode: TransportMode; hours: number; fare: number; eventTitle: string; eventDescription: string } | null>(null);
+  const [dialogueNodeId, setDialogueNodeId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!travelReport) return;
@@ -235,7 +236,11 @@ export default function App() {
   const destination = cities.find(city => city.name === selectedCity);
   const totalItems = Object.values(market.inventory).reduce((sum, count) => sum + count, 0);
   const campaignStats: CampaignStats = { trades: market.transactions, wallet: market.wallet, visitedCities: visitedCities.length, businesses: business.buildings.length, employees: business.employees.length, vehicles: fleet.vehicles.length, cargo: cargoUnits(fleet.cargo) };
-  const activeChapter = CAMPAIGN_CHAPTERS[campaign.chapterIndex];\n  const chapterDialogue = activeChapter ? getChapterDialogue(activeChapter.id) : undefined;\n  const activeDialogueNode = chapterDialogue && dialogueNodeId ? getDialogueNode(chapterDialogue, dialogueNodeId) : undefined;\n  function openChapterDialogue() { if (chapterDialogue) setDialogueNodeId(chapterDialogue.opening); }\n  function advanceDialogue(nextId?: string) { if (nextId) setDialogueNodeId(nextId); else setDialogueNodeId(null); }
+  const activeChapter = CAMPAIGN_CHAPTERS[campaign.chapterIndex];
+  const chapterDialogue = activeChapter ? getChapterDialogue(activeChapter.id) : undefined;
+  const activeDialogueNode = chapterDialogue && dialogueNodeId ? getDialogueNode(chapterDialogue, dialogueNodeId) : undefined;
+  function openChapterDialogue() { if (chapterDialogue) setDialogueNodeId(chapterDialogue.opening); }
+  function advanceDialogue(nextId?: string) { if (nextId) setDialogueNodeId(nextId); else setDialogueNodeId(null); }
   function claimCampaignReward() {
     if (!activeChapter || !campaignComplete(activeChapter, campaignStats)) return;
     const nextCampaign = { chapterIndex: campaign.chapterIndex + 1, completed: [...campaign.completed, activeChapter.id] };
