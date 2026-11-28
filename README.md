@@ -3,7 +3,7 @@
 
 An offline-first trading adventure prototype with fictionalized gameplay market hubs inspired by Myanmar.
 
-## Current prototype — Phase 7
+## Current prototype — Phase 8
 - React + TypeScript + Vite application shell
 - Phaser 3 interactive stylized trade-network map
 - Six selectable cities: Yangon, Mandalay, Bagan, Pathein, Taunggyi, Mawlamyine
@@ -19,6 +19,9 @@ An offline-first trading adventure prototype with fictionalized gameplay market 
 - Vehicle condition decreases after journeys; garage repairs restore condition for a coin cost, and zero-condition vehicles cannot dispatch
 - Company management: five business types, levels 1–5, employee roles, salaries, hiring fees, and daily income/expense settlement
 - Manual world-day progression updates business treasury and stores the current day in the selected save slot
+- Eight-chapter story campaign with mentor dialogue, objectives, chapter rewards, progress tracking, and Free Trading unlock
+- Visited cities and campaign progress are saved independently in each offline slot
+- City market quotes vary by in-game day using repeatable seeded price movement
 
 ## Run locally
 ```bash
@@ -38,10 +41,10 @@ npm run preview
 - Vehicle purchase prices, capacities, and condition are fictional gameplay balance values. Repair, upgrades, vehicle-specific cargo bays, and mode-specific route restrictions are future work.
 - Journey event selection is deterministic for repeatable prototype behavior; weather simulation and persistent world-time progression are future work.
 - Save data is stored in this browser only. Clearing browser data or using another browser/device can remove it. Save export/backup is future work.
-- Online multiplayer and the full story campaign are not implemented yet. The business management loop is an early playable prototype.
+- Online multiplayer, animated journeys, full quest dialogue scenes, and mobile packaging are not implemented yet. The campaign is objective-driven with text narrative.
 
 ## Roadmap
-1. Story campaign chapters, objectives, rival AI and narrative events
+1. Rival AI traders, richer narrative scenes, and random market/world events
 2. Save export/import, vehicle upgrades, vehicle-specific cargo bays, and journey animation
 3. Balance and exploit testing for trading, business income, and vehicle economy
 4. Mobile UI polish, accessibility, and offline asset packaging
