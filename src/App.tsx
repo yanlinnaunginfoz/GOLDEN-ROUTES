@@ -179,7 +179,19 @@ export default function App() {
     saveBusiness(next, market.wallet - hiringFee);
     setNotice(item.name + " hired. Daily salary: " + item.salary + " coins.");
   }
-  function withdrawBusinessFunds() {\n    if (business.treasury <= 0) { setNotice("There are no positive business funds to withdraw."); return; }\n    const amount = business.treasury;\n    saveBusiness({ ...business, treasury: 0 });\n    setMarket({ ...market, wallet: market.wallet + amount });\n    if (profile) { const next = { ...profile, business: { ...business, treasury: 0 }, market: { ...market, wallet: market.wallet + amount }, saveVersion: 8 }; persist(next, activeSlot); setProfile(next); }\n    setNotice("Transferred " + amount.toLocaleString() + " coins from company treasury to your wallet.");\n  }\n  function advanceDay() {
+  function withdrawBusinessFunds() {
+    if (business.treasury <= 0) { setNotice("There are no positive business funds to withdraw."); return; }
+    const amount = business.treasury;
+    const nextBusiness = { ...business, treasury: 0 };
+    const nextMarket = { ...market, wallet: market.wallet + amount };
+    setBusiness(nextBusiness); setMarket(nextMarket);
+    if (profile) {
+      const next = { ...profile, business: nextBusiness, market: nextMarket, saveVersion: 8 };
+      persist(next, activeSlot); setProfile(next);
+    }
+    setNotice("Transferred " + amount.toLocaleString() + " coins from company treasury to your wallet.");
+  }
+  function advanceDay() {
     const nextDay = worldDay + 1;
     const nextBusiness = advanceBusinessDay(business, nextDay);
     const nextRivals = simulateRivalDays(rivals, nextDay);
