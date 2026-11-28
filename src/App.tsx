@@ -191,6 +191,13 @@ export default function App() {
     }
     setNotice("Transferred " + amount.toLocaleString() + " coins from company treasury to your wallet.");
   }
+  function fireEmployee(id: string) {
+    const employee = business.employees.find(item => item.id === id);
+    if (!employee) return;
+    const next = { ...business, employees: business.employees.filter(item => item.id !== id) };
+    saveBusiness(next);
+    setNotice(employee.name + " has left the company. Daily expenses reduced.");
+  }
   function advanceDay() {
     const nextDay = worldDay + 1;
     const nextBusiness = advanceBusinessDay(business, nextDay);
@@ -338,7 +345,7 @@ export default function App() {
         <div className="goods-grid">{(Object.keys(BUSINESS_CATALOG) as BusinessType[]).map(type => { const item = BUSINESS_CATALOG[type]; const owned = business.buildings.some(b => b.type === type); return <article className="good-card" key={type}><strong className="good-name">{item.name}</strong><p className="business-description">{item.description}</p><div className="good-price">{item.price.toLocaleString()} <small>coins</small></div><div className="good-owned">BASE INCOME: {item.baseIncome}/DAY</div><button className="fleet-select" disabled={owned || market.wallet < item.price} onClick={() => buyBusiness(type)}>{owned ? "ALREADY ESTABLISHED" : "ESTABLISH BUSINESS"}</button></article>; })}</div>
         <div className="eyebrow garage-subhead">EMPLOYEE MANAGEMENT</div>
         <div className="goods-grid">{(Object.keys(EMPLOYEE_CATALOG) as EmployeeRole[]).map(role => { const item = EMPLOYEE_CATALOG[role]; const hired = business.employees.some(e => e.role === role); return <article className="good-card" key={role}><div className="good-top"><span className="good-icon">👤</span><span className="good-category">STAFF</span></div><strong className="good-name">{item.name}</strong><div className="good-price">{item.salary} <small>coins/day salary</small></div><div className="good-owned">HIRING FEE: {item.salary * 5} COINS</div><button className="fleet-select" disabled={hired || market.wallet < item.salary * 5} onClick={() => hireEmployee(role)}>{hired ? "HIRED" : "HIRE EMPLOYEE"}</button></article>; })}</div>
-        <div className="eyebrow garage-subhead">YOUR TEAM</div><p className="market-footnote">{business.employees.length ? business.employees.map(e => e.name).join(" • ") : "No employees hired yet."}</p>
+        <div className="eyebrow garage-subhead">YOUR TEAM</div><div className="goods-grid">{business.employees.length ? business.employees.map(employee => <article className="good-card" key={employee.id}><span className="good-icon">👤</span><strong className="good-name">{employee.name}</strong><div className="good-owned">SALARY: {employee.salary} COINS / DAY</div><button className="fleet-select" onClick={() => fireEmployee(employee.id)}>RELEASE EMPLOYEE</button></article>) : <p className="market-footnote">No employees hired yet.</p>}</div>
         <button className="secondary-button" onClick={() => setScreen("map")}>RETURN TO WORLD MAP</button>
       </section>}
       {screen === "market" && <section className="market-panel">
