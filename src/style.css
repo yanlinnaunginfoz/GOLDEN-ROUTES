@@ -212,3 +212,15 @@ input:focus{border-color:#e7c879}.full-button{width:100%;margin-top:16px}
 .transaction-buy{color:#e5a18d}
 .transaction-sell{color:#9fd0a6}
 @media(max-width:520px){.transaction-row{grid-template-columns:42px minmax(0,1fr)}.transaction-row>b{grid-column:2}}
+
+
+/* Branching campaign conversations */
+.dialogue-panel{max-width:760px;margin:20px 0 24px;padding:20px;border:1px solid #d7b66a88;background:linear-gradient(145deg,#d7b66a16,#07151cdd);box-shadow:0 14px 35px #0003}
+.dialogue-character{display:flex;align-items:center;gap:14px;padding-bottom:14px;border-bottom:1px solid #d7b66a33}
+.dialogue-portrait{width:58px;height:58px;display:grid;place-items:center;border:1px solid #d7b66a88;background:#07151c;font-size:34px}
+.dialogue-character>div{display:flex;flex-direction:column;gap:7px}
+.dialogue-character strong{font:600 19px Cinzel,serif;color:#f4dfad}
+.dialogue-text{font-size:13px;line-height:1.9;color:#e5dfce;margin:18px 0}
+.dialogue-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.dialogue-choices button{min-width:0;text-align:left;line-height:1.6;padding:12px}
+@media(max-width:560px){.dialogue-panel{padding:15px}.dialogue-choices{grid-template-columns:1fr}}
