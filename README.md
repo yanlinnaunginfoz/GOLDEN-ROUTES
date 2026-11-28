@@ -11,7 +11,7 @@ An offline-first trading adventure prototype with fictionalized gameplay market 
 - 20 fictional game goods, city-specific market prices, buy/sell and inventory
 - Three selectable transport modes: cargo boat, cargo truck, cargo train
 - Route quote estimates for game distance, journey duration, fare, and carrying capacity
-- Journey dispatch deducts fare, updates current city, and reports a seeded journey event
+- Journey dispatch deducts fare, plays an animated travel scene, updates current city on arrival, and reports a seeded journey event
 - Save version 8 provides three independent offline save slots, migrates the previous single-profile save into slot 1, and supports JSON export/import backups
 - Each slot stores trader/company identity, market, fleet, cargo, business, campaign progress, visited cities, and world day in this browser
 - Starter cargo truck is owned from the beginning; boat and train can be purchased in the garage
