@@ -24,11 +24,14 @@ export const GOODS: Good[] = [
   { id:"lantern",name:"Brass Lantern",category:"Luxury",basePrice:430,icon:"🏮",demand:{Bagan:0.82,Mandalay:1.12,Yangon:1.08} }
 ];
 
+export type MarketTransaction = { id: string; day: number; city: string; goodId: string; goodName: string; action: "buy" | "sell"; quantity: number; unitPrice: number; total: number; walletAfter: number };
+
 export type MarketState = {
   wallet: number;
   inventory: Record<string, number>;
   totalProfit: number;
   transactions: number;
+  history?: MarketTransaction[];
 };
 
 export const INITIAL_MARKET: MarketState = {
