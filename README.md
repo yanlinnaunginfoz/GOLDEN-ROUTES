@@ -24,6 +24,11 @@ An offline-first trading adventure prototype with fictionalized gameplay market 
 - City market quotes vary by in-game day using repeatable seeded price movement
 - Rotating city/category market events add demand bonuses and are applied consistently to buy/sell quotes
 
+## Install on Android / use offline
+- Deploy the built site over HTTPS, open it in Chrome on Android, then choose Install app / Add to Home screen from the browser menu.
+- The service worker caches the app shell and same-origin game assets after the first successful online load. The first visit still requires internet.
+- Save slots remain in browser storage on that device; uninstalling or clearing site data may remove saves. Export/backup is planned.
+
 ## Run locally
 ```bash
 npm install
@@ -42,7 +47,7 @@ npm run preview
 - Vehicle purchase prices, capacities, and condition are fictional gameplay balance values. Repair, upgrades, vehicle-specific cargo bays, and mode-specific route restrictions are future work.
 - Journey event selection is deterministic for repeatable prototype behavior; weather simulation and persistent world-time progression are future work.
 - Save data is stored in this browser only. Clearing browser data or using another browser/device can remove it. Save export/backup is future work.
-- Online multiplayer, animated journeys, full quest dialogue scenes, and mobile packaging are not implemented yet. The campaign is objective-driven with text narrative.
+- Online multiplayer, animated journeys, full quest dialogue scenes, and native Android APK packaging are not implemented yet. The web app can be installed as a PWA.
 
 ## Roadmap
 1. Rival AI traders, richer narrative scenes, and player-driven market shocks
