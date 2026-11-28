@@ -9,6 +9,7 @@ import { journeyQuote } from "../src/game/transport";
 import { getChapterDialogue, getDialogueNode } from "../src/game/dialogue";
 import { CHARACTER_MISSIONS, characterMissionAvailable, characterMissionProgress, claimCharacterMission } from "../src/game/missions";
 import { missionEventForDay, missionEventProgress, missionEventClaimed, claimMissionEvent, missionEventPriceMultiplier, missionEventJourneyMultiplier } from "../src/game/missionEvents";
+import { TRADE_CONTRACTS, activeTradeContract, acceptTradeContract, recordContractSale, tradeContractProgress, tradeContractClaimed, claimTradeContract } from "../src/game/contracts";
 
 describe("market economy", () => {
   it("defines twenty unique goods with positive base prices", () => {
@@ -303,5 +304,38 @@ describe("daily campaign mission events", () => {
     expect(claimed.relationships?.["Ko Zaw Min"]).toBe(1);
     expect(claimMissionEvent(claimed, event, complete)).toBe(claimed);
     expect(claimMissionEvent(INITIAL_CAMPAIGN, event, incomplete)).toBe(INITIAL_CAMPAIGN);
+  });
+});
+
+describe("competitive trade contracts", () => {
+  it("offers valid goods and allows only one active contract", () => {
+    expect(TRADE_CONTRACTS).toHaveLength(3);
+    expect(TRADE_CONTRACTS.every(contract => GOODS.some(good => good.id === contract.goodId))).toBe(true);
+    const accepted = acceptTradeContract(INITIAL_CAMPAIGN, TRADE_CONTRACTS[0].id, 4);
+    expect(activeTradeContract(accepted)?.id).toBe(TRADE_CONTRACTS[0].id);
+    expect(acceptTradeContract(accepted, TRADE_CONTRACTS[1].id, 4)).toBe(accepted);
+  });
+  it("counts only sales of the contracted good in the contracted city", () => {
+    let state = acceptTradeContract(INITIAL_CAMPAIGN, "mandalay-tea-order", 5);
+    state = recordContractSale(state, "Yangon", "tea-leaf");
+    state = recordContractSale(state, "Mandalay", "rice");
+    expect(state.activeContract?.delivered).toBe(0);
+    state = recordContractSale(state, "Mandalay", "tea-leaf", 2);
+    expect(state.activeContract?.delivered).toBe(2);
+    expect(tradeContractProgress(state)).toBeCloseTo(2 / 3);
+    state = recordContractSale(state, "Mandalay", "tea-leaf", 5);
+    expect(state.activeContract?.delivered).toBe(3);
+    expect(tradeContractProgress(state)).toBe(1);
+  });
+  it("pays contract reward, reputation and relationship once", () => {
+    let state = acceptTradeContract(INITIAL_CAMPAIGN, "bagan-craft-deal", 7);
+    state = recordContractSale(state, "Bagan", "lacquer", 2);
+    const completed = claimTradeContract(state);
+    expect(tradeContractClaimed(completed, "bagan-craft-deal")).toBe(true);
+    expect(completed.activeContract).toBeUndefined();
+    expect(completed.storyReputation).toBe(1);
+    expect(completed.relationships?.["Ko Zaw Min"]).toBe(1);
+    expect(claimTradeContract(completed)).toBe(completed);
+    expect(acceptTradeContract(completed, "bagan-craft-deal", 8)).toBe(completed);
   });
 });
