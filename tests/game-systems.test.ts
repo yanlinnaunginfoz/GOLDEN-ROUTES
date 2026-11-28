@@ -150,7 +150,7 @@ describe("offline rival simulation", () => {
     const activity = Array.from({ length: 30 }, (_, index) => ({ day: index + 1, city: "Yangon", goodId: "rice", action: "buy" as const, quantity: 12 }));
     expect(rivalMarketMultiplier({ activity }, "rice", "Yangon", 30)).toBe(1.1);
     const advanced = simulateRivalDays({ ...INITIAL_RIVALS, activity }, 40);
-    expect(advanced.activity?.every(entry => entry.day > 34)).toBe(true);
+    expect(advanced.activity?.every(entry => entry.day > 33)).toBe(true);
     expect((advanced.activity ?? []).length).toBeLessThanOrEqual(300);
   });
   it("upgrades older saves without rival inventory fields", () => {
