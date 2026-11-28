@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
 import PhaserWorldMap from "./game/PhaserWorldMap";
 import { GOODS, INITIAL_MARKET, cityPrice, type MarketState } from "./game/economy";
 import { TRANSPORTS, journeyQuote, journeyEvent, type TransportMode } from "./game/transport";
@@ -31,7 +31,7 @@ function readProfile(slot = 1): Profile | null {
 function persist(profile: Profile, slot = 1) { localStorage.setItem(slotKey(slot), JSON.stringify({ ...profile, saveVersion: 8 })); }
 
 export default function App() {
-  const [screen, setScreen] = useState<"menu" | "new-game" | "map" | "market" | "journey" | "garage" | "business" | "campaign">("menu");
+  const [screen, setScreen] = useState<"menu" | "new-game" | "map" | "market" | "journey" | "garage" | "business" | "campaign" | "travel">("menu");
   const [activeSlot, setActiveSlot] = useState(1);
   const [profile, setProfile] = useState<Profile | null>(() => readProfile(1));
   const [traderName, setTraderName] = useState(profile?.traderName ?? "");
@@ -45,7 +45,22 @@ export default function App() {
   const [visitedCities, setVisitedCities] = useState<string[]>(profile?.visitedCities ?? ["Yangon"]);
   const [campaign, setCampaign] = useState<CampaignState>(profile?.campaign ?? INITIAL_CAMPAIGN);
   const [notice, setNotice] = useState("Your trading journey begins with 10,000 coins.");
+  const [travelReport, setTravelReport] = useState<{ from: string; to: string; mode: TransportMode; hours: number; fare: number; eventTitle: string; eventDescription: string } | null>(null);
 
+  useEffect(() => {
+    if (!travelReport) return;
+    const timer = window.setTimeout(() => {
+      const nextVisited = Array.from(new Set([...visitedCities, travelReport.to]));
+      setCurrentCity(travelReport.to); setSelectedCity(travelReport.to); setVisitedCities(nextVisited);
+      if (profile) {
+        const next = { ...profile, currentCity: travelReport.to, selectedCity: travelReport.to, visitedCities: nextVisited, market, fleet, saveVersion: 8 };
+        persist(next, activeSlot); setProfile(next);
+      }
+      setNotice(travelReport.eventTitle + ": " + travelReport.eventDescription + " Journey complete — " + travelReport.hours + " game hours, " + travelReport.fare.toLocaleString() + " coins.");
+      setTravelReport(null); setScreen("map");
+    }, 2600);
+    return () => window.clearTimeout(timer);
+  }, [travelReport, profile, activeSlot, visitedCities, market, fleet]);
   function updateSave(nextMarket: MarketState, city = selectedCity ?? "Yangon", currentProfile = profile) {
     setMarket(nextMarket);
     if (currentProfile) {
@@ -108,14 +123,13 @@ export default function App() {
     if (market.wallet < finalFare) { setNotice("Not enough coins to pay this journey fare and event cost."); return; }
     const nextMarket = { ...market, wallet: market.wallet - finalFare, transactions: market.transactions + 1 };
     const nextFleet = { ...fleet, vehicles: fleet.vehicles.map(item => item.id === vehicle.id ? { ...item, condition: Math.max(0, item.condition - 1) } : item) };
-    setFleet(nextFleet);
-    const nextVisited = Array.from(new Set([...visitedCities, selectedCity]));
-    setVisitedCities(nextVisited);
-    const nextProfile = profile ? { ...profile, currentCity: selectedCity, selectedCity, market: nextMarket, fleet: nextFleet, visitedCities: nextVisited, saveVersion: 8 } : null;
-    setMarket(nextMarket); setCurrentCity(selectedCity);
-    if (nextProfile) { persist(nextProfile, activeSlot); setProfile(nextProfile); }
-    setNotice(event.title + ": " + event.description + " Journey complete — " + quote.hours + " game hours, " + finalFare.toLocaleString() + " coins.");
-    setScreen("map");
+    setMarket(nextMarket); setFleet(nextFleet);
+    if (profile) {
+      const next = { ...profile, market: nextMarket, fleet: nextFleet, saveVersion: 8 };
+      persist(next, activeSlot); setProfile(next);
+    }
+    setTravelReport({ from: currentCity, to: selectedCity, mode: vehicle.mode, hours: quote.hours, fare: finalFare, eventTitle: event.title, eventDescription: event.description });
+    setScreen("travel");
   }
   function upgradeVehicle(id: string) {
     const vehicle = fleet.vehicles.find(item => item.id === id);
@@ -260,6 +274,15 @@ export default function App() {
           <div className="trade-actions"><button disabled={stock < 1 || cargoUnits(fleet.cargo) >= selectedVehicle(fleet).capacity} onClick={() => { const result = loadCargo(fleet, market.inventory, good.id, 1); if (!result) return; setFleet(result.fleet); const nextMarket = { ...market, inventory: result.inventory }; setMarket(nextMarket); if (profile) { const next = { ...profile, fleet: result.fleet, market: nextMarket, saveVersion: 8 }; persist(next, activeSlot); setProfile(next); } }}>LOAD 1</button><button disabled={carried < 1} onClick={() => { const result = unloadCargo(fleet, market.inventory, good.id, 1); if (!result) return; setFleet(result.fleet); const nextMarket = { ...market, inventory: result.inventory }; setMarket(nextMarket); if (profile) { const next = { ...profile, fleet: result.fleet, market: nextMarket, saveVersion: 8 }; persist(next, activeSlot); setProfile(next); } }}>UNLOAD 1</button></div>
         </article>; })}</div>
         <button className="secondary-button" onClick={() => setScreen("map")}>RETURN TO WORLD MAP</button>
+      </section>}
+      {screen === "travel" && travelReport && <section className="travel-scene">
+        <div className="eyebrow">GOLDEN ROUTES • IN TRANSIT</div>
+        <h2>{travelReport.from} <span>→</span> {travelReport.to}</h2>
+        <div className="travel-landscape"><div className="travel-sun"/><div className="travel-hills"/><div className="travel-track"/><div className="travel-vehicle">{travelReport.mode === "boat" ? "🚢" : travelReport.mode === "train" ? "🚆" : "🚚"}</div></div>
+        <p className="travel-status">YOUR CARGO IS ON THE WAY</p>
+        <div className="journey-summary"><span>ESTIMATED GAME TIME</span><strong>{travelReport.hours} HOURS</strong></div>
+        <div className="journey-summary"><span>JOURNEY COST PAID</span><strong>🪙 {travelReport.fare.toLocaleString()}</strong></div>
+        <p className="market-footnote">Travel event: {travelReport.eventTitle} — {travelReport.eventDescription}</p>
       </section>}
       {screen === "campaign" && <section className="market-panel campaign-panel">
         <button className="back-button" onClick={() => setScreen("map")}>← WORLD MAP</button>
