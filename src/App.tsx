@@ -11,6 +11,7 @@ import { GAME_CHARACTERS } from "./game/characters";
 import { getChapterDialogue, getDialogueNode } from "./game/dialogue";
 import { CHARACTER_MISSIONS, characterMissionAvailable, characterMissionProgress, claimCharacterMission } from "./game/missions";
 import { missionEventForDay, missionEventProgress, missionEventClaimed, claimMissionEvent, missionEventPriceMultiplier, missionEventJourneyMultiplier } from "./game/missionEvents";
+import { TRADE_CONTRACTS, activeTradeContract, acceptTradeContract, recordContractSale, tradeContractProgress, tradeContractClaimed, claimTradeContract } from "./game/contracts";
 
 type Profile = { traderName: string; companyName: string; avatar?: string; selectedCity?: string; currentCity?: string; market?: MarketState; fleet?: FleetState; business?: BusinessState; worldDay?: number; visitedCities?: string[]; campaign?: CampaignState; rivals?: RivalState; saveVersion?: number };
 const PROFILE_KEY = "golden-routes-profile";
@@ -235,7 +236,7 @@ export default function App() {
       const nextWallet = market.wallet + revenue;
       const entry = { id: `${worldDay}-${market.transactions + 1}-${goodId}-sell`, day: worldDay, city: selectedCity, goodId, goodName: good.name, action: "sell" as const, quantity: 1, unitPrice: revenue, total: revenue, walletAfter: nextWallet };
       const next = recordMarketTransaction({ ...market, wallet: nextWallet, inventory: { ...market.inventory, [goodId]: owned - 1 }, totalProfit: market.totalProfit + revenue - good.basePrice }, entry);
-      const nextRivals = { ...rivals, activity: [...(rivals.activity ?? []), { day: worldDay, city: selectedCity, goodId, action: "sell" as const, quantity: 1 }].filter(entry => entry.day > worldDay - 7).slice(-300) }; updateSave(next, selectedCity, profile, nextRivals); setNotice(`Sold 1 ${good.name} for ${revenue.toLocaleString()} coins.`);
+      const nextRivals = { ...rivals, activity: [...(rivals.activity ?? []), { day: worldDay, city: selectedCity, goodId, action: "sell" as const, quantity: 1 }].filter(entry => entry.day > worldDay - 7).slice(-300) }; const nextCampaign = recordContractSale(campaign, selectedCity, goodId, 1); setCampaign(nextCampaign); if (profile && nextCampaign !== campaign) { const saved = { ...profile, campaign: nextCampaign, market: next, selectedCity, rivals: nextRivals, saveVersion: 8 }; persist(saved, activeSlot); setProfile(saved); } else updateSave(next, selectedCity, profile, nextRivals); setNotice(`Sold 1 ${good.name} for ${revenue.toLocaleString()} coins.` + (nextCampaign !== campaign ? " Contract delivery progress updated." : ""));
     }
   }
   const destination = cities.find(city => city.name === selectedCity);
@@ -269,6 +270,23 @@ export default function App() {
     setCampaign(nextCampaign); setMarket(nextMarket);
     if (profile) { const next = { ...profile, campaign: nextCampaign, market: nextMarket, saveVersion: 8 }; persist(next, activeSlot); setProfile(next); }
     setNotice(currentMissionEvent.title + " completed! " + currentMissionEvent.reward.toLocaleString() + " coins and relationship improved.");
+  }
+  function acceptContract(contractId: string) {
+    const nextCampaign = acceptTradeContract(campaign, contractId, worldDay);
+    if (nextCampaign === campaign) return;
+    setCampaign(nextCampaign);
+    if (profile) { const next = { ...profile, campaign: nextCampaign, saveVersion: 8 }; persist(next, activeSlot); setProfile(next); }
+    const contract = TRADE_CONTRACTS.find(item => item.id === contractId);
+    setNotice(contract ? "Contract accepted: " + contract.title + ". Sell the requested goods in " + contract.city + "." : "Contract accepted.");
+  }
+  function claimActiveContract() {
+    const contract = activeTradeContract(campaign);
+    if (!contract || tradeContractProgress(campaign) < 1) return;
+    const nextCampaign = claimTradeContract(campaign);
+    const nextMarket = { ...market, wallet: market.wallet + contract.reward };
+    setCampaign(nextCampaign); setMarket(nextMarket);
+    if (profile) { const next = { ...profile, campaign: nextCampaign, market: nextMarket, saveVersion: 8 }; persist(next, activeSlot); setProfile(next); }
+    setNotice("Contract completed: " + contract.title + ". " + contract.reward.toLocaleString() + " coins, reputation and relationship earned.");
   }
   function claimCampaignReward() {
     if (!activeChapter || !campaignComplete(activeChapter, campaignStats)) return;
@@ -386,6 +404,25 @@ export default function App() {
             {currentMissionEvent.kind === "weather" && <small>WEATHER EFFECT: +15% journey fare when travelling to {currentMissionEvent.city}</small>}
             <button className="fleet-select" disabled={missionEventClaimed(campaign, currentMissionEvent) || missionEventProgress(currentMissionEvent, campaignStats) < 1} onClick={claimDailyMissionEvent}>{missionEventClaimed(campaign, currentMissionEvent) ? "EVENT REWARD CLAIMED" : missionEventProgress(currentMissionEvent, campaignStats) >= 1 ? "CLAIM EVENT REWARD" : "EVENT IN PROGRESS"}</button>
           </article>
+          <div className="eyebrow garage-subhead">TRADE CONTRACTS · RIVAL COMPETITION</div>
+          {activeTradeContract(campaign) ? (() => {
+            const contract = activeTradeContract(campaign)!;
+            const progress = tradeContractProgress(campaign);
+            return <article className="mission-card contract-active-card">
+              <div className="mission-topline"><span>ACTIVE CONTRACT · DAY {campaign.activeContract?.acceptedDay}</span><strong>{Math.round(progress * 100)}% DELIVERED</strong></div>
+              <h3>{contract.title}</h3><p>{contract.description}</p>
+              <div className="contract-details"><span>📍 {contract.city}</span><span>📦 {contract.goodName} · {campaign.activeContract?.delivered ?? 0}/{contract.target}</span><span>⚔️ Rival: {contract.rival}</span></div>
+              <div className="campaign-progress"><span style={{ width: (progress * 100) + "%" }} /></div>
+              <div className="mission-reward">🪙 {contract.reward.toLocaleString()} · +1 REPUTATION · +1 {contract.relationship.toUpperCase()}</div>
+              <button className="fleet-select" disabled={progress < 1} onClick={claimActiveContract}>{progress >= 1 ? "CLAIM CONTRACT REWARD" : "DELIVER GOODS TO " + contract.city.toUpperCase()}</button>
+            </article>;
+          })() : <div className="contract-grid">{TRADE_CONTRACTS.filter(contract => !tradeContractClaimed(campaign, contract.id)).map(contract => <article className="mission-card" key={contract.id}>
+            <div className="mission-topline"><span>OPEN BID · {contract.city.toUpperCase()}</span><strong>RIVAL: {contract.rival.toUpperCase()}</strong></div>
+            <h3>{contract.title}</h3><p>{contract.description}</p>
+            <div className="contract-details"><span>📦 {contract.goodName} × {contract.target}</span><span>📍 Sell in {contract.city}</span></div>
+            <div className="mission-reward">🪙 {contract.reward.toLocaleString()} · +1 REPUTATION</div>
+            <button className="fleet-select" disabled={!!campaign.activeContract} onClick={() => acceptContract(contract.id)}>ACCEPT CONTRACT</button>
+          </article>)}</div>}
           <div className="eyebrow garage-subhead">CHARACTER MISSIONS</div>
           <div className="mission-grid">{CHARACTER_MISSIONS.map(mission => {
             const completed = (campaign.completedMissions ?? []).includes(mission.id);
