@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
+/* System font stacks keep the game fully usable without a network connection. */
 
 :root{font-family:Manrope,system-ui,sans-serif;color:#f7f0df;background:#101b24;font-synthesis:none;text-rendering:optimizeLegibility}
 *{box-sizing:border-box}
