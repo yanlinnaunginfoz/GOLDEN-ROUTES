@@ -99,7 +99,7 @@ export default function App() {
         setMarket(saved.market ?? INITIAL_MARKET); setFleet(saved.fleet ?? INITIAL_FLEET);
         setBusiness(saved.business ?? INITIAL_BUSINESS); setWorldDay(saved.worldDay ?? 1);
         setVisitedCities(saved.visitedCities ?? [saved.currentCity ?? "Yangon"]);
-        setCampaign(saved.campaign ?? INITIAL_CAMPAIGN);
+        setCampaign(saved.campaign ?? INITIAL_CAMPAIGN); setRivals(saved.rivals ?? INITIAL_RIVALS);
         setCurrentCity(saved.currentCity ?? "Yangon"); setSelectedCity(saved.selectedCity ?? saved.currentCity ?? "Yangon");
         setNotice("Save imported into slot " + activeSlot + ".");
       } catch { setNotice("Import failed. Please choose a valid GOLDEN ROUTES save file."); }
