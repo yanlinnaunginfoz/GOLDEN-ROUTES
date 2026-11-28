@@ -1,6 +1,6 @@
 import { useEffect, useState, type ChangeEvent } from "react";
 import PhaserWorldMap from "./game/PhaserWorldMap";
-import { GOODS, INITIAL_MARKET, cityPrice, type MarketState } from "./game/economy";
+import { GOODS, INITIAL_MARKET, cityPrice, recordMarketTransaction, type MarketState } from "./game/economy";
 import { TRANSPORTS, journeyQuote, journeyEvent, type TransportMode } from "./game/transport";
 import { INITIAL_FLEET, VEHICLE_CATALOG, cargoUnits, loadCargo, unloadCargo, selectedVehicle, type FleetState } from "./game/fleet";
 import { INITIAL_BUSINESS, BUSINESS_CATALOG, EMPLOYEE_CATALOG, businessDailyIncome, businessDailyExpenses, advanceBusinessDay, type BusinessState, type BusinessType, type EmployeeRole } from "./game/business";
@@ -220,14 +220,14 @@ export default function App() {
       if (market.wallet < price) { setNotice("Not enough coins for this purchase."); return; }
       const nextWallet = market.wallet - price;
       const entry = { id: `${worldDay}-${market.transactions + 1}-${goodId}-buy`, day: worldDay, city: selectedCity, goodId, goodName: good.name, action: "buy" as const, quantity: 1, unitPrice: price, total: price, walletAfter: nextWallet };
-      const next = { ...market, wallet: nextWallet, inventory: { ...market.inventory, [goodId]: owned + 1 }, transactions: market.transactions + 1, history: [entry, ...(market.history ?? [])].slice(0, 100) };
+      const next = recordMarketTransaction({ ...market, wallet: nextWallet, inventory: { ...market.inventory, [goodId]: owned + 1 } }, entry);
       updateSave(next); setNotice(`Bought 1 ${good.name} for ${price.toLocaleString()} coins.`);
     } else {
       if (owned < 1) { setNotice("You do not have this item in your inventory."); return; }
       const revenue = Math.round(price * 0.9);
       const nextWallet = market.wallet + revenue;
       const entry = { id: `${worldDay}-${market.transactions + 1}-${goodId}-sell`, day: worldDay, city: selectedCity, goodId, goodName: good.name, action: "sell" as const, quantity: 1, unitPrice: revenue, total: revenue, walletAfter: nextWallet };
-      const next = { ...market, wallet: nextWallet, inventory: { ...market.inventory, [goodId]: owned - 1 }, totalProfit: market.totalProfit + revenue - good.basePrice, transactions: market.transactions + 1, history: [entry, ...(market.history ?? [])].slice(0, 100) };
+      const next = recordMarketTransaction({ ...market, wallet: nextWallet, inventory: { ...market.inventory, [goodId]: owned - 1 }, totalProfit: market.totalProfit + revenue - good.basePrice }, entry);
       updateSave(next); setNotice(`Sold 1 ${good.name} for ${revenue.toLocaleString()} coins.`);
     }
   }
