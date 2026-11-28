@@ -5,7 +5,7 @@ import "./style.css";
 
 if ("serviceWorker" in navigator && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(error => {
+    navigator.serviceWorker.register("./sw.js").catch(error => {
       console.error("Offline service worker registration failed:", error);
     });
   });
