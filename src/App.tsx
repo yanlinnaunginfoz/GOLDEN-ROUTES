@@ -9,6 +9,7 @@ import { marketEventForDay, marketEventMultiplier } from "./game/marketEvents";
 import { INITIAL_RIVALS, rivalMarketMultiplier, simulateRivalDays, type RivalState } from "./game/rivals";
 import { GAME_CHARACTERS } from "./game/characters";
 import { getChapterDialogue, getDialogueNode } from "./game/dialogue";
+import { CHARACTER_MISSIONS, characterMissionAvailable, characterMissionProgress, claimCharacterMission } from "./game/missions";
 
 type Profile = { traderName: string; companyName: string; avatar?: string; selectedCity?: string; currentCity?: string; market?: MarketState; fleet?: FleetState; business?: BusinessState; worldDay?: number; visitedCities?: string[]; campaign?: CampaignState; rivals?: RivalState; saveVersion?: number };
 const PROFILE_KEY = "golden-routes-profile";
@@ -248,6 +249,15 @@ export default function App() {
     }
     if (nextId) setDialogueNodeId(nextId); else setDialogueNodeId(null);
   }
+  function claimMission(missionId: string) {
+    const mission = CHARACTER_MISSIONS.find(item => item.id === missionId);
+    if (!mission || !characterMissionAvailable(mission, campaign) || characterMissionProgress(mission, campaignStats) < 1) return;
+    const nextCampaign = claimCharacterMission(campaign, mission);
+    const nextMarket = { ...market, wallet: market.wallet + mission.reward };
+    setCampaign(nextCampaign); setMarket(nextMarket);
+    if (profile) { const next = { ...profile, campaign: nextCampaign, market: nextMarket, saveVersion: 8 }; persist(next, activeSlot); setProfile(next); }
+    setNotice(`Mission complete: ${mission.title}. ${mission.reward.toLocaleString()} coins and relationship improved.`);
+  }
   function claimCampaignReward() {
     if (!activeChapter || !campaignComplete(activeChapter, campaignStats)) return;
     const nextCampaign = completeCampaignChapter(campaign, activeChapter.id);
@@ -352,6 +362,20 @@ export default function App() {
         {activeChapter ? <>
           <div className="campaign-mentor">GUIDED BY {activeChapter.mentor.toUpperCase()} · STORY REPUTATION {campaign.storyReputation ?? 0}</div>\n          <div className="relationship-grid">{["U Ba Than", "မေသဇင်", "Captain Aung Kyaw", "Ko Zaw Min"].map(name => { const score = campaign.relationships?.[name] ?? 0; return <div className="journey-summary" key={name}><span>{name.toUpperCase()}</span><strong>{relationshipStatus(score)}</strong><small>{score > 0 ? "+" : ""}{score} RELATIONSHIP</small></div>; })}</div>
           <p className="campaign-story">{activeChapter.story}</p>
+          <div className="eyebrow garage-subhead">CHARACTER MISSIONS</div>
+          <div className="mission-grid">{CHARACTER_MISSIONS.map(mission => {
+            const completed = (campaign.completedMissions ?? []).includes(mission.id);
+            const unlocked = characterMissionAvailable(mission, campaign);
+            const progress = characterMissionProgress(mission, campaignStats);
+            return <article className={completed ? "mission-card mission-complete" : "mission-card"} key={mission.id}>
+              <div className="mission-topline"><span>{mission.character.toUpperCase()}</span><strong>{completed ? "COMPLETED" : unlocked ? "AVAILABLE" : "LOCKED"}</strong></div>
+              <h3>{mission.title}</h3><p>{mission.description}</p>
+              <div className="campaign-progress"><span style={{ width: (completed ? 100 : progress * 100) + "%" }} /></div>
+              <small>{completed ? "MISSION REWARD CLAIMED" : unlocked ? Math.round(progress * 100) + "% COMPLETE" : "UNLOCKS AFTER CHAPTER " + mission.unlockChapter}</small>
+              <div className="mission-reward">🪙 {mission.reward.toLocaleString()} · +{mission.relationshipReward} RELATIONSHIP</div>
+              <button className="fleet-select" disabled={!unlocked || progress < 1 || completed} onClick={() => claimMission(mission.id)}>{completed ? "REWARD CLAIMED" : progress >= 1 && unlocked ? "CLAIM MISSION REWARD" : "MISSION IN PROGRESS"}</button>
+            </article>;
+          })}</div>
           {!dialogueNodeId && <button className="secondary-button" onClick={openChapterDialogue}>TALK TO {activeChapter.mentor.toUpperCase()} · STORY BRIEFING</button>}
           {activeDialogueNode && <div className="dialogue-panel" role="region" aria-label="Campaign character dialogue"><div className="dialogue-character"><span className="dialogue-portrait">{activeDialogueNode.portrait}</span><div><span className="eyebrow">CAMPAIGN CONVERSATION</span><strong>{activeDialogueNode.speaker}</strong></div></div><p className="dialogue-text">{activeDialogueNode.text}</p>{activeDialogueNode.choices ? <div className="dialogue-choices">{activeDialogueNode.choices.map(choice => <button className="secondary-button" key={choice.id} onClick={() => advanceDialogue(choice.next, choice.id)}>{choice.label}</button>)}</div> : <button className="primary-button full-button" onClick={() => advanceDialogue(activeDialogueNode.next)}>{activeDialogueNode.next ? "CONTINUE CONVERSATION →" : "CLOSE CONVERSATION"}</button>}</div>}
           <div className="campaign-objective"><span>CHAPTER {activeChapter.id} OBJECTIVE</span><strong>{activeChapter.objective}</strong><div className="campaign-progress"><span style={{ width: (campaignProgress(activeChapter, campaignStats) * 100) + "%" }} /></div><small>{Math.round(campaignProgress(activeChapter, campaignStats) * 100)}% COMPLETE</small></div>
