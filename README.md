@@ -3,7 +3,7 @@
 
 An offline-first trading adventure prototype with fictionalized gameplay market hubs inspired by Myanmar.
 
-## Current prototype — Phase 8
+## Current prototype — Phase 9
 - React + TypeScript + Vite application shell
 - Phaser 3 interactive stylized trade-network map
 - Six selectable cities: Yangon, Mandalay, Bagan, Pathein, Taunggyi, Mawlamyine
@@ -22,6 +22,7 @@ An offline-first trading adventure prototype with fictionalized gameplay market 
 - Eight-chapter story campaign with mentor dialogue, objectives, chapter rewards, progress tracking, and Free Trading unlock
 - Visited cities and campaign progress are saved independently in each offline slot
 - City market quotes vary by in-game day using repeatable seeded price movement
+- Rotating city/category market events add demand bonuses and are applied consistently to buy/sell quotes
 
 ## Run locally
 ```bash
@@ -44,7 +45,7 @@ npm run preview
 - Online multiplayer, animated journeys, full quest dialogue scenes, and mobile packaging are not implemented yet. The campaign is objective-driven with text narrative.
 
 ## Roadmap
-1. Rival AI traders, richer narrative scenes, and random market/world events
+1. Rival AI traders, richer narrative scenes, and player-driven market shocks
 2. Save export/import, vehicle upgrades, vehicle-specific cargo bays, and journey animation
 3. Balance and exploit testing for trading, business income, and vehicle economy
 4. Mobile UI polish, accessibility, and offline asset packaging
