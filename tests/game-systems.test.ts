@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { GOODS, INITIAL_MARKET, cityPrice, recordMarketTransaction } from "../src/game/economy";
 import { INITIAL_FLEET, cargoUnits, loadCargo, unloadCargo } from "../src/game/fleet";
 import { INITIAL_BUSINESS, advanceBusinessDay, businessDailyExpenses, businessDailyIncome } from "../src/game/business";
-import { CAMPAIGN_CHAPTERS, campaignComplete, campaignProgress } from "../src/game/campaign";
+import { CAMPAIGN_CHAPTERS, campaignComplete, campaignProgress, campaignEnding, recordStoryChoice, INITIAL_CAMPAIGN } from "../src/game/campaign";
 import { INITIAL_RIVALS, rivalMarketMultiplier, simulateRivalDays } from "../src/game/rivals";
 import { marketEventForDay, marketEventMultiplier } from "../src/game/marketEvents";
 import { journeyQuote } from "../src/game/transport";
@@ -210,5 +210,19 @@ describe("campaign story reputation", () => {
     const second = recordStoryChoice(first, 2, "speed");
     expect(second.storyChoices).toEqual({ 1: "careful", 2: "speed" });
     expect(second.storyReputation).toBe(3);
+  });
+});
+
+describe("reputation-based campaign endings", () => {
+  it("unlocks three distinct endings at reputation thresholds", () => {
+    expect(campaignEnding({ ...INITIAL_CAMPAIGN, storyReputation: 4 }).title).toBe("A HARD-WON EMPIRE");
+    expect(campaignEnding({ ...INITIAL_CAMPAIGN, storyReputation: 10 }).title).toBe("A TRUSTED TRADING NETWORK");
+    expect(campaignEnding({ ...INITIAL_CAMPAIGN, storyReputation: 14 }).title).toBe("THE GOLDEN LEGACY");
+  });
+  it("builds enough reputation for the best ending through thoughtful choices", () => {
+    let state = INITIAL_CAMPAIGN;
+    for (let chapter = 1; chapter <= 8; chapter += 1) state = recordStoryChoice(state, chapter, "careful");
+    expect(state.storyReputation).toBe(16);
+    expect(campaignEnding(state).title).toBe("THE GOLDEN LEGACY");
   });
 });
