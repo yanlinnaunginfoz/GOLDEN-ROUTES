@@ -126,6 +126,7 @@ input:focus{border-color:#e7c879}.full-button{width:100%;margin-top:16px}
 .business-description{min-height:48px;color:#aebdb4;font-size:10px;line-height:1.6}
 
 /* Phase 8 — eight chapter story campaign */
+.relationship-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0 18px}.relationship-grid .journey-summary{min-width:0;min-height:76px;margin:0;padding:12px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px}.relationship-grid .journey-summary span{font-size:8px;letter-spacing:1px}.relationship-grid .journey-summary strong{font:600 12px Cinzel,serif}.relationship-grid .journey-summary small{font-size:8px;color:#aebdb4;letter-spacing:1px}@media(max-width:700px){.relationship-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .campaign-mentor{display:inline-block;padding:8px 12px;border:1px solid #d7b66a55;color:#e7c879;font-size:9px;letter-spacing:1.5px}
 .campaign-story{max-width:760px;color:#c0cbc4;font-size:13px;line-height:1.9;margin:22px 0}
 .campaign-objective{padding:20px;border:1px solid #d7b66a55;background:#07151c99;display:flex;flex-direction:column;gap:10px;margin:18px 0}
