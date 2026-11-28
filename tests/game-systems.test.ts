@@ -4,7 +4,8 @@ import { INITIAL_FLEET, cargoUnits, loadCargo, unloadCargo } from "../src/game/f
 import { INITIAL_BUSINESS, advanceBusinessDay, businessDailyExpenses, businessDailyIncome } from "../src/game/business";
 import { CAMPAIGN_CHAPTERS, campaignComplete, campaignProgress } from "../src/game/campaign";
 import { INITIAL_RIVALS, simulateRivalDays } from "../src/game/rivals";
-import { INITIAL_MARKET as MARKET } from "../src/game/economy";
+import { marketEventForDay, marketEventMultiplier } from "../src/game/marketEvents";
+import { journeyQuote } from "../src/game/transport";
 
 describe("market economy", () => {
   it("defines twenty unique goods with positive base prices", () => {
@@ -57,6 +58,13 @@ describe("business finance", () => {
     expect(advanceBusinessDay(settled, 4).treasury).toBe(settled.treasury);
     expect(businessDailyExpenses(state)).toBe(110);
   });
+  it("never moves the settlement cursor backwards", () => {
+    const state = { ...INITIAL_BUSINESS, lastCollectedDay: 8, treasury: 500 };
+    const olderDay = advanceBusinessDay(state, 3);
+    expect(olderDay.lastCollectedDay).toBe(8);
+    expect(olderDay.treasury).toBe(500);
+    expect(advanceBusinessDay(olderDay, 9).lastCollectedDay).toBe(9);
+  });
 });
 
 describe("campaign progression", () => {
@@ -71,6 +79,21 @@ describe("campaign progression", () => {
     const stats = { trades: 0, wallet: 0, visitedCities: 0, businesses: 3, employees: 0, vehicles: 0, cargo: 9 };
     expect(campaignComplete(finalChapter, stats)).toBe(false);
     expect(campaignProgress(finalChapter, { ...stats, cargo: 10 })).toBe(1);
+  });
+});
+
+describe("events and transport quotes", () => {
+  it("cycles market events deterministically and applies only matching bonuses", () => {
+    const event = marketEventForDay(1);
+    expect(marketEventForDay(1)).toEqual(event);
+    expect(marketEventMultiplier(event, { category: "Food" }, "Mandalay")).toBe(1.22);
+    expect(marketEventMultiplier(event, { category: "Luxury" }, "Mandalay")).toBe(1);
+  });
+  it("returns positive transport quotes with the selected mode capacity", () => {
+    const quote = journeyQuote("Yangon", "Mandalay", "truck");
+    expect(quote.km).toBeGreaterThan(0);
+    expect(quote.fare).toBeGreaterThan(0);
+    expect(quote.capacity).toBe(300);
   });
 });
 
