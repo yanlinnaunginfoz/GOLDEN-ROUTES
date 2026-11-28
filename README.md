@@ -12,7 +12,7 @@ An offline-first trading adventure prototype with fictionalized gameplay market 
 - Three selectable transport modes: cargo boat, cargo truck, cargo train
 - Route quote estimates for game distance, journey duration, fare, and carrying capacity
 - Journey dispatch deducts fare, updates current city, and reports a seeded journey event
-- Save version 8 provides three independent offline save slots and migrates the previous single-profile save into slot 1
+- Save version 8 provides three independent offline save slots, migrates the previous single-profile save into slot 1, and supports JSON export/import backups
 - Each slot stores trader/company identity, market, fleet, cargo, business, campaign progress, visited cities, and world day in this browser
 - Starter cargo truck is owned from the beginning; boat and train can be purchased in the garage
 - Garage supports active vehicle selection and one-unit cargo loading/unloading with capacity checks
@@ -47,7 +47,7 @@ npm run preview
 - The map is a stylized gameplay illustration, not a navigational map or statement of real transport availability.
 - Vehicle purchase prices, capacities, and condition are fictional gameplay balance values. Repair, upgrades, vehicle-specific cargo bays, and mode-specific route restrictions are future work.
 - Journey event selection is deterministic for repeatable prototype behavior; weather simulation and persistent world-time progression are future work.
-- Save data is stored in this browser only. Clearing browser data or using another browser/device can remove it. Save export/backup is future work.
+- Save data is stored in this browser only. Clearing browser data or using another browser/device can remove it. Cloud backup and cross-device sync are future work.
 - Online multiplayer, animated journeys, full quest dialogue scenes, and native Android APK packaging are not implemented yet. The web app can be installed as a PWA.
 
 ## Roadmap
