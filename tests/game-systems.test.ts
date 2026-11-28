@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GOODS, INITIAL_MARKET, cityPrice } from "../src/game/economy";
+import { GOODS, INITIAL_MARKET, cityPrice, recordMarketTransaction } from "../src/game/economy";
 import { INITIAL_FLEET, cargoUnits, loadCargo, unloadCargo } from "../src/game/fleet";
 import { INITIAL_BUSINESS, advanceBusinessDay, businessDailyExpenses, businessDailyIncome } from "../src/game/business";
 import { CAMPAIGN_CHAPTERS, campaignComplete, campaignProgress } from "../src/game/campaign";
@@ -22,6 +22,24 @@ describe("market economy", () => {
   it("starts with the intended player funds and stock", () => {
     expect(INITIAL_MARKET.wallet).toBe(10000);
     expect(INITIAL_MARKET.inventory.rice).toBe(5);
+  });
+});
+
+describe("player transaction history", () => {
+  it("records newest trades first and increments the transaction counter", () => {
+    const entry = { id: "1-1-rice-buy", day: 1, city: "Yangon", goodId: "rice", goodName: "Rice Sack", action: "buy" as const, quantity: 1, unitPrice: 120, total: 120, walletAfter: 9880 };
+    const next = recordMarketTransaction(INITIAL_MARKET, entry);
+    expect(next.transactions).toBe(1);
+    expect(next.history).toEqual([entry]);
+  });
+  it("keeps only the latest one hundred ledger entries", () => {
+    const history = Array.from({ length: 100 }, (_, i) => ({ id: String(i), day: 1, city: "Yangon", goodId: "rice", goodName: "Rice Sack", action: "buy" as const, quantity: 1, unitPrice: 120, total: 120, walletAfter: 9000 }));
+    const state = { ...INITIAL_MARKET, history };
+    const newest = { ...history[0], id: "newest" };
+    const next = recordMarketTransaction(state, newest);
+    expect(next.history).toHaveLength(100);
+    expect(next.history?.[0].id).toBe("newest");
+    expect(next.history?.some(item => item.id === "99")).toBe(false);
   });
 });
 
