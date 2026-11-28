@@ -199,3 +199,16 @@ input:focus{border-color:#e7c879}.full-button{width:100%;margin-top:16px}
 .character-card>strong{font-size:10px;color:#e9d7ac}
 .character-card>p:last-child{font-size:11px;line-height:1.8;color:#aebdb4}
 @media(max-width:620px){.character-grid{grid-template-columns:1fr}}
+
+
+/* Player market ledger */
+.transaction-history{display:flex;flex-direction:column;gap:7px;margin:12px 0 24px}
+.transaction-row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px;border:1px solid #d7b66a33;background:#07151c99}
+.transaction-row>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.transaction-row strong{font-size:11px;color:#f4dfad}
+.transaction-row small{font-size:8px;letter-spacing:1px;color:#aebdb4}
+.transaction-row>b{font-size:10px;white-space:nowrap;color:#e7c879}
+.transaction-buy,.transaction-sell{font-size:8px;font-weight:900;letter-spacing:1px}
+.transaction-buy{color:#e5a18d}
+.transaction-sell{color:#9fd0a6}
+@media(max-width:520px){.transaction-row{grid-template-columns:42px minmax(0,1fr)}.transaction-row>b{grid-column:2}}
