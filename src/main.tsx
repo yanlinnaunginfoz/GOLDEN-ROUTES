@@ -3,7 +3,7 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 import "./style.css";
 
-if (import.meta.env.PROD && "serviceWorker" in navigator) {
+if ("serviceWorker" in navigator && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("/sw.js").catch(error => {
       console.error("Offline service worker registration failed:", error);
