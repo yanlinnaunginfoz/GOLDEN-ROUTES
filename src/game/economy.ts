@@ -41,6 +41,15 @@ export const INITIAL_MARKET: MarketState = {
   transactions: 0
 };
 
+/** Adds a completed player trade while keeping the save history bounded. */
+export function recordMarketTransaction(state: MarketState, entry: MarketTransaction): MarketState {
+  return {
+    ...state,
+    transactions: state.transactions + 1,
+    history: [entry, ...(state.history ?? [])].slice(0, 100)
+  };
+}
+
 export function cityPrice(good: Good, city: string, day = 1): number {
   const local = good.demand[city] ?? 1;
   // Stable daily variation: same city/good/day always produces the same quote.
