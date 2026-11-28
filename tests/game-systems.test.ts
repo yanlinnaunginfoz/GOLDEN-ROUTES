@@ -6,6 +6,7 @@ import { CAMPAIGN_CHAPTERS, campaignComplete, campaignProgress } from "../src/ga
 import { INITIAL_RIVALS, rivalMarketMultiplier, simulateRivalDays } from "../src/game/rivals";
 import { marketEventForDay, marketEventMultiplier } from "../src/game/marketEvents";
 import { journeyQuote } from "../src/game/transport";
+import { getChapterDialogue, getDialogueNode } from "../src/game/dialogue";
 
 describe("market economy", () => {
   it("defines twenty unique goods with positive base prices", () => {
@@ -160,5 +161,31 @@ describe("offline rival simulation", () => {
     };
     const advanced = simulateRivalDays(legacy, 3);
     expect(advanced.traders.every(r => r.inventory && typeof r.goodsBought === "number" && typeof r.goodsSold === "number")).toBe(true);
+  });
+});
+
+describe("campaign story dialogue", () => {
+  it("provides a dialogue graph for all eight campaign chapters", () => {
+    expect(Array.from({ length: 8 }, (_, index) => getChapterDialogue(index + 1)).every(Boolean)).toBe(true);
+  });
+  it("keeps every dialogue choice and continuation linked to a valid node", () => {
+    for (let chapterId = 1; chapterId <= 8; chapterId += 1) {
+      const dialogue = getChapterDialogue(chapterId)!;
+      expect(getDialogueNode(dialogue, dialogue.opening)).toBeDefined();
+      for (const node of Object.values(dialogue.nodes)) {
+        expect(node.speaker.length).toBeGreaterThan(0);
+        expect(node.text.length).toBeGreaterThan(20);
+        if (node.next) expect(dialogue.nodes[node.next]).toBeDefined();
+        for (const choice of node.choices ?? []) expect(dialogue.nodes[choice.next]).toBeDefined();
+      }
+    }
+  });
+  it("offers meaningful branching choices before each chapter conclusion", () => {
+    for (let chapterId = 1; chapterId <= 8; chapterId += 1) {
+      const dialogue = getChapterDialogue(chapterId)!;
+      const opening = getDialogueNode(dialogue, dialogue.opening)!;
+      expect(opening.choices).toHaveLength(2);
+      expect(opening.choices?.[0].next).not.toBe(opening.choices?.[1].next);
+    }
   });
 });
