@@ -19,18 +19,32 @@ export const CAMPAIGN_CHAPTERS: CampaignChapter[] = [
   { id: 7, title: "The Trade Network", mentor: "Ko Zaw Min", story: "Your rival has noticed your progress. Build a stronger network and prove your company can compete.", objective: "Visit 4 different cities", metric: "visitedCities", target: 4, reward: 4500 },
   { id: 8, title: "Golden Routes", mentor: "U Ba Than", story: "The mentor's final challenge is simple: create a company that can stand on its own across the Golden Land.", objective: "Establish 3 businesses and carry 10 cargo units", metric: "businesses", target: 3, reward: 8000 }
 ];
-export type CampaignState = { chapterIndex: number; completed: number[]; storyReputation?: number; storyChoices?: Record<number, string> };
-export const INITIAL_CAMPAIGN: CampaignState = { chapterIndex: 0, completed: [], storyReputation: 0, storyChoices: {} };
+export type CampaignState = { chapterIndex: number; completed: number[]; storyReputation?: number; storyChoices?: Record<number, string>; relationships?: Record<string, number> };
+export const INITIAL_CAMPAIGN: CampaignState = { chapterIndex: 0, completed: [], storyReputation: 0, storyChoices: {}, relationships: { "U Ba Than": 0, "မေသဇင်": 0, "Captain Aung Kyaw": 0, "Ko Zaw Min": 0 } };
 
 const TRUST_BUILDING_CHOICES = new Set(["careful", "cost", "records", "demand", "trading", "storage", "accounts", "operations", "capacity", "flexibility", "trust", "legacy"]);
 export function recordStoryChoice(state: CampaignState, chapterId: number, choiceId: string): CampaignState {
   const choices = state.storyChoices ?? {};
   if (choices[chapterId]) return state;
+  const character = chapterId === 1 || chapterId === 4 || chapterId === 8 ? "U Ba Than" : chapterId === 2 || chapterId === 6 ? "Captain Aung Kyaw" : chapterId === 3 || chapterId === 5 ? "မေသဇင်" : "Ko Zaw Min";
+  const relationships = state.relationships ?? INITIAL_CAMPAIGN.relationships!;
+  const delta = TRUST_BUILDING_CHOICES.has(choiceId) ? 2 : -1;
   return {
     ...state,
     storyChoices: { ...choices, [chapterId]: choiceId },
-    storyReputation: (state.storyReputation ?? 0) + (TRUST_BUILDING_CHOICES.has(choiceId) ? 2 : 1)
+    storyReputation: (state.storyReputation ?? 0) + (delta > 0 ? 2 : 1),
+    relationships: { ...relationships, [character]: Math.max(-5, Math.min(10, (relationships[character] ?? 0) + delta)) }
   };
+}
+export function completeCampaignChapter(state: CampaignState, chapterId: number): CampaignState {
+  if (state.completed.includes(chapterId)) return state;
+  return { ...state, chapterIndex: Math.max(state.chapterIndex, chapterId), completed: [...state.completed, chapterId] };
+}
+export function relationshipStatus(score: number): string {
+  if (score >= 7) return "Trusted ally";
+  if (score >= 3) return "Good standing";
+  if (score <= -2) return "Strained";
+  return "Getting to know you";
 }
 export type CampaignStats = { trades: number; wallet: number; visitedCities: number; businesses: number; employees: number; vehicles: number; cargo: number };
 export function campaignProgress(chapter: CampaignChapter, stats: CampaignStats): number {
