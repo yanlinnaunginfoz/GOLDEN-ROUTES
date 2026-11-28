@@ -15,7 +15,7 @@ An offline-first trading adventure prototype with fictionalized gameplay market 
 - Save version 5 migrates older local saves and stores market, fleet, cargo, and current city in this browser
 - Starter cargo truck is owned from the beginning; boat and train can be purchased in the garage
 - Garage supports active vehicle selection and one-unit cargo loading/unloading with capacity checks
-- Vehicle condition decreases after journeys; zero-condition vehicles cannot dispatch
+- Vehicle condition decreases after journeys; garage repairs restore condition for a coin cost, and zero-condition vehicles cannot dispatch
 
 ## Run locally
 ```bash
