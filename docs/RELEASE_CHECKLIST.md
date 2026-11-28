@@ -6,7 +6,7 @@ This checklist separates automated checks from manual playtesting. Do not call t
 - [x] TypeScript project build (npm run build) passes in GitHub Actions.
 - [x] Production bundle is uploaded as a workflow artifact.
 - [x] PWA manifest, app icon, and offline service worker are present.
-- [x] Automated unit tests cover market goods and pricing, cargo capacity/load/unload, business finance settlement, campaign progression, and deterministic rival simulation.
+- [x] Automated unit tests cover market goods and pricing, cargo capacity/load/unload, business finance settlement, campaign progression, deterministic rival simulation, warehouse delivery, recurring logistics, and invalid-input guards.
 - [ ] Browser smoke tests cover all screens and critical actions.
 - [ ] Lighthouse/PWA audit completed on a deployed HTTPS build.
 
@@ -27,6 +27,6 @@ This checklist separates automated checks from manual playtesting. Do not call t
 - [ ] Add richer character dialogue scenes, music, sound effects, and accessibility settings.
 - [ ] Improve rival AI to trade individual goods and react to market supply/demand.
 - [ ] Add vehicle-specific cargo restrictions and route/mode restrictions.
-- [ ] Add stronger economy balancing and anti-exploit tests.
+- [ ] Complete full economy balancing and cross-system anti-exploit playthroughs.
 - [ ] Package and verify a native Android build.
 - [ ] Design and implement online multiplayer only after offline play is stable.

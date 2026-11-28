@@ -35,10 +35,10 @@ export type LogisticsState = {
 export const INITIAL_LOGISTICS: LogisticsState = { shipments: [], routes: [], warehouses: {}, lastProcessedDay: 1 };
 
 export function warehouseCapacity(levels: number): number {
-  return Math.max(0, Math.floor(levels)) * 500;
+  return Number.isFinite(levels) ? Math.max(0, Math.floor(levels)) * 500 : 0;
 }
 export function warehouseUnits(stock: Record<string, number>): number {
-  return Object.values(stock).reduce((sum, count) => sum + Math.max(0, count), 0);
+  return Object.values(stock).reduce((sum, count) => sum + (Number.isFinite(count) ? Math.max(0, count) : 0), 0);
 }
 export function totalWarehouseUnits(state: LogisticsState): number {
   return Object.values(state.warehouses).reduce((sum, stock) => sum + warehouseUnits(stock), 0);
@@ -51,9 +51,17 @@ export function dispatchShipment(
 ): { state: LogisticsState; inventory: Record<string, number>; wallet: number } | null {
   const vehicle = fleet.vehicles.find(item => item.id === fleet.selectedVehicleId);
   const quantity = Math.floor(request.quantity);
-  if (!vehicle || vehicle.condition <= 0 || !request.from || !request.to || request.from === request.to ||
-      quantity <= 0 || quantity > Math.min(vehicle.capacity, request.capacity) || quantity > (inventory[request.goodId] ?? 0) ||
-      request.operatingCost < 0 || request.wallet < request.operatingCost || request.durationDays < 1) return null;
+  const stock = inventory[request.goodId] ?? 0;
+  const numericInputs = [request.quantity, request.day, request.durationDays, request.operatingCost, request.capacity, request.wallet, stock];
+  if (!vehicle || !numericInputs.every(Number.isFinite) ||
+      !Number.isInteger(request.day) || request.day < 1 ||
+      !Number.isInteger(request.durationDays) || request.durationDays < 1 ||
+      !Number.isFinite(vehicle.condition) || vehicle.condition <= 0 ||
+      !Number.isFinite(vehicle.capacity) || vehicle.capacity < 1 ||
+      !request.id || !request.from || !request.to || !request.goodId || request.from === request.to ||
+      quantity <= 0 || quantity > Math.min(vehicle.capacity, request.capacity) || quantity > stock ||
+      request.capacity <= 0 || stock < 0 || request.operatingCost < 0 ||
+      request.wallet < 0 || request.wallet < request.operatingCost) return null;
   const shipment: LogisticsShipment = {
     id: request.id, from: request.from, to: request.to, goodId: request.goodId,
     quantity, remaining: quantity, vehicleId: vehicle.id, dispatchDay: request.day,
@@ -69,6 +77,7 @@ export function dispatchShipment(
 
 /** Advances arrivals once per world day; storage limits are shared across owned warehouses. */
 export function advanceLogisticsDay(state: LogisticsState, day: number, capacity: number): LogisticsState {
+  if (!Number.isFinite(day) || !Number.isInteger(day) || !Number.isFinite(capacity) || !Number.isFinite(state.lastProcessedDay)) return state;
   const settledDay = Math.max(day, state.lastProcessedDay);
   if (settledDay === state.lastProcessedDay) return state;
   let remainingCapacity = Math.max(0, capacity - totalWarehouseUnits(state));
@@ -94,6 +103,7 @@ export function advanceLogisticsDay(state: LogisticsState, day: number, capacity
 
 export function withdrawWarehouseGoods(state: LogisticsState, city: string, goodId: string, amount: number): { state: LogisticsState; quantity: number } | null {
   const stock = state.warehouses[city]?.[goodId] ?? 0;
+  if (!Number.isFinite(amount) || !Number.isFinite(stock) || amount <= 0 || stock <= 0) return null;
   const quantity = Math.min(stock, Math.max(0, Math.floor(amount)));
   if (!quantity) return null;
   const cityStock = { ...state.warehouses[city], [goodId]: stock - quantity };
@@ -104,9 +114,14 @@ export function createRecurringRoute(
   state: LogisticsState,
   route: RecurringLogisticsRoute
 ): LogisticsState | null {
+  const numericInputs = [route.quantity, route.intervalDays, route.durationDays, route.operatingCost, route.nextDispatchDay];
   if (!route.id || !route.from || !route.to || route.from === route.to ||
-      !route.goodId || route.quantity <= 0 || route.intervalDays < 1 ||
-      route.durationDays < 1 || route.operatingCost < 0 ||
+      !route.goodId || !numericInputs.every(Number.isFinite) ||
+      !Number.isInteger(route.quantity) || route.quantity <= 0 ||
+      !Number.isInteger(route.intervalDays) || route.intervalDays < 1 ||
+      !Number.isInteger(route.durationDays) || route.durationDays < 1 ||
+      !Number.isInteger(route.nextDispatchDay) || route.nextDispatchDay < 1 ||
+      route.operatingCost < 0 || typeof route.active !== "boolean" ||
       state.routes.some(item => item.id === route.id)) return null;
   return { ...state, routes: [...(state.routes ?? []), route] };
 }
@@ -123,7 +138,10 @@ export function advanceLogisticsOperations(
   fleet: FleetState,
   wallet: number
 ): { state: LogisticsState; wallet: number; dispatched: string[] } {
-  if (day <= state.lastProcessedDay) return { state, wallet, dispatched: [] };
+  if (!Number.isFinite(day) || !Number.isInteger(day) || !Number.isFinite(capacity) ||
+      !Number.isFinite(wallet) || !Number.isFinite(state.lastProcessedDay) || day <= state.lastProcessedDay) {
+    return { state, wallet, dispatched: [] };
+  }
   const arrived = advanceLogisticsDay(state, day, capacity);
   let nextWallet = wallet;
   const dispatched: string[] = [];

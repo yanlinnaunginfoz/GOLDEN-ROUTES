@@ -429,3 +429,36 @@ describe("recurring logistics routes", () => {
     expect(advanceLogisticsOperations(paused, 4, 500, INITIAL_FLEET, 100).dispatched).toHaveLength(0);
   });
 });
+
+
+describe("logistics input hardening", () => {
+  it("rejects non-finite and invalid manual shipment values without mutating stock or funds", () => {
+    const base = { id: "safe", from: "Yangon", to: "Mandalay", goodId: "rice", quantity: 1, day: 1, durationDays: 1, operatingCost: 10, capacity: 300, wallet: 100 };
+    for (const request of [
+      { ...base, quantity: Number.NaN },
+      { ...base, operatingCost: Number.POSITIVE_INFINITY },
+      { ...base, wallet: Number.NaN },
+      { ...base, capacity: 0 },
+      { ...base, durationDays: 0 },
+      { ...base, day: Number.NaN }
+    ]) {
+      expect(dispatchShipment(INITIAL_LOGISTICS, INITIAL_FLEET, { rice: 3 }, request)).toBeNull();
+    }
+  });
+  it("rejects malformed recurring routes and ignores invalid logistics clock inputs", () => {
+    const route = { id: "safe-route", from: "Yangon", to: "Bagan", goodId: "rice", quantity: 1, vehicleId: "starter-truck", intervalDays: 3, durationDays: 1, operatingCost: 10, nextDispatchDay: 2, active: true };
+    expect(createRecurringRoute(INITIAL_LOGISTICS, { ...route, quantity: Number.NaN })).toBeNull();
+    expect(createRecurringRoute(INITIAL_LOGISTICS, { ...route, intervalDays: 0 })).toBeNull();
+    expect(createRecurringRoute(INITIAL_LOGISTICS, { ...route, operatingCost: Number.POSITIVE_INFINITY })).toBeNull();
+    expect(advanceLogisticsDay(INITIAL_LOGISTICS, Number.NaN, 500)).toBe(INITIAL_LOGISTICS);
+    expect(advanceLogisticsDay(INITIAL_LOGISTICS, 2, Number.NaN)).toBe(INITIAL_LOGISTICS);
+    expect(advanceLogisticsOperations(INITIAL_LOGISTICS, Number.NaN, 500, INITIAL_FLEET, 100).state).toBe(INITIAL_LOGISTICS);
+  });
+  it("rejects invalid warehouse withdrawals and treats invalid capacity as zero", () => {
+    const stocked = { ...INITIAL_LOGISTICS, warehouses: { Yangon: { rice: 4 } } };
+    expect(withdrawWarehouseGoods(stocked, "Yangon", "rice", Number.NaN)).toBeNull();
+    expect(withdrawWarehouseGoods(stocked, "Yangon", "rice", -1)).toBeNull();
+    expect(warehouseCapacity(Number.NaN)).toBe(0);
+    expect(totalWarehouseUnits({ ...stocked, warehouses: { Yangon: { rice: Number.NaN } } })).toBe(0);
+  });
+});
