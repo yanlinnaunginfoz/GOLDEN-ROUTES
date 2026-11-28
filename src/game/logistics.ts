@@ -38,7 +38,7 @@ export function dispatchShipment(
   const vehicle = fleet.vehicles.find(item => item.id === fleet.selectedVehicleId);
   const quantity = Math.floor(request.quantity);
   if (!vehicle || vehicle.condition <= 0 || !request.from || !request.to || request.from === request.to ||
-      quantity <= 0 || quantity > vehicle.capacity || quantity > (inventory[request.goodId] ?? 0) ||
+      quantity <= 0 || quantity > Math.min(vehicle.capacity, request.capacity) || quantity > (inventory[request.goodId] ?? 0) ||
       request.operatingCost < 0 || request.wallet < request.operatingCost || request.durationDays < 1) return null;
   const shipment: LogisticsShipment = {
     id: request.id, from: request.from, to: request.to, goodId: request.goodId,
