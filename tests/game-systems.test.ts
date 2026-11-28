@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { GOODS, INITIAL_MARKET, cityPrice, recordMarketTransaction } from "../src/game/economy";
 import { INITIAL_FLEET, cargoUnits, loadCargo, unloadCargo } from "../src/game/fleet";
 import { INITIAL_BUSINESS, advanceBusinessDay, businessDailyExpenses, businessDailyIncome } from "../src/game/business";
-import { CAMPAIGN_CHAPTERS, campaignComplete, campaignProgress, campaignEnding, recordStoryChoice, INITIAL_CAMPAIGN } from "../src/game/campaign";
+import { CAMPAIGN_CHAPTERS, campaignComplete, campaignProgress, campaignEnding, recordStoryChoice, completeCampaignChapter, relationshipStatus, INITIAL_CAMPAIGN } from "../src/game/campaign";
 import { INITIAL_RIVALS, rivalMarketMultiplier, simulateRivalDays } from "../src/game/rivals";
 import { marketEventForDay, marketEventMultiplier } from "../src/game/marketEvents";
 import { journeyQuote } from "../src/game/transport";
@@ -210,6 +210,30 @@ describe("campaign story reputation", () => {
     const second = recordStoryChoice(first, 2, "speed");
     expect(second.storyChoices).toEqual({ 1: "careful", 2: "speed" });
     expect(second.storyReputation).toBe(3);
+  });
+});
+
+describe("campaign relationships and chapter completion", () => {
+  it("changes the relationship with the chapter character based on the choice", () => {
+    const kind = recordStoryChoice(INITIAL_CAMPAIGN, 3, "records");
+    const harsh = recordStoryChoice(INITIAL_CAMPAIGN, 3, "demand");
+    expect(kind.relationships?.["မေသဇင်"]).toBe(2);
+    expect(harsh.relationships?.["မေသဇင်"]).toBe(-1);
+    expect(relationshipStatus(8)).toBe("Trusted ally");
+    expect(relationshipStatus(-3)).toBe("Strained");
+  });
+  it("preserves reputation, choices and relationships when a chapter is claimed", () => {
+    const chosen = recordStoryChoice(INITIAL_CAMPAIGN, 1, "careful");
+    const completed = completeCampaignChapter(chosen, 1);
+    expect(completed.chapterIndex).toBe(1);
+    expect(completed.completed).toEqual([1]);
+    expect(completed.storyReputation).toBe(2);
+    expect(completed.storyChoices).toEqual({ 1: "careful" });
+    expect(completed.relationships?.["U Ba Than"]).toBe(2);
+  });
+  it("does not award the same chapter completion twice", () => {
+    const completed = completeCampaignChapter(completeCampaignChapter(INITIAL_CAMPAIGN, 1), 1);
+    expect(completed.completed).toEqual([1]);
   });
 });
 
