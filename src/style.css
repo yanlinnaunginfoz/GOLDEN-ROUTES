@@ -154,3 +154,16 @@ input:focus{border-color:#e7c879}.full-button{width:100%;margin-top:16px}
 .save-tool-button{display:inline-flex;align-items:center;justify-content:center;min-width:130px;padding:10px 14px;border:1px solid #d7b66a55;background:#ffffff08;color:#d7c79e;font-size:8px;font-weight:800;letter-spacing:1.2px;cursor:pointer}
 .save-tool-button:disabled{opacity:.35;cursor:not-allowed}
 .save-tool-button input{display:none}
+
+/* Animated overland and river journey scene */
+.travel-scene{position:relative;z-index:1;width:min(850px,100%);margin:auto;text-align:center;padding:70px 0}
+.travel-scene h2{font:600 clamp(30px,5vw,48px) Cinzel,serif;color:#f5e8c8;margin:14px 0 30px}
+.travel-scene h2 span{color:#d7b66a}
+.travel-landscape{height:230px;position:relative;overflow:hidden;border:1px solid #d7b66a66;background:linear-gradient(#183541 0%,#4b6b69 65%,#233a36 66%,#15272c 100%);margin:20px 0}
+.travel-sun{position:absolute;width:68px;height:68px;border-radius:50%;background:#e8c77d;right:13%;top:25px;box-shadow:0 0 55px #e8c77d66}
+.travel-hills{position:absolute;left:-5%;right:-5%;bottom:56px;height:100px;background:#2d514b;clip-path:polygon(0 100%,0 70%,15% 20%,29% 66%,46% 4%,62% 60%,78% 15%,100% 68%,100% 100%)}
+.travel-track{position:absolute;left:0;right:0;bottom:42px;height:3px;background:#d7b66a88}
+.travel-vehicle{position:absolute;left:5%;bottom:47px;font-size:48px;filter:drop-shadow(0 6px 5px #0007);animation:goldenJourney 2.5s ease-in-out forwards}
+.travel-status{font-size:10px;letter-spacing:2.5px;color:#e7c879;font-weight:800;margin:22px 0}
+@keyframes goldenJourney{0%{left:5%;transform:translateY(0)}25%{transform:translateY(-8px)}55%{transform:translateY(0)}100%{left:82%;transform:translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){.travel-vehicle{animation-duration:.01ms}}
