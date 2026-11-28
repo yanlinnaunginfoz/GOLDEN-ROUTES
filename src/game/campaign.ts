@@ -19,8 +19,19 @@ export const CAMPAIGN_CHAPTERS: CampaignChapter[] = [
   { id: 7, title: "The Trade Network", mentor: "Ko Zaw Min", story: "Your rival has noticed your progress. Build a stronger network and prove your company can compete.", objective: "Visit 4 different cities", metric: "visitedCities", target: 4, reward: 4500 },
   { id: 8, title: "Golden Routes", mentor: "U Ba Than", story: "The mentor's final challenge is simple: create a company that can stand on its own across the Golden Land.", objective: "Establish 3 businesses and carry 10 cargo units", metric: "businesses", target: 3, reward: 8000 }
 ];
-export type CampaignState = { chapterIndex: number; completed: number[] };
-export const INITIAL_CAMPAIGN: CampaignState = { chapterIndex: 0, completed: [] };
+export type CampaignState = { chapterIndex: number; completed: number[]; storyReputation?: number; storyChoices?: Record<number, string> };
+export const INITIAL_CAMPAIGN: CampaignState = { chapterIndex: 0, completed: [], storyReputation: 0, storyChoices: {} };
+
+const TRUST_BUILDING_CHOICES = new Set(["careful", "cost", "records", "demand", "trading", "storage", "accounts", "operations", "capacity", "flexibility", "trust", "legacy"]);
+export function recordStoryChoice(state: CampaignState, chapterId: number, choiceId: string): CampaignState {
+  const choices = state.storyChoices ?? {};
+  if (choices[chapterId]) return state;
+  return {
+    ...state,
+    storyChoices: { ...choices, [chapterId]: choiceId },
+    storyReputation: (state.storyReputation ?? 0) + (TRUST_BUILDING_CHOICES.has(choiceId) ? 2 : 1)
+  };
+}
 export type CampaignStats = { trades: number; wallet: number; visitedCities: number; businesses: number; employees: number; vehicles: number; cargo: number };
 export function campaignProgress(chapter: CampaignChapter, stats: CampaignStats): number {
   if (chapter.id === 8) return Math.min(1, Math.min(stats.businesses / 3, stats.cargo / 10));
