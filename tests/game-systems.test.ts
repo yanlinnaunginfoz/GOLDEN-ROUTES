@@ -340,7 +340,7 @@ describe("competitive trade contracts", () => {
   });
 });
 
-import { INITIAL_LOGISTICS, dispatchShipment, advanceLogisticsDay, totalWarehouseUnits, warehouseCapacity, withdrawWarehouseGoods } from "../src/game/logistics";
+import { INITIAL_LOGISTICS, dispatchShipment, advanceLogisticsDay, totalWarehouseUnits, warehouseCapacity, withdrawWarehouseGoods, createRecurringRoute, advanceLogisticsOperations, setRecurringRouteActive } from "../src/game/logistics";
 
 describe("warehouse and automated logistics", () => {
   it("dispatches available stock, charges the operating cost and reserves vehicle capacity", () => {
@@ -394,5 +394,38 @@ describe("warehouse and automated logistics", () => {
     expect(dispatchShipment(INITIAL_LOGISTICS, INITIAL_FLEET, {}, { ...request, wallet: 500 })).toBeNull();
     const broken = { ...INITIAL_FLEET, vehicles: INITIAL_FLEET.vehicles.map(v => ({ ...v, condition: 0 })) };
     expect(dispatchShipment(INITIAL_LOGISTICS, broken, { rice: 2 }, { ...request, wallet: 500 })).toBeNull();
+  });
+});
+
+describe("recurring logistics routes", () => {
+  const route = { id: "route-rice", from: "Yangon", to: "Mandalay", goodId: "rice", quantity: 2, vehicleId: "starter-truck", intervalDays: 3, durationDays: 1, operatingCost: 30, nextDispatchDay: 2, active: true };
+  it("creates valid routes and rejects duplicate or invalid routes", () => {
+    const state = { ...INITIAL_LOGISTICS, routes: [] };
+    const created = createRecurringRoute(state, route)!;
+    expect(created.routes).toHaveLength(1);
+    expect(createRecurringRoute(created, route)).toBeNull();
+    expect(createRecurringRoute(state, { ...route, from: route.to })).toBeNull();
+  });
+  it("automatically dispatches from warehouse stock on its schedule", () => {
+    const state = createRecurringRoute({ ...INITIAL_LOGISTICS, warehouses: { Yangon: { rice: 5 } }, routes: [] }, route)!;
+    const result = advanceLogisticsOperations(state, 2, 500, INITIAL_FLEET, 100);
+    expect(result.dispatched).toEqual(["route-rice"]);
+    expect(result.wallet).toBe(70);
+    expect(result.state.warehouses.Yangon.rice).toBe(3);
+    expect(result.state.shipments[0].arrivalDay).toBe(3);
+    expect(result.state.routes[0].nextDispatchDay).toBe(5);
+    expect(advanceLogisticsOperations(result.state, 2, 500, INITIAL_FLEET, 70).state).toBe(result.state);
+  });
+  it("waits for stock or funds and retries on the following day", () => {
+    const state = createRecurringRoute({ ...INITIAL_LOGISTICS, warehouses: { Yangon: { rice: 1 } }, routes: [] }, route)!;
+    const noStock = advanceLogisticsOperations(state, 2, 500, INITIAL_FLEET, 100);
+    expect(noStock.dispatched).toHaveLength(0);
+    expect(noStock.state.routes[0].nextDispatchDay).toBe(3);
+    const withStock = { ...noStock.state, warehouses: { Yangon: { rice: 4 } } };
+    const noFunds = advanceLogisticsOperations(withStock, 3, 500, INITIAL_FLEET, 0);
+    expect(noFunds.dispatched).toHaveLength(0);
+    expect(noFunds.state.routes[0].nextDispatchDay).toBe(4);
+    const paused = setRecurringRouteActive(noFunds.state, "route-rice", false);
+    expect(advanceLogisticsOperations(paused, 4, 500, INITIAL_FLEET, 100).dispatched).toHaveLength(0);
   });
 });
