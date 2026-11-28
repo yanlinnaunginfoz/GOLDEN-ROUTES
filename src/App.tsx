@@ -216,7 +216,8 @@ export default function App() {
     setNotice("Day " + nextDay + " begins. Business net: " + (businessDailyIncome(business) - businessDailyExpenses(business)).toLocaleString() + " coins.");
   }
   const currentMarketEvent = marketEventForDay(worldDay);
-  function marketPrice(good: (typeof GOODS)[number], city: string) { return Math.max(1, Math.round(cityPrice(good, city, worldDay) * marketEventMultiplier(currentMarketEvent, good, city) * rivalMarketMultiplier(rivals, good.id, city, worldDay))); }
+  const currentMissionEvent = missionEventForDay(worldDay);
+  function marketPrice(good: (typeof GOODS)[number], city: string) { return Math.max(1, Math.round(cityPrice(good, city, worldDay) * marketEventMultiplier(currentMarketEvent, good, city) * rivalMarketMultiplier(rivals, good.id, city, worldDay) * missionEventPriceMultiplier(currentMissionEvent, city, good.id))); }
   function trade(goodId: string, action: "buy" | "sell") {
     const good = GOODS.find(item => item.id === goodId);
     if (!good || !selectedCity) return;
