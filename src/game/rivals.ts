@@ -1,32 +1,101 @@
-export type RivalTrader = { id: string; name: string; company: string; wallet: number; reputation: number; currentCity: string; trades: number; };
+import { GOODS, cityPrice } from "./economy";
+import { marketEventForDay, marketEventMultiplier } from "./marketEvents";
+
+export type RivalTrader = {
+  id: string;
+  name: string;
+  company: string;
+  wallet: number;
+  reputation: number;
+  currentCity: string;
+  trades: number;
+  inventory?: Record<string, number>;
+  goodsBought?: number;
+  goodsSold?: number;
+  lastTrade?: string;
+};
 export type RivalState = { traders: RivalTrader[]; lastSimulatedDay: number };
+
 export const INITIAL_RIVALS: RivalState = {
   lastSimulatedDay: 1,
   traders: [
-    { id: "ko-zaw-min", name: "Ko Zaw Min", company: "Golden Peacock Trading", wallet: 14500, reputation: 12, currentCity: "Mandalay", trades: 0 },
-    { id: "daw-hnin-ei", name: "Daw Hnin Ei", company: "Irrawaddy Merchants", wallet: 11800, reputation: 18, currentCity: "Pathein", trades: 0 },
-    { id: "min-khant", name: "Min Khant", company: "Highland Star Logistics", wallet: 9200, reputation: 8, currentCity: "Taunggyi", trades: 0 }
+    { id: "ko-zaw-min", name: "Ko Zaw Min", company: "Golden Peacock Trading", wallet: 14500, reputation: 12, currentCity: "Mandalay", trades: 0, inventory: {} },
+    { id: "daw-hnin-ei", name: "Daw Hnin Ei", company: "Irrawaddy Merchants", wallet: 11800, reputation: 18, currentCity: "Pathein", trades: 0, inventory: {} },
+    { id: "min-khant", name: "Min Khant", company: "Highland Star Logistics", wallet: 9200, reputation: 8, currentCity: "Taunggyi", trades: 0, inventory: {} }
   ]
 };
+
 const RIVAL_CITIES = ["Yangon", "Mandalay", "Bagan", "Pathein", "Taunggyi", "Mawlamyine"];
+const quoteFor = (goodId: string, city: string, day: number) => {
+  const good = GOODS.find(item => item.id === goodId);
+  if (!good) return 0;
+  const event = marketEventForDay(day);
+  return Math.max(1, Math.round(cityPrice(good, city, day) * marketEventMultiplier(event, good, city)));
+};
+
+/** Deterministic, offline goods trading. Existing v8 saves are upgraded lazily. */
 export function simulateRivalDays(state: RivalState, day: number): RivalState {
   const elapsed = Math.max(0, day - state.lastSimulatedDay);
   if (!elapsed) return state;
-  const traders = state.traders.map((trader, index) => {
-    let wallet = trader.wallet;
-    let reputation = trader.reputation;
-    let trades = trader.trades;
-    let currentCity = trader.currentCity;
+  const traders = state.traders.map((savedTrader, index) => {
+    let trader: RivalTrader = {
+      ...savedTrader,
+      inventory: { ...(savedTrader.inventory ?? {}) },
+      goodsBought: savedTrader.goodsBought ?? 0,
+      goodsSold: savedTrader.goodsSold ?? 0,
+      lastTrade: savedTrader.lastTrade ?? "No recent trade"
+    };
     for (let offset = 1; offset <= elapsed; offset++) {
       const currentDay = state.lastSimulatedDay + offset;
       const seed = (currentDay * 9301 + (index + 1) * 49297) % 233280;
-      const profit = (seed % 1000) - 250;
-      wallet = Math.max(0, wallet + profit);
-      reputation = Math.max(0, reputation + (profit > 250 ? 2 : profit < 0 ? -1 : 1));
-      trades += 1 + (seed % 3);
-      if (currentDay % 2 === 0) currentCity = RIVAL_CITIES[(RIVAL_CITIES.indexOf(currentCity) + index + 1) % RIVAL_CITIES.length];
+      const holdings = GOODS
+        .filter(good => (trader.inventory?.[good.id] ?? 0) > 0)
+        .map(good => ({ good, price: quoteFor(good.id, trader.currentCity, currentDay) }))
+        .filter(item => item.price >= item.good.basePrice * 1.06)
+        .sort((a, b) => (b.price / b.good.basePrice) - (a.price / a.good.basePrice));
+      const sale = holdings[seed % Math.max(1, holdings.length)];
+      if (sale && holdings.length) {
+        const quantity = Math.min(trader.inventory?.[sale.good.id] ?? 0, 1 + (seed % 3));
+        const revenue = sale.price * quantity;
+        trader = {
+          ...trader,
+          wallet: trader.wallet + revenue,
+          reputation: trader.reputation + (sale.price > sale.good.basePrice * 1.2 ? 2 : 1),
+          trades: trader.trades + 1,
+          goodsSold: (trader.goodsSold ?? 0) + quantity,
+          inventory: { ...trader.inventory, [sale.good.id]: (trader.inventory?.[sale.good.id] ?? 0) - quantity },
+          lastTrade: `Sold ${quantity} ${sale.good.name} in ${trader.currentCity}`
+        };
+      } else {
+        const affordable = GOODS
+          .map(good => ({ good, price: quoteFor(good.id, trader.currentCity, currentDay) }))
+          .filter(item => item.price <= item.good.basePrice * 0.98 && item.price <= trader.wallet)
+          .sort((a, b) => (a.price / a.good.basePrice) - (b.price / b.good.basePrice));
+        const candidates = affordable.length ? affordable : GOODS
+          .map(good => ({ good, price: quoteFor(good.id, trader.currentCity, currentDay) }))
+          .filter(item => item.price <= trader.wallet)
+          .sort((a, b) => (a.price / a.good.basePrice) - (b.price / b.good.basePrice));
+        const purchase = candidates[seed % Math.max(1, candidates.length)];
+        if (purchase && candidates.length) {
+          const quantity = Math.min(1 + (seed % 3), Math.floor(trader.wallet / purchase.price), 12 - (trader.inventory?.[purchase.good.id] ?? 0));
+          if (quantity > 0) {
+            trader = {
+              ...trader,
+              wallet: trader.wallet - purchase.price * quantity,
+              trades: trader.trades + 1,
+              goodsBought: (trader.goodsBought ?? 0) + quantity,
+              inventory: { ...trader.inventory, [purchase.good.id]: (trader.inventory?.[purchase.good.id] ?? 0) + quantity },
+              lastTrade: `Bought ${quantity} ${purchase.good.name} in ${trader.currentCity}`
+            };
+          }
+        }
+      }
+      if (currentDay % 2 === 0) {
+        const cityIndex = RIVAL_CITIES.indexOf(trader.currentCity);
+        trader = { ...trader, currentCity: RIVAL_CITIES[(Math.max(0, cityIndex) + index + 1) % RIVAL_CITIES.length] };
+      }
     }
-    return { ...trader, wallet, reputation, trades, currentCity };
+    return trader;
   });
   return { traders, lastSimulatedDay: day };
 }
