@@ -30,7 +30,10 @@ export function businessDailyExpenses(state: BusinessState): number {
     state.buildings.reduce((sum, building) => sum + 20 * building.level, 0);
 }
 export function advanceBusinessDay(state: BusinessState, day: number) {
-  const elapsed = Math.max(0, day - state.lastCollectedDay);
+  // World time must be monotonic: loading an older save/day must never move the
+  // settlement cursor backwards and allow the same operating days to be paid twice.
+  const settledDay = Math.max(day, state.lastCollectedDay);
+  const elapsed = settledDay - state.lastCollectedDay;
   const net = (businessDailyIncome(state) - businessDailyExpenses(state)) * elapsed;
-  return { ...state, treasury: state.treasury + net, lastCollectedDay: day, lastNet: net };
+  return { ...state, treasury: state.treasury + net, lastCollectedDay: settledDay, lastNet: net };
 }
