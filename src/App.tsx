@@ -353,6 +353,7 @@ export default function App() {
         <p className="market-footnote">*Profit is an approximate realized margin against each item's base game price. All prices are fictional game-balance values, not real-world market prices.</p>
         <button className="secondary-button" onClick={() => setScreen("map")}>RETURN TO WORLD MAP</button>
       </section>}
+      {screen !== "market" && notice && <div className="global-notice" role="status">{notice}</div>}
       <footer>GOLDEN ROUTES <span>•</span> A WORLD OF TRADE AWAITS</footer>
     </main>
   );
