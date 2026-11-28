@@ -1,5 +1,5 @@
 import type { GoodsCategory } from "./economy";
-export type MarketEvent = { title: string; description: string; category: GoodCategory | "all"; city: string | "all"; multiplier: number };
+export type MarketEvent = { title: string; description: string; category: GoodsCategory | "all"; city: string | "all"; multiplier: number };
 const EVENTS: MarketEvent[] = [
   { title: "Harvest Festival", description: "Food demand rises as local markets prepare for celebrations.", category: "Food", city: "Mandalay", multiplier: 1.22 },
   { title: "Highland Tea Fair", description: "Agricultural goods attract extra buyers in the Shan Highlands.", category: "Agriculture", city: "Taunggyi", multiplier: 1.25 },
@@ -11,7 +11,7 @@ const EVENTS: MarketEvent[] = [
 export function marketEventForDay(day: number): MarketEvent {
   return EVENTS[Math.abs(day - 1) % EVENTS.length];
 }
-export function marketEventMultiplier(event: MarketEvent, good: { category: GoodCategory }, city: string): number {
+export function marketEventMultiplier(event: MarketEvent, good: { category: GoodsCategory }, city: string): number {
   const categoryMatches = event.category === "all" || event.category === good.category;
   const cityMatches = event.city === "all" || event.city === city;
   return categoryMatches && cityMatches ? event.multiplier : 1;
