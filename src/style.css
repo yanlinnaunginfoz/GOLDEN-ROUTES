@@ -142,3 +142,9 @@ input:focus{border-color:#e7c879}.full-button{width:100%;margin-top:16px}
 .chapter-row small{font-size:9px;color:#aebdb4}
 .chapter-row b{font-size:8px;letter-spacing:1px;color:#d7b66a}
 @media(max-width:520px){.chapter-row{grid-template-columns:24px 1fr}.chapter-row b{grid-column:2}}
+
+/* Phase 9 — daily market events */
+.market-event-banner{padding:14px 16px;border:1px solid #d7b66a55;background:linear-gradient(100deg,#d7b66a18,#07151c99);margin:12px 0 22px}
+.market-event-banner>span{font-size:9px;letter-spacing:1.4px;color:#e7c879;font-weight:800}
+.market-event-banner p{margin:7px 0;color:#c0cbc4;font-size:11px;line-height:1.6}
+.market-event-banner small{font-size:8px;letter-spacing:1px;color:#d7b66a}
