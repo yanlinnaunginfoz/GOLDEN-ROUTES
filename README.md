@@ -18,7 +18,7 @@ An offline-first trading adventure prototype with fictionalized gameplay market 
 - Garage supports active vehicle selection and one-unit cargo loading/unloading with capacity checks
 - Vehicle condition decreases after journeys; garage repairs restore condition for a coin cost, and zero-condition vehicles cannot dispatch
 - Vehicle upgrades increase cargo capacity through five levels
-- Company management: five business types, levels 1–5, employee roles, salaries, hiring fees, and daily income/expense settlement
+- Company management: five business types, levels 1–5, employee roles, salaries, hiring fees, staff dismissal, and daily income/expense settlement
 - Manual world-day progression updates business treasury, tracks operating deficits, and stores the current day in the selected save slot
 - Positive company treasury funds can be withdrawn into the player's trading wallet
 - Eight-chapter story campaign with mentor dialogue, objectives, chapter rewards, progress tracking, and Free Trading unlock
