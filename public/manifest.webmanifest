@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "GOLDEN ROUTES — The Myanmar Trading Adventure",
+  "short_name": "GOLDEN ROUTES",
+  "description": "An offline-first Myanmar-inspired trading adventure.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#101b24",
+  "theme_color": "#101b24",
+  "orientation": "any",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
