@@ -40,3 +40,11 @@ export function campaignProgress(chapter: CampaignChapter, stats: CampaignStats)
 export function campaignComplete(chapter: CampaignChapter, stats: CampaignStats): boolean {
   return campaignProgress(chapter, stats) >= 1;
 }
+
+export type CampaignEnding = { title: string; description: string };
+export function campaignEnding(state: CampaignState): CampaignEnding {
+  const reputation = state.storyReputation ?? 0;
+  if (reputation >= 14) return { title: "THE GOLDEN LEGACY", description: "Your thoughtful decisions earned lasting trust. မေသဇင်, U Ba Than and even former rivals unite behind a trading network built to endure." };
+  if (reputation >= 9) return { title: "A TRUSTED TRADING NETWORK", description: "Your company earns respect across the routes. Your partners stand with you, while Ko Zaw Min accepts you as a worthy competitor." };
+  return { title: "A HARD-WON EMPIRE", description: "You built a powerful company through bold decisions. Some relationships remain strained, but your ambition has changed the trading world." };
+}
