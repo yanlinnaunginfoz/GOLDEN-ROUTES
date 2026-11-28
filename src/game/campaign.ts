@@ -19,7 +19,7 @@ export const CAMPAIGN_CHAPTERS: CampaignChapter[] = [
   { id: 7, title: "The Trade Network", mentor: "Ko Zaw Min", story: "Your rival has noticed your progress. Build a stronger network and prove your company can compete.", objective: "Visit 4 different cities", metric: "visitedCities", target: 4, reward: 4500 },
   { id: 8, title: "Golden Routes", mentor: "U Ba Than", story: "The mentor's final challenge is simple: create a company that can stand on its own across the Golden Land.", objective: "Establish 3 businesses and carry 10 cargo units", metric: "businesses", target: 3, reward: 8000 }
 ];
-export type CampaignState = { chapterIndex: number; completed: number[]; storyReputation?: number; storyChoices?: Record<number, string>; relationships?: Record<string, number> };
+export type CampaignState = { chapterIndex: number; completed: number[]; storyReputation?: number; storyChoices?: Record<number, string>; relationships?: Record<string, number>; completedMissions?: string[] };
 export const INITIAL_CAMPAIGN: CampaignState = { chapterIndex: 0, completed: [], storyReputation: 0, storyChoices: {}, relationships: { "U Ba Than": 0, "မေသဇင်": 0, "Captain Aung Kyaw": 0, "Ko Zaw Min": 0 } };
 
 const TRUST_BUILDING_CHOICES = new Set(["careful", "cost", "records", "demand", "trading", "storage", "accounts", "operations", "capacity", "flexibility", "trust", "legacy"]);
