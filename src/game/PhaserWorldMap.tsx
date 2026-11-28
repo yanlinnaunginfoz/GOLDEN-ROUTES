@@ -23,8 +23,10 @@ class MyanmarMapScene extends Phaser.Scene {
   private routeGraphics?: Phaser.GameObjects.Graphics;
   private boat?: Phaser.GameObjects.Text;
 
-  constructor() {
+  constructor(initialCity: string | null, onSelect: (city: string) => void) {
     super("MyanmarMap");
+    this.selectedCity = initialCity;
+    this.selectCity = onSelect;
   }
 
   create() {
@@ -151,7 +153,7 @@ export default function PhaserWorldMap({ selectedCity, onSelectCity }: Props) {
 
   useEffect(() => {
     if (!hostRef.current) return;
-    const scene = new MyanmarMapScene();
+    const scene = new MyanmarMapScene(selectedCity, (city) => callbackRef.current(city));
     sceneRef.current = scene;
     const game = new Phaser.Game({
       type: Phaser.AUTO,
@@ -164,10 +166,7 @@ export default function PhaserWorldMap({ selectedCity, onSelectCity }: Props) {
       scene,
     });
     gameRef.current = game;
-    game.events.once("ready", () => {
-      scene.setSelection(selectedCity, (city) => callbackRef.current(city));
-    });
-    return () => {
+        return () => {
       game.destroy(true);
       gameRef.current = null;
       sceneRef.current = null;
