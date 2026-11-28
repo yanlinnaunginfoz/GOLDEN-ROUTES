@@ -7,6 +7,7 @@ import { INITIAL_RIVALS, rivalMarketMultiplier, simulateRivalDays } from "../src
 import { marketEventForDay, marketEventMultiplier } from "../src/game/marketEvents";
 import { journeyQuote } from "../src/game/transport";
 import { getChapterDialogue, getDialogueNode } from "../src/game/dialogue";
+import { CHARACTER_MISSIONS, characterMissionAvailable, characterMissionProgress, claimCharacterMission } from "../src/game/missions";
 
 describe("market economy", () => {
   it("defines twenty unique goods with positive base prices", () => {
@@ -234,6 +235,28 @@ describe("campaign relationships and chapter completion", () => {
   it("does not award the same chapter completion twice", () => {
     const completed = completeCampaignChapter(completeCampaignChapter(INITIAL_CAMPAIGN, 1), 1);
     expect(completed.completed).toEqual([1]);
+  });
+});
+
+describe("character missions", () => {
+  const stats = { trades: 5, wallet: 12000, visitedCities: 3, businesses: 2, employees: 0, vehicles: 2, cargo: 0 };
+  it("defines four character-specific missions with meaningful rewards", () => {
+    expect(CHARACTER_MISSIONS).toHaveLength(4);
+    expect(new Set(CHARACTER_MISSIONS.map(mission => mission.id)).size).toBe(4);
+    expect(CHARACTER_MISSIONS.every(mission => mission.reward > 0 && mission.target > 0)).toBe(true);
+  });
+  it("unlocks missions by campaign progress and tracks objective progress", () => {
+    const mayMission = CHARACTER_MISSIONS.find(mission => mission.id === "may-market-network")!;
+    expect(characterMissionAvailable(mayMission, INITIAL_CAMPAIGN)).toBe(false);
+    expect(characterMissionAvailable(mayMission, { ...INITIAL_CAMPAIGN, chapterIndex: 1 })).toBe(true);
+    expect(characterMissionProgress(mayMission, stats)).toBe(1);
+  });
+  it("claims a mission once and improves the relevant character relationship", () => {
+    const mission = CHARACTER_MISSIONS[0];
+    const claimed = claimCharacterMission(INITIAL_CAMPAIGN, mission);
+    expect(claimed.completedMissions).toEqual([mission.id]);
+    expect(claimed.relationships?.["U Ba Than"]).toBe(2);
+    expect(claimCharacterMission(claimed, mission)).toBe(claimed);
   });
 });
 
