@@ -189,3 +189,26 @@ describe("campaign story dialogue", () => {
     }
   });
 });
+
+describe("campaign story reputation", () => {
+  it("rewards thoughtful choices more than aggressive choices", () => {
+    const thoughtful = recordStoryChoice(INITIAL_CAMPAIGN, 1, "careful");
+    const bold = recordStoryChoice(INITIAL_CAMPAIGN, 1, "bold");
+    expect(thoughtful.storyReputation).toBe(2);
+    expect(bold.storyReputation).toBe(1);
+    expect(thoughtful.storyChoices?.[1]).toBe("careful");
+  });
+  it("records only the first choice for each chapter", () => {
+    const first = recordStoryChoice(INITIAL_CAMPAIGN, 1, "careful");
+    const second = recordStoryChoice(first, 1, "bold");
+    expect(second).toBe(first);
+    expect(second.storyReputation).toBe(2);
+    expect(second.storyChoices?.[1]).toBe("careful");
+  });
+  it("keeps choices and reputation across different chapters", () => {
+    const first = recordStoryChoice(INITIAL_CAMPAIGN, 1, "careful");
+    const second = recordStoryChoice(first, 2, "speed");
+    expect(second.storyChoices).toEqual({ 1: "careful", 2: "speed" });
+    expect(second.storyReputation).toBe(3);
+  });
+});
