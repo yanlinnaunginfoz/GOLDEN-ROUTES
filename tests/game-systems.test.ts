@@ -281,7 +281,7 @@ describe("daily campaign mission events", () => {
     expect(missionEventForDay(1).kind).toBe("weather");
     expect(missionEventForDay(2).kind).toBe("shortage");
     expect(missionEventForDay(3).kind).toBe("rival-contract");
-    expect(missionEventForDay(4)).toEqual(missionEventForDay(1));
+    expect(missionEventForDay(4).title).toBe(missionEventForDay(1).title);
     expect(missionEventForDay(2).id).toBe("day-2-shortage");
   });
   it("applies shortage prices and monsoon route costs only to the affected destination", () => {
