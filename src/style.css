@@ -89,3 +89,18 @@ input:focus{border-color:#e7c879}.full-button{width:100%;margin-top:16px}
 .market-footnote{font-size:9px;line-height:1.7;color:#8fa39a;margin:10px 0 20px}
 @media(max-width:900px){.goods-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:620px){.goods-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.economy-strip{gap:6px}.economy-strip>div{padding:10px 8px}.economy-strip strong{font-size:13px}.good-card{padding:12px}.good-name{font-size:13px}}
+
+
+/* Phase 4 — transport selection and journey dispatch */
+.transport-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:25px 0}
+.transport-card{display:flex;flex-direction:column;align-items:flex-start;gap:9px;text-align:left;padding:18px;border:1px solid #d7b66a55;background:#07151c99;color:#f5e8c8;min-width:0}
+.transport-card.selected{border-color:#f0d48a;background:linear-gradient(145deg,#d7b66a25,#07151c)}
+.transport-card strong{font:600 16px Cinzel,serif}
+.transport-card small{font-size:9px;line-height:1.5;color:#aebdb4}
+.transport-icon{font-size:32px}
+.transport-stat{font-size:10px;color:#d7b66a;letter-spacing:.5px}
+.transport-card b{font-size:17px;color:#f0d48a}
+.journey-summary{display:flex;align-items:center;justify-content:space-between;padding:16px;border:1px solid #d7b66a55;background:#ffffff08;margin:18px 0}
+.journey-summary span{font-size:9px;letter-spacing:1.5px;color:#c9b987}
+.journey-summary strong{font:600 18px Cinzel,serif;color:#f4dfad}
+@media(max-width:700px){.transport-grid{grid-template-columns:1fr}.transport-card{display:grid;grid-template-columns:48px 1fr;align-items:center}.transport-card .transport-icon{grid-row:span 4}.transport-card small,.transport-card strong,.transport-stat,.transport-card b{grid-column:2}}
