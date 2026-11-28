@@ -10,6 +10,7 @@ import { INITIAL_RIVALS, rivalMarketMultiplier, simulateRivalDays, type RivalSta
 import { GAME_CHARACTERS } from "./game/characters";
 import { getChapterDialogue, getDialogueNode } from "./game/dialogue";
 import { CHARACTER_MISSIONS, characterMissionAvailable, characterMissionProgress, claimCharacterMission } from "./game/missions";
+import { missionEventForDay, missionEventProgress, missionEventClaimed, claimMissionEvent, missionEventPriceMultiplier, missionEventJourneyMultiplier } from "./game/missionEvents";
 
 type Profile = { traderName: string; companyName: string; avatar?: string; selectedCity?: string; currentCity?: string; market?: MarketState; fleet?: FleetState; business?: BusinessState; worldDay?: number; visitedCities?: string[]; campaign?: CampaignState; rivals?: RivalState; saveVersion?: number };
 const PROFILE_KEY = "golden-routes-profile";
@@ -127,7 +128,9 @@ export default function App() {
     const vehicle = selectedVehicle(fleet);
     const quote = journeyQuote(currentCity, selectedCity, vehicle.mode);
     const event = journeyEvent(market.transactions + quote.km);
-    const finalFare = Math.ceil(quote.fare * event.fareMultiplier);
+    const campaignEvent = missionEventForDay(worldDay);
+    const weatherMultiplier = missionEventJourneyMultiplier(campaignEvent, selectedCity);
+    const finalFare = Math.ceil(quote.fare * event.fareMultiplier * weatherMultiplier);
     if (market.wallet < finalFare) { setNotice("Not enough coins to pay this journey fare and event cost."); return; }
     const nextMarket = { ...market, wallet: market.wallet - finalFare, transactions: market.transactions + 1 };
     const nextFleet = { ...fleet, vehicles: fleet.vehicles.map(item => item.id === vehicle.id ? { ...item, condition: Math.max(0, item.condition - 1) } : item) };
@@ -258,6 +261,14 @@ export default function App() {
     if (profile) { const next = { ...profile, campaign: nextCampaign, market: nextMarket, saveVersion: 8 }; persist(next, activeSlot); setProfile(next); }
     setNotice(`Mission complete: ${mission.title}. ${mission.reward.toLocaleString()} coins and relationship improved.`);
   }
+  function claimDailyMissionEvent() {
+    if (missionEventClaimed(campaign, currentMissionEvent) || missionEventProgress(currentMissionEvent, campaignStats) < 1) return;
+    const nextCampaign = claimMissionEvent(campaign, currentMissionEvent, campaignStats);
+    const nextMarket = { ...market, wallet: market.wallet + currentMissionEvent.reward };
+    setCampaign(nextCampaign); setMarket(nextMarket);
+    if (profile) { const next = { ...profile, campaign: nextCampaign, market: nextMarket, saveVersion: 8 }; persist(next, activeSlot); setProfile(next); }
+    setNotice(currentMissionEvent.title + " completed! " + currentMissionEvent.reward.toLocaleString() + " coins and relationship improved.");
+  }
   function claimCampaignReward() {
     if (!activeChapter || !campaignComplete(activeChapter, campaignStats)) return;
     const nextCampaign = completeCampaignChapter(campaign, activeChapter.id);
@@ -363,6 +374,17 @@ export default function App() {
           <div className="campaign-mentor">GUIDED BY {activeChapter.mentor.toUpperCase()} · STORY REPUTATION {campaign.storyReputation ?? 0}</div>
           <div className="relationship-grid">{["U Ba Than", "မေသဇင်", "Captain Aung Kyaw", "Ko Zaw Min"].map(name => { const score = campaign.relationships?.[name] ?? 0; return <div className="journey-summary" key={name}><span>{name.toUpperCase()}</span><strong>{relationshipStatus(score)}</strong><small>{score > 0 ? "+" : ""}{score} RELATIONSHIP</small></div>; })}</div>
           <p className="campaign-story">{activeChapter.story}</p>
+          <div className="eyebrow garage-subhead">DAILY WORLD EVENTS · DAY {worldDay}</div>
+          <article className="mission-card mission-event-card">
+            <div className="mission-topline"><span>{currentMissionEvent.kind.replace("-", " ").toUpperCase()} · {currentMissionEvent.city.toUpperCase()}</span><strong>{missionEventClaimed(campaign, currentMissionEvent) ? "REWARD CLAIMED" : "ACTIVE"}</strong></div>
+            <h3>{currentMissionEvent.title}</h3><p>{currentMissionEvent.description}</p>
+            <div className="campaign-progress"><span style={{ width: (missionEventProgress(currentMissionEvent, campaignStats) * 100) + "%" }} /></div>
+            <small>{Math.round(missionEventProgress(currentMissionEvent, campaignStats) * 100)}% OBJECTIVE COMPLETE · {currentMissionEvent.metric.toUpperCase()} {currentMissionEvent.target}</small>
+            <div className="mission-reward">🪙 {currentMissionEvent.reward.toLocaleString()} · +{currentMissionEvent.relationshipReward} {currentMissionEvent.relationship.toUpperCase()} RELATIONSHIP</div>
+            {currentMissionEvent.kind === "shortage" && <small>SHORTAGE PRICE BONUS: +25% for {currentMissionEvent.goodId} in {currentMissionEvent.city}</small>}
+            {currentMissionEvent.kind === "weather" && <small>WEATHER EFFECT: +15% journey fare when travelling to {currentMissionEvent.city}</small>}
+            <button className="fleet-select" disabled={missionEventClaimed(campaign, currentMissionEvent) || missionEventProgress(currentMissionEvent, campaignStats) < 1} onClick={claimDailyMissionEvent}>{missionEventClaimed(campaign, currentMissionEvent) ? "EVENT REWARD CLAIMED" : missionEventProgress(currentMissionEvent, campaignStats) >= 1 ? "CLAIM EVENT REWARD" : "EVENT IN PROGRESS"}</button>
+          </article>
           <div className="eyebrow garage-subhead">CHARACTER MISSIONS</div>
           <div className="mission-grid">{CHARACTER_MISSIONS.map(mission => {
             const completed = (campaign.completedMissions ?? []).includes(mission.id);
