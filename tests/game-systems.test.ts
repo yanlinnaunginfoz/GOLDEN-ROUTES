@@ -8,6 +8,7 @@ import { marketEventForDay, marketEventMultiplier } from "../src/game/marketEven
 import { journeyQuote } from "../src/game/transport";
 import { getChapterDialogue, getDialogueNode } from "../src/game/dialogue";
 import { CHARACTER_MISSIONS, characterMissionAvailable, characterMissionProgress, claimCharacterMission } from "../src/game/missions";
+import { missionEventForDay, missionEventProgress, missionEventClaimed, claimMissionEvent, missionEventPriceMultiplier, missionEventJourneyMultiplier } from "../src/game/missionEvents";
 
 describe("market economy", () => {
   it("defines twenty unique goods with positive base prices", () => {
@@ -271,5 +272,36 @@ describe("reputation-based campaign endings", () => {
     for (let chapter = 1; chapter <= 8; chapter += 1) state = recordStoryChoice(state, chapter, "careful");
     expect(state.storyReputation).toBe(16);
     expect(campaignEnding(state).title).toBe("THE GOLDEN LEGACY");
+  });
+});
+
+describe("daily campaign mission events", () => {
+  it("rotates deterministic weather, shortage and rival contracts by world day", () => {
+    expect(missionEventForDay(1).kind).toBe("weather");
+    expect(missionEventForDay(2).kind).toBe("shortage");
+    expect(missionEventForDay(3).kind).toBe("rival-contract");
+    expect(missionEventForDay(4)).toEqual(missionEventForDay(1));
+    expect(missionEventForDay(2).id).toBe("day-2-shortage");
+  });
+  it("applies shortage prices and monsoon route costs only to the affected destination", () => {
+    const rain = missionEventForDay(1);
+    const shortage = missionEventForDay(2);
+    expect(missionEventJourneyMultiplier(rain, "Bagan")).toBe(1.15);
+    expect(missionEventJourneyMultiplier(rain, "Yangon")).toBe(1);
+    expect(missionEventPriceMultiplier(shortage, "Pathein", "rice")).toBe(1.25);
+    expect(missionEventPriceMultiplier(shortage, "Yangon", "rice")).toBe(1);
+    expect(missionEventPriceMultiplier(shortage, "Pathein", "tea-leaves")).toBe(1);
+  });
+  it("tracks event objectives and grants rewards and relationship only once", () => {
+    const event = missionEventForDay(3);
+    const incomplete = { trades: 0, wallet: 5000, visitedCities: 1, businesses: 0, employees: 0, vehicles: 1, cargo: 0 };
+    const complete = { ...incomplete, visitedCities: 2 };
+    expect(missionEventProgress(event, incomplete)).toBe(0.5);
+    expect(missionEventProgress(event, complete)).toBe(1);
+    const claimed = claimMissionEvent(INITIAL_CAMPAIGN, event, complete);
+    expect(missionEventClaimed(claimed, event)).toBe(true);
+    expect(claimed.relationships?.["Ko Zaw Min"]).toBe(1);
+    expect(claimMissionEvent(claimed, event, complete)).toBe(claimed);
+    expect(claimMissionEvent(INITIAL_CAMPAIGN, event, incomplete)).toBe(INITIAL_CAMPAIGN);
   });
 });
