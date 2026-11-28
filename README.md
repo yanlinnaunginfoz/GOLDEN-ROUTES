@@ -22,6 +22,7 @@ An offline-first trading adventure prototype with fictionalized gameplay market 
 - Manual world-day progression updates business treasury, tracks operating deficits, and stores the current day in the selected save slot
 - Positive company treasury funds can be withdrawn into the player's trading wallet
 - Eight-chapter story campaign with mentor dialogue, objectives, chapter rewards, progress tracking, and Free Trading unlock
+- Character codex introduces the player trader, mentor, analyst, rival, and navigator
 - Visited cities and campaign progress are saved independently in each offline slot
 - City market quotes vary by in-game day using repeatable seeded price movement
 - Rotating city/category market events add demand bonuses and are applied consistently to buy/sell quotes
