@@ -7,7 +7,7 @@ An offline-first trading adventure prototype with fictionalized gameplay market 
 - React + TypeScript + Vite application shell
 - Phaser 3 interactive stylized trade-network map
 - Six selectable cities: Yangon, Mandalay, Bagan, Pathein, Taunggyi, Mawlamyine
-- Trader/company identity and browser-local save
+- Trader/company identity, selectable portrait, and browser-local save
 - 20 fictional game goods, city-specific market prices, buy/sell and inventory
 - Three selectable transport modes: cargo boat, cargo truck, cargo train
 - Route quote estimates for game distance, journey duration, fare, and carrying capacity
