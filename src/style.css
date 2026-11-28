@@ -124,3 +124,21 @@ input:focus{border-color:#e7c879}.full-button{width:100%;margin-top:16px}
 .business-finance>strong{font:600 19px Cinzel,serif;color:#f4dfad;margin-right:auto}
 .business-finance .primary-button{min-width:180px;padding:12px;font-size:9px}
 .business-description{min-height:48px;color:#aebdb4;font-size:10px;line-height:1.6}
+
+/* Phase 8 — eight chapter story campaign */
+.campaign-mentor{display:inline-block;padding:8px 12px;border:1px solid #d7b66a55;color:#e7c879;font-size:9px;letter-spacing:1.5px}
+.campaign-story{max-width:760px;color:#c0cbc4;font-size:13px;line-height:1.9;margin:22px 0}
+.campaign-objective{padding:20px;border:1px solid #d7b66a55;background:#07151c99;display:flex;flex-direction:column;gap:10px;margin:18px 0}
+.campaign-objective>span{font-size:9px;letter-spacing:1.6px;color:#d7b66a}
+.campaign-objective>strong{font:600 20px Cinzel,serif;color:#f4dfad}
+.campaign-objective small{font-size:8px;letter-spacing:1.4px;color:#aebdb4}
+.campaign-progress{height:7px;background:#ffffff16;overflow:hidden}
+.campaign-progress span{display:block;height:100%;background:linear-gradient(90deg,#9b7431,#f0d48a);transition:width .25s}
+.chapter-list{display:flex;flex-direction:column;gap:7px;margin:16px 0 24px}
+.chapter-row{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:12px;border:1px solid #d7b66a33;background:#ffffff06}
+.chapter-row>span{font:600 15px Cinzel,serif;color:#d7b66a}
+.chapter-row div{display:flex;flex-direction:column;gap:4px}
+.chapter-row strong{font:600 13px Cinzel,serif;color:#f4dfad}
+.chapter-row small{font-size:9px;color:#aebdb4}
+.chapter-row b{font-size:8px;letter-spacing:1px;color:#d7b66a}
+@media(max-width:520px){.chapter-row{grid-template-columns:24px 1fr}.chapter-row b{grid-column:2}}
