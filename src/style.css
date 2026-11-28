@@ -180,3 +180,11 @@ input:focus{border-color:#e7c879}.full-button{width:100%;margin-top:16px}
 @media(max-width:520px){.rival-card{grid-template-columns:36px minmax(0,1fr)}.rival-card>b{grid-column:2}}
 
 .global-notice{position:relative;z-index:2;align-self:center;max-width:min(760px,100%);margin:12px auto 0;padding:10px 16px;border:1px solid #d7b66a44;background:#07151ccc;color:#e9d7ac;font-size:10px;line-height:1.6;text-align:center}
+
+/* Trader portrait selection */
+.avatar-picker{margin:26px 0 18px}
+.avatar-picker>span{font-size:9px;letter-spacing:1.6px;color:#d7c79e;font-weight:800}
+.avatar-picker>div{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+.avatar-choice{width:54px;height:54px;border:1px solid #d7b66a55;background:#07151c99;font-size:26px}
+.avatar-choice.active{border-color:#f0d48a;background:#d7b66a24;box-shadow:inset 0 0 0 1px #d7b66a55}
+.player-avatar{display:inline-grid;place-items:center;width:48px;height:48px;vertical-align:middle;border:1px solid #d7b66a88;background:#07151c99;border-radius:50%;font-family:system-ui;font-size:24px;margin-right:8px}
