@@ -1,0 +1,61 @@
+import type { CampaignState } from "./campaign";
+
+export type TradeContract = {
+  id: string;
+  title: string;
+  city: string;
+  goodId: string;
+  goodName: string;
+  target: number;
+  reward: number;
+  relationship: string;
+  rival: string;
+  description: string;
+};
+
+export const TRADE_CONTRACTS: TradeContract[] = [
+  { id: "yangon-rice-relief", title: "Delta Rice Supply", city: "Yangon", goodId: "rice", goodName: "Rice", target: 3, reward: 1800, relationship: "U Ba Than", rival: "Daw Hnin Ei", description: "Supply three units of rice to the Yangon trading hub." },
+  { id: "mandalay-tea-order", title: "Highland Tea Order", city: "Mandalay", goodId: "tea-leaves", goodName: "Tea Leaves", target: 3, reward: 2400, relationship: "မေသဇင်", rival: "Min Khant", description: "Deliver three units of tea leaves to Mandalay before the rival network does." },
+  { id: "bagan-craft-deal", title: "Bagan Craft Partnership", city: "Bagan", goodId: "lacquerware", goodName: "Lacquerware", target: 2, reward: 3200, relationship: "Ko Zaw Min", rival: "Ko Zaw Min", description: "Complete a two-unit lacquerware order in Bagan and beat Ko Zaw Min's offer." }
+];
+
+export function activeTradeContract(state: CampaignState): TradeContract | undefined {
+  return TRADE_CONTRACTS.find(contract => contract.id === state.activeContract?.id);
+}
+
+export function acceptTradeContract(state: CampaignState, contractId: string, day: number): CampaignState {
+  const contract = TRADE_CONTRACTS.find(item => item.id === contractId);
+  if (!contract || state.activeContract || (state.completedContracts ?? []).includes(contractId)) return state;
+  return { ...state, activeContract: { id: contractId, acceptedDay: day, delivered: 0 } };
+}
+
+export function recordContractSale(state: CampaignState, city: string, goodId: string, quantity = 1): CampaignState {
+  const contract = activeTradeContract(state);
+  const active = state.activeContract;
+  if (!contract || !active || contract.city !== city || contract.goodId !== goodId || quantity <= 0) return state;
+  return { ...state, activeContract: { ...active, delivered: Math.min(contract.target, active.delivered + quantity) } };
+}
+
+export function tradeContractProgress(state: CampaignState): number {
+  const contract = activeTradeContract(state);
+  if (!contract || !state.activeContract) return 0;
+  return Math.min(1, state.activeContract.delivered / contract.target);
+}
+
+export function tradeContractClaimed(state: CampaignState, contractId: string): boolean {
+  return (state.completedContracts ?? []).includes(contractId);
+}
+
+export function claimTradeContract(state: CampaignState): CampaignState {
+  const contract = activeTradeContract(state);
+  const active = state.activeContract;
+  if (!contract || !active || active.delivered < contract.target) return state;
+  const relationships = state.relationships ?? {};
+  return {
+    ...state,
+    activeContract: undefined,
+    completedContracts: [...(state.completedContracts ?? []), contract.id].slice(-100),
+    storyReputation: (state.storyReputation ?? 0) + 1,
+    relationships: { ...relationships, [contract.relationship]: Math.min(10, (relationships[contract.relationship] ?? 0) + 1) }
+  };
+}
