@@ -12,7 +12,7 @@ import { getChapterDialogue, getDialogueNode } from "./game/dialogue";
 import { CHARACTER_MISSIONS, characterMissionAvailable, characterMissionProgress, claimCharacterMission } from "./game/missions";
 import { missionEventForDay, missionEventProgress, missionEventClaimed, claimMissionEvent, missionEventPriceMultiplier, missionEventJourneyMultiplier } from "./game/missionEvents";
 import { TRADE_CONTRACTS, activeTradeContract, acceptTradeContract, recordContractSale, tradeContractProgress, tradeContractClaimed, claimTradeContract } from "./game/contracts";
-import { INITIAL_LOGISTICS, dispatchShipment, advanceLogisticsDay, totalWarehouseUnits, warehouseCapacity, withdrawWarehouseGoods, type LogisticsState } from "./game/logistics";
+import { INITIAL_LOGISTICS, dispatchShipment, advanceLogisticsOperations, totalWarehouseUnits, warehouseCapacity, withdrawWarehouseGoods, createRecurringRoute, setRecurringRouteActive, type LogisticsState } from "./game/logistics";
 
 type Profile = { traderName: string; companyName: string; avatar?: string; selectedCity?: string; currentCity?: string; market?: MarketState; fleet?: FleetState; business?: BusinessState; worldDay?: number; visitedCities?: string[]; campaign?: CampaignState; rivals?: RivalState; logistics?: LogisticsState; saveVersion?: number };
 const PROFILE_KEY = "golden-routes-profile";
@@ -33,7 +33,7 @@ function readProfile(slot = 1): Profile | null {
     const saved = JSON.parse(raw) as Profile;
     const vehicles = saved.fleet?.vehicles?.length ? saved.fleet.vehicles : INITIAL_FLEET.vehicles;
     const selectedVehicleId = vehicles.some(vehicle => vehicle.id === saved.fleet?.selectedVehicleId) ? saved.fleet!.selectedVehicleId : vehicles[0].id;
-    return { ...saved, logistics: saved.logistics ?? INITIAL_LOGISTICS, saveVersion: 9, business: { ...INITIAL_BUSINESS, ...(saved.business ?? {}), buildings: saved.business?.buildings ?? [], employees: saved.business?.employees ?? [] }, worldDay: saved.worldDay ?? 1, visitedCities: saved.visitedCities?.length ? saved.visitedCities : [saved.currentCity ?? "Yangon"], campaign: { ...INITIAL_CAMPAIGN, ...(saved.campaign ?? {}), completed: saved.campaign?.completed ?? [] }, rivals: { ...INITIAL_RIVALS, ...(saved.rivals ?? {}), traders: (saved.rivals?.traders ?? INITIAL_RIVALS.traders).map(trader => ({ ...trader, inventory: trader.inventory ?? {}, goodsBought: trader.goodsBought ?? 0, goodsSold: trader.goodsSold ?? 0, lastTrade: trader.lastTrade ?? "No recent trade" })) }, fleet: { ...INITIAL_FLEET, ...(saved.fleet ?? {}), vehicles: vehicles.map(vehicle => ({ ...vehicle, level: vehicle.level ?? 1 })), selectedVehicleId, cargo: { ...INITIAL_FLEET.cargo, ...(saved.fleet?.cargo ?? {}) } }, market: { ...INITIAL_MARKET, ...(saved.market ?? {}), history: saved.market?.history ?? [], inventory: { ...INITIAL_MARKET.inventory, ...(saved.market?.inventory ?? {}) } } };
+    return { ...saved, logistics: { ...INITIAL_LOGISTICS, ...(saved.logistics ?? {}), routes: saved.logistics?.routes ?? [], shipments: saved.logistics?.shipments ?? [], warehouses: saved.logistics?.warehouses ?? {} }, saveVersion: 9, business: { ...INITIAL_BUSINESS, ...(saved.business ?? {}), buildings: saved.business?.buildings ?? [], employees: saved.business?.employees ?? [] }, worldDay: saved.worldDay ?? 1, visitedCities: saved.visitedCities?.length ? saved.visitedCities : [saved.currentCity ?? "Yangon"], campaign: { ...INITIAL_CAMPAIGN, ...(saved.campaign ?? {}), completed: saved.campaign?.completed ?? [] }, rivals: { ...INITIAL_RIVALS, ...(saved.rivals ?? {}), traders: (saved.rivals?.traders ?? INITIAL_RIVALS.traders).map(trader => ({ ...trader, inventory: trader.inventory ?? {}, goodsBought: trader.goodsBought ?? 0, goodsSold: trader.goodsSold ?? 0, lastTrade: trader.lastTrade ?? "No recent trade" })) }, fleet: { ...INITIAL_FLEET, ...(saved.fleet ?? {}), vehicles: vehicles.map(vehicle => ({ ...vehicle, level: vehicle.level ?? 1 })), selectedVehicleId, cargo: { ...INITIAL_FLEET.cargo, ...(saved.fleet?.cargo ?? {}) } }, market: { ...INITIAL_MARKET, ...(saved.market ?? {}), history: saved.market?.history ?? [], inventory: { ...INITIAL_MARKET.inventory, ...(saved.market?.inventory ?? {}) } } };
   } catch { return null; }
 }
 function persist(profile: Profile, slot = 1) { localStorage.setItem(slotKey(slot), JSON.stringify({ ...profile, saveVersion: 9 })); }
@@ -163,6 +163,30 @@ export default function App() {
     if (profile) { const next = { ...profile, logistics: result.state, market: nextMarket, fleet: nextFleet, saveVersion: 9 }; persist(next, activeSlot); setProfile(next); }
     setNotice("Shipment dispatched to " + selectedCity + ". Operating cost: " + cost.toLocaleString() + " coins.");
   }
+  function createLogisticsRoute(from: string, goodId: string) {
+    if (!selectedCity || selectedCity === from) { setNotice("Select a different destination city on the map first."); return; }
+    const vehicle = selectedVehicle(fleet);
+    const stock = logistics.warehouses[from]?.[goodId] ?? 0;
+    if (stock < 1) { setNotice("Store at least one unit of this good at the route origin first."); return; }
+    const quote = journeyQuote(from, selectedCity, vehicle.mode);
+    const route = {
+      id: "route-" + worldDay + "-" + logistics.routes.length + "-" + goodId,
+      from, to: selectedCity, goodId, quantity: 1, vehicleId: vehicle.id,
+      intervalDays: 3, durationDays: Math.max(1, Math.ceil(quote.hours / 24)),
+      operatingCost: Math.max(25, Math.round(quote.fare * 0.18)),
+      nextDispatchDay: worldDay + 1, active: true
+    };
+    const next = createRecurringRoute({ ...logistics, routes: logistics.routes ?? [] }, route);
+    if (!next) { setNotice("Could not create this recurring route."); return; }
+    setLogistics(next);
+    if (profile) { const saved = { ...profile, logistics: next, saveVersion: 9 }; persist(saved, activeSlot); setProfile(saved); }
+    setNotice("Recurring route created: " + from + " → " + selectedCity + ", one unit every 3 days.");
+  }
+  function toggleLogisticsRoute(id: string, active: boolean) {
+    const next = setRecurringRouteActive(logistics, id, active);
+    setLogistics(next);
+    if (profile) { const saved = { ...profile, logistics: next, saveVersion: 9 }; persist(saved, activeSlot); setProfile(saved); }
+  }
   function withdrawLogistics(city: string, goodId: string) {
     const result = withdrawWarehouseGoods(logistics, city, goodId, 999999);
     if (!result) return;
@@ -240,10 +264,10 @@ export default function App() {
     const nextDay = worldDay + 1;
     const nextBusiness = advanceBusinessDay(business, nextDay);
     const nextRivals = simulateRivalDays(rivals, nextDay);
-    const nextLogistics = advanceLogisticsDay(logistics, nextDay, warehouseCapacity(business.buildings.find(item => item.type === "warehouse")?.level ?? 0));
+    const operations = advanceLogisticsOperations(logistics, nextDay, warehouseCapacity(business.buildings.find(item => item.type === "warehouse")?.level ?? 0), fleet, market.wallet);
     setWorldDay(nextDay);
-    saveBusiness(nextBusiness, market.wallet, nextDay, nextRivals, nextLogistics);
-    setNotice("Day " + nextDay + " begins. Business net: " + (businessDailyIncome(business) - businessDailyExpenses(business)).toLocaleString() + " coins.");
+    saveBusiness(nextBusiness, operations.wallet, nextDay, nextRivals, operations.state);
+    setNotice("Day " + nextDay + " begins. " + operations.dispatched.length + " scheduled shipment(s) dispatched. Business net: " + (businessDailyIncome(business) - businessDailyExpenses(business)).toLocaleString() + " coins.");
   }
   const currentMarketEvent = marketEventForDay(worldDay);
   const currentMissionEvent = missionEventForDay(worldDay);
@@ -379,7 +403,8 @@ export default function App() {
         <div className="economy-strip"><div><span>WAREHOUSE CAPACITY</span><strong>{totalWarehouseUnits(logistics)} / {warehouseCapacity(business.buildings.find(item => item.type === "warehouse")?.level ?? 0)}</strong></div><div><span>IN TRANSIT</span><strong>{logistics.shipments.filter(item => item.status === "in-transit").length}</strong></div><div><span>AWAITING SPACE</span><strong>{logistics.shipments.filter(item => item.status === "awaiting-storage").length}</strong></div></div>
         <div className="goods-grid">{GOODS.filter(good => (market.inventory[good.id] ?? 0) > 0).map(good => { const quote = selectedCity && selectedCity !== currentCity ? journeyQuote(currentCity, selectedCity, selectedVehicle(fleet).mode) : null; const cost = quote ? Math.max(25, Math.round(quote.fare * 0.18)) : 0; return <article className="good-card" key={good.id}><span className="good-icon">{good.icon}</span><strong className="good-name">{good.name}</strong><div className="good-owned">AVAILABLE: {market.inventory[good.id]} • DISPATCH COST: {cost.toLocaleString()}</div><button className="fleet-select" disabled={!quote || market.wallet < cost || selectedVehicle(fleet).condition <= 0 || selectedVehicle(fleet).capacity < 1} onClick={() => dispatchLogistics(good.id)}>DISPATCH 1 UNIT →</button></article>; })}</div>
         <div className="eyebrow garage-subhead">WAREHOUSE STOCK BY CITY</div>
-        {Object.entries(logistics.warehouses).map(([city, stock]) => <article className="mission-card" key={city}><h3>{city} Warehouse</h3><div className="contract-details">{Object.entries(stock).filter(([, quantity]) => quantity > 0).map(([goodId, quantity]) => <span key={goodId}>{GOODS.find(g => g.id === goodId)?.name ?? goodId}: {quantity} <button className="save-tool-button" onClick={() => withdrawLogistics(city, goodId)}>WITHDRAW</button></span>)}</div></article>)}
+        {Object.entries(logistics.warehouses).map(([city, stock]) => <article className="mission-card" key={city}><h3>{city} Warehouse</h3><div className="contract-details">{Object.entries(stock).filter(([, quantity]) => quantity > 0).map(([goodId, quantity]) => <span key={goodId}>{GOODS.find(g => g.id === goodId)?.name ?? goodId}: {quantity} <button className="save-tool-button" onClick={() => withdrawLogistics(city, goodId)}>WITHDRAW</button> <button className="save-tool-button" disabled={!selectedCity || selectedCity === city} onClick={() => createLogisticsRoute(city, goodId)}>CREATE 3-DAY ROUTE</button></span>)}</div></article>)}
+        {(logistics.routes ?? []).length > 0 && <><div className="eyebrow garage-subhead">RECURRING TRADE ROUTES</div><div className="transaction-history">{logistics.routes.map(route => <article className="transaction-row" key={route.id}><span className={route.active ? "transaction-buy" : "transaction-sell"}>{route.active ? "ACTIVE" : "PAUSED"}</span><div><strong>{GOODS.find(g => g.id === route.goodId)?.name ?? route.goodId} × {route.quantity}</strong><small>{route.from} → {route.to} • EVERY {route.intervalDays} DAYS • NEXT DAY {route.nextDispatchDay}</small></div><button className="save-tool-button" onClick={() => toggleLogisticsRoute(route.id, !route.active)}>{route.active ? "PAUSE" : "RESUME"}</button></article>)}</div></>}
         {logistics.shipments.length > 0 && <><div className="eyebrow garage-subhead">SHIPMENT TRACKER</div><div className="transaction-history">{[...logistics.shipments].reverse().map(shipment => <article className="transaction-row" key={shipment.id}><span className="transaction-buy">{shipment.status.toUpperCase()}</span><div><strong>{GOODS.find(g => g.id === shipment.goodId)?.name ?? shipment.goodId} × {shipment.remaining || shipment.quantity}</strong><small>{shipment.from} → {shipment.to} • ARRIVAL DAY {shipment.arrivalDay}</small></div><b>{shipment.operatingCost.toLocaleString()} COINS</b></article>)}</div></>}
         <div className="eyebrow garage-subhead">PURCHASE VEHICLES</div>
         <div className="goods-grid">{(["boat","truck","train"] as TransportMode[]).map(mode => { const item = VEHICLE_CATALOG[mode]; const owned = fleet.vehicles.some(v => v.mode === mode); return <article className="good-card" key={mode}>
