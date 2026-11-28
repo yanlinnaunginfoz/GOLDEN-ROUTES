@@ -25,7 +25,7 @@ function readProfile(slot = 1): Profile | null {
     const saved = JSON.parse(raw) as Profile;
     const vehicles = saved.fleet?.vehicles?.length ? saved.fleet.vehicles : INITIAL_FLEET.vehicles;
     const selectedVehicleId = vehicles.some(vehicle => vehicle.id === saved.fleet?.selectedVehicleId) ? saved.fleet!.selectedVehicleId : vehicles[0].id;
-    return { ...saved, saveVersion: 8, business: { ...INITIAL_BUSINESS, ...(saved.business ?? {}), buildings: saved.business?.buildings ?? [], employees: saved.business?.employees ?? [] }, worldDay: saved.worldDay ?? 1, visitedCities: saved.visitedCities?.length ? saved.visitedCities : [saved.currentCity ?? "Yangon"], campaign: { ...INITIAL_CAMPAIGN, ...(saved.campaign ?? {}), completed: saved.campaign?.completed ?? [] }, fleet: { ...INITIAL_FLEET, ...(saved.fleet ?? {}), vehicles, selectedVehicleId, cargo: { ...INITIAL_FLEET.cargo, ...(saved.fleet?.cargo ?? {}) } }, market: { ...INITIAL_MARKET, ...(saved.market ?? {}), inventory: { ...INITIAL_MARKET.inventory, ...(saved.market?.inventory ?? {}) } } };
+    return { ...saved, saveVersion: 8, business: { ...INITIAL_BUSINESS, ...(saved.business ?? {}), buildings: saved.business?.buildings ?? [], employees: saved.business?.employees ?? [] }, worldDay: saved.worldDay ?? 1, visitedCities: saved.visitedCities?.length ? saved.visitedCities : [saved.currentCity ?? "Yangon"], campaign: { ...INITIAL_CAMPAIGN, ...(saved.campaign ?? {}), completed: saved.campaign?.completed ?? [] }, fleet: { ...INITIAL_FLEET, ...(saved.fleet ?? {}), vehicles: vehicles.map(vehicle => ({ ...vehicle, level: vehicle.level ?? 1 })), selectedVehicleId, cargo: { ...INITIAL_FLEET.cargo, ...(saved.fleet?.cargo ?? {}) } }, market: { ...INITIAL_MARKET, ...(saved.market ?? {}), inventory: { ...INITIAL_MARKET.inventory, ...(saved.market?.inventory ?? {}) } } };
   } catch { return null; }
 }
 function persist(profile: Profile, slot = 1) { localStorage.setItem(slotKey(slot), JSON.stringify({ ...profile, saveVersion: 8 })); }
@@ -84,6 +84,17 @@ export default function App() {
     if (nextProfile) { persist(nextProfile, activeSlot); setProfile(nextProfile); }
     setNotice(event.title + ": " + event.description + " Journey complete — " + quote.hours + " game hours, " + finalFare.toLocaleString() + " coins.");
     setScreen("map");
+  }
+  function upgradeVehicle(id: string) {
+    const vehicle = fleet.vehicles.find(item => item.id === id);
+    if (!vehicle || vehicle.level >= 5) return;
+    const cost = 2500 * vehicle.level;
+    if (market.wallet < cost) { setNotice("Not enough coins for this vehicle upgrade."); return; }
+    const nextFleet = { ...fleet, vehicles: fleet.vehicles.map(item => item.id === id ? { ...item, level: item.level + 1, capacity: item.capacity + 100 } : item) };
+    const nextMarket = { ...market, wallet: market.wallet - cost };
+    setFleet(nextFleet); setMarket(nextMarket);
+    if (profile) { const next = { ...profile, fleet: nextFleet, market: nextMarket, saveVersion: 8 }; persist(next, activeSlot); setProfile(next); }
+    setNotice(vehicle.name + " upgraded to level " + (vehicle.level + 1) + ".");
   }
   function saveBusiness(nextBusiness: BusinessState, nextWallet = market.wallet, nextDay = worldDay) {
     setBusiness(nextBusiness);
@@ -200,14 +211,14 @@ export default function App() {
         <div className="economy-strip"><div><span>OWNED VEHICLES</span><strong>{fleet.vehicles.length}</strong></div><div><span>CARGO LOAD</span><strong>{cargoUnits(fleet.cargo)} / {selectedVehicle(fleet).capacity}</strong></div><div><span>ACTIVE VEHICLE</span><strong>{selectedVehicle(fleet).name}</strong></div></div>
         <div className="goods-grid">{fleet.vehicles.map(vehicle => <article className="good-card" key={vehicle.id}>
           <div className="good-top"><span className="good-icon">{TRANSPORTS.find(x => x.id === vehicle.mode)?.icon}</span><span className="good-category">{vehicle.mode.toUpperCase()}</span></div>
-          <strong className="good-name">{vehicle.name}</strong><div className="good-price">Capacity: {vehicle.capacity} units</div><div className="good-owned">CONDITION: {vehicle.condition}%</div>
+          <strong className="good-name">{vehicle.name}</strong><div className="good-price">Capacity: {vehicle.capacity} units</div><div className="good-owned">LEVEL {vehicle.level}/5 • CONDITION: {vehicle.condition}%</div>
           <button className="fleet-select" disabled={fleet.selectedVehicleId === vehicle.id || cargoUnits(fleet.cargo) > vehicle.capacity} onClick={() => { const nextFleet = { ...fleet, selectedVehicleId: vehicle.id }; setFleet(nextFleet); if (profile) { const next = { ...profile, fleet: nextFleet, saveVersion: 8 }; persist(next, activeSlot); setProfile(next); } }}> {fleet.selectedVehicleId === vehicle.id ? "ACTIVE VEHICLE" : cargoUnits(fleet.cargo) > vehicle.capacity ? "CARGO TOO HEAVY" : "SELECT VEHICLE"} </button>
-          <button className="fleet-select" style={{ marginTop: 7 }} disabled={vehicle.condition >= 100 || market.wallet < (100 - vehicle.condition) * 20} onClick={() => { const cost = (100 - vehicle.condition) * 20; const nextFleet = { ...fleet, vehicles: fleet.vehicles.map(v => v.id === vehicle.id ? { ...v, condition: 100 } : v) }; const nextMarket = { ...market, wallet: market.wallet - cost }; setFleet(nextFleet); setMarket(nextMarket); if (profile) { const next = { ...profile, fleet: nextFleet, market: nextMarket, saveVersion: 8 }; persist(next, activeSlot); setProfile(next); } setNotice(vehicle.name + " repaired for " + cost.toLocaleString() + " coins."); }}> {vehicle.condition >= 100 ? "FULL CONDITION" : "REPAIR • " + ((100 - vehicle.condition) * 20).toLocaleString() + " COINS"} </button>
+          <button className="fleet-select" style={{ marginTop: 7 }} disabled={vehicle.level >= 5 || market.wallet < 2500 * vehicle.level} onClick={() => upgradeVehicle(vehicle.id)}>{vehicle.level >= 5 ? "MAX LEVEL" : "UPGRADE • " + (2500 * vehicle.level).toLocaleString() + " COINS"}</button>\n          <button className="fleet-select" style={{ marginTop: 7 }} disabled={vehicle.condition >= 100 || market.wallet < (100 - vehicle.condition) * 20} onClick={() => { const cost = (100 - vehicle.condition) * 20; const nextFleet = { ...fleet, vehicles: fleet.vehicles.map(v => v.id === vehicle.id ? { ...v, condition: 100 } : v) }; const nextMarket = { ...market, wallet: market.wallet - cost }; setFleet(nextFleet); setMarket(nextMarket); if (profile) { const next = { ...profile, fleet: nextFleet, market: nextMarket, saveVersion: 8 }; persist(next, activeSlot); setProfile(next); } setNotice(vehicle.name + " repaired for " + cost.toLocaleString() + " coins."); }}> {vehicle.condition >= 100 ? "FULL CONDITION" : "REPAIR • " + ((100 - vehicle.condition) * 20).toLocaleString() + " COINS"} </button>
         </article>)}</div>
         <div className="eyebrow garage-subhead">PURCHASE VEHICLES</div>
         <div className="goods-grid">{(["boat","truck","train"] as TransportMode[]).map(mode => { const item = VEHICLE_CATALOG[mode]; const owned = fleet.vehicles.some(v => v.mode === mode); return <article className="good-card" key={mode}>
           <strong className="good-name">{item.name}</strong><div className="good-price">{item.price.toLocaleString()} coins</div><div className="good-owned">CAPACITY: {item.capacity}</div>
-          <button className="fleet-select" disabled={owned || market.wallet < item.price} onClick={() => { const nextFleet = { ...fleet, vehicles: [...fleet.vehicles, { id: mode + "-" + Date.now(), mode, name: item.name, purchasePrice: item.price, capacity: item.capacity, condition: 100 }] }; const nextMarket = { ...market, wallet: market.wallet - item.price }; setFleet(nextFleet); setMarket(nextMarket); if (profile) { const next = { ...profile, fleet: nextFleet, market: nextMarket, saveVersion: 8 }; persist(next, activeSlot); setProfile(next); } setNotice("Purchased " + item.name + "."); }}>{owned ? "ALREADY OWNED" : "BUY VEHICLE"}</button>
+          <button className="fleet-select" disabled={owned || market.wallet < item.price} onClick={() => { const nextFleet = { ...fleet, vehicles: [...fleet.vehicles, { id: mode + "-" + Date.now(), mode, name: item.name, purchasePrice: item.price, capacity: item.capacity, condition: 100, level: 1 }] }; const nextMarket = { ...market, wallet: market.wallet - item.price }; setFleet(nextFleet); setMarket(nextMarket); if (profile) { const next = { ...profile, fleet: nextFleet, market: nextMarket, saveVersion: 8 }; persist(next, activeSlot); setProfile(next); } setNotice("Purchased " + item.name + "."); }}>{owned ? "ALREADY OWNED" : "BUY VEHICLE"}</button>
         </article>; })}</div>
         <div className="eyebrow garage-subhead">CARGO LOADING BAY</div>
         <p className="market-footnote">Load or unload goods from your shared inventory. Capacity is measured in units; each good currently occupies one unit.</p>
