@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ChangeEvent } from "react";
 import PhaserWorldMap from "./game/PhaserWorldMap";
 import { GOODS, INITIAL_MARKET, cityPrice, type MarketState } from "./game/economy";
 import { TRANSPORTS, journeyQuote, journeyEvent, type TransportMode } from "./game/transport";
@@ -57,6 +57,38 @@ export default function App() {
     if (!traderName.trim() || !companyName.trim()) return;
     const next: Profile = { traderName: traderName.trim(), companyName: companyName.trim(), selectedCity: "Yangon", currentCity: "Yangon", market: INITIAL_MARKET, fleet: INITIAL_FLEET, business: INITIAL_BUSINESS, worldDay: 1, visitedCities: ["Yangon"], campaign: INITIAL_CAMPAIGN, saveVersion: 8 };
     persist(next, activeSlot); setProfile(next); setMarket(INITIAL_MARKET); setFleet(INITIAL_FLEET); setBusiness(INITIAL_BUSINESS); setWorldDay(1); setVisitedCities(["Yangon"]); setCampaign(INITIAL_CAMPAIGN); setSelectedCity("Yangon"); setCurrentCity("Yangon"); setNotice("Welcome! Your first stock is ready to trade."); setScreen("map");
+  }
+  function exportSave() {
+    if (!profile) { setNotice("There is no save data in this slot yet."); return; }
+    const blob = new Blob([JSON.stringify({ ...profile, saveVersion: 8 }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url; anchor.download = "golden-routes-slot-" + activeSlot + ".json";
+    anchor.click(); URL.revokeObjectURL(url);
+    setNotice("Save slot " + activeSlot + " exported.");
+  }
+  function importSave(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const imported = JSON.parse(String(reader.result)) as Profile;
+        if (!imported.traderName || !imported.companyName || !imported.market || typeof imported.market.wallet !== "number") throw new Error("Invalid save file");
+        persist(imported, activeSlot);
+        const saved = readProfile(activeSlot);
+        if (!saved) throw new Error("Could not read imported save");
+        setProfile(saved); setTraderName(saved.traderName); setCompanyName(saved.companyName);
+        setMarket(saved.market ?? INITIAL_MARKET); setFleet(saved.fleet ?? INITIAL_FLEET);
+        setBusiness(saved.business ?? INITIAL_BUSINESS); setWorldDay(saved.worldDay ?? 1);
+        setVisitedCities(saved.visitedCities ?? [saved.currentCity ?? "Yangon"]);
+        setCampaign(saved.campaign ?? INITIAL_CAMPAIGN);
+        setCurrentCity(saved.currentCity ?? "Yangon"); setSelectedCity(saved.selectedCity ?? saved.currentCity ?? "Yangon");
+        setNotice("Save imported into slot " + activeSlot + ".");
+      } catch { setNotice("Import failed. Please choose a valid GOLDEN ROUTES save file."); }
+      event.target.value = "";
+    };
+    reader.readAsText(file);
   }
   function continueGame() {
     const saved = readProfile(activeSlot);
@@ -178,7 +210,7 @@ export default function App() {
         <div className="eyebrow">A JOURNEY THROUGH THE GOLDEN LAND</div><h1>GOLDEN <span>ROUTES</span></h1><p className="subtitle">THE MYANMAR TRADING ADVENTURE</p>
         <p className="intro">Begin with a small trade. Build a network. Create your legacy across Myanmar.</p>
         <div className="save-slot-picker"><div className="eyebrow">SELECT SAVE SLOT</div><div className="save-slot-list">{[1,2,3].map(slot => <button key={slot} className={activeSlot === slot ? "save-slot active" : "save-slot"} onClick={() => { const saved = readProfile(slot); setActiveSlot(slot); setProfile(saved); setTraderName(saved?.traderName ?? ""); setCompanyName(saved?.companyName ?? ""); setMarket(saved?.market ?? INITIAL_MARKET); setFleet(saved?.fleet ?? INITIAL_FLEET); setBusiness(saved?.business ?? INITIAL_BUSINESS); setWorldDay(saved?.worldDay ?? 1); setVisitedCities(saved?.visitedCities ?? [saved?.currentCity ?? "Yangon"]); setCampaign(saved?.campaign ?? INITIAL_CAMPAIGN); setCurrentCity(saved?.currentCity ?? "Yangon"); setSelectedCity(saved?.selectedCity ?? saved?.currentCity ?? "Yangon"); }}>{`SLOT ${slot}`}<small>{readProfile(slot)?.traderName ?? "EMPTY"}</small></button>)}</div></div><div className="menu-actions"><button className="primary-button" onClick={() => setScreen("new-game")}>NEW GAME <span>→</span></button><button className="secondary-button" onClick={continueGame}>CONTINUE SLOT {activeSlot}</button></div>
-        <div className="feature-row"><span>✦ OFFLINE FIRST</span><span>✦ SIX STARTING CITIES</span><span>✦ BUILD YOUR EMPIRE</span></div>
+        <div className="save-tools"><button className="save-tool-button" onClick={exportSave} disabled={!profile}>EXPORT SLOT {activeSlot}</button><label className="save-tool-button">IMPORT SAVE<input type="file" accept="application/json,.json" onChange={importSave}/></label></div><div className="feature-row"><span>✦ OFFLINE FIRST</span><span>✦ SIX STARTING CITIES</span><span>✦ BUILD YOUR EMPIRE</span></div>
       </section>}
       {screen === "new-game" && <section className="setup-panel">
         <button className="back-button" onClick={() => setScreen("menu")}>← BACK</button><div className="eyebrow">YOUR STORY STARTS HERE</div><h2>Create Your Trader</h2><p className="intro">Choose your trader and company identity before entering the world.</p>
