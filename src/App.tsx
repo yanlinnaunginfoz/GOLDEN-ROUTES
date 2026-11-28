@@ -4,7 +4,7 @@ import { GOODS, INITIAL_MARKET, cityPrice, recordMarketTransaction, type MarketS
 import { TRANSPORTS, journeyQuote, journeyEvent, type TransportMode } from "./game/transport";
 import { INITIAL_FLEET, VEHICLE_CATALOG, cargoUnits, loadCargo, unloadCargo, selectedVehicle, type FleetState } from "./game/fleet";
 import { INITIAL_BUSINESS, BUSINESS_CATALOG, EMPLOYEE_CATALOG, businessDailyIncome, businessDailyExpenses, advanceBusinessDay, type BusinessState, type BusinessType, type EmployeeRole } from "./game/business";
-import { CAMPAIGN_CHAPTERS, INITIAL_CAMPAIGN, campaignComplete, campaignProgress, recordStoryChoice, campaignEnding, type CampaignState, type CampaignStats } from "./game/campaign";
+import { CAMPAIGN_CHAPTERS, INITIAL_CAMPAIGN, campaignComplete, campaignProgress, recordStoryChoice, campaignEnding, completeCampaignChapter, relationshipStatus, type CampaignState, type CampaignStats } from "./game/campaign";
 import { marketEventForDay, marketEventMultiplier } from "./game/marketEvents";
 import { INITIAL_RIVALS, rivalMarketMultiplier, simulateRivalDays, type RivalState } from "./game/rivals";
 import { GAME_CHARACTERS } from "./game/characters";
@@ -250,7 +250,7 @@ export default function App() {
   }
   function claimCampaignReward() {
     if (!activeChapter || !campaignComplete(activeChapter, campaignStats)) return;
-    const nextCampaign = { chapterIndex: campaign.chapterIndex + 1, completed: [...campaign.completed, activeChapter.id] };
+    const nextCampaign = completeCampaignChapter(campaign, activeChapter.id);
     const nextMarket = { ...market, wallet: market.wallet + activeChapter.reward };
     setCampaign(nextCampaign); setMarket(nextMarket);
     if (profile) { const next = { ...profile, campaign: nextCampaign, market: nextMarket, saveVersion: 8 }; persist(next, activeSlot); setProfile(next); }
@@ -350,7 +350,7 @@ export default function App() {
         <div className="eyebrow">STORY CAMPAIGN • {campaign.completed.length}/8 CHAPTERS COMPLETE</div>
         <h2>{activeChapter ? activeChapter.title : "Free Trading Mode"}</h2>
         {activeChapter ? <>
-          <div className="campaign-mentor">GUIDED BY {activeChapter.mentor.toUpperCase()} · STORY REPUTATION {campaign.storyReputation ?? 0}</div>
+          <div className="campaign-mentor">GUIDED BY {activeChapter.mentor.toUpperCase()} · STORY REPUTATION {campaign.storyReputation ?? 0}</div>\n          <div className="relationship-grid">{["U Ba Than", "မေသဇင်", "Captain Aung Kyaw", "Ko Zaw Min"].map(name => { const score = campaign.relationships?.[name] ?? 0; return <div className="journey-summary" key={name}><span>{name.toUpperCase()}</span><strong>{relationshipStatus(score)}</strong><small>{score > 0 ? "+" : ""}{score} RELATIONSHIP</small></div>; })}</div>
           <p className="campaign-story">{activeChapter.story}</p>
           {!dialogueNodeId && <button className="secondary-button" onClick={openChapterDialogue}>TALK TO {activeChapter.mentor.toUpperCase()} · STORY BRIEFING</button>}
           {activeDialogueNode && <div className="dialogue-panel" role="region" aria-label="Campaign character dialogue"><div className="dialogue-character"><span className="dialogue-portrait">{activeDialogueNode.portrait}</span><div><span className="eyebrow">CAMPAIGN CONVERSATION</span><strong>{activeDialogueNode.speaker}</strong></div></div><p className="dialogue-text">{activeDialogueNode.text}</p>{activeDialogueNode.choices ? <div className="dialogue-choices">{activeDialogueNode.choices.map(choice => <button className="secondary-button" key={choice.id} onClick={() => advanceDialogue(choice.next, choice.id)}>{choice.label}</button>)}</div> : <button className="primary-button full-button" onClick={() => advanceDialogue(activeDialogueNode.next)}>{activeDialogueNode.next ? "CONTINUE CONVERSATION →" : "CLOSE CONVERSATION"}</button>}</div>}
