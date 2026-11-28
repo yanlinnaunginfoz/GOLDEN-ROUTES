@@ -16,10 +16,10 @@ const chapters: ChapterDialogue[] = [
     end: { id: "end", speaker: "Captain Aung Kyaw", portrait: "🧑‍✈️", text: "Visit another city and learn how a new market changes the value of your cargo." }
   }},
   { chapterId: 3, opening: "may", nodes: {
-    may: { id: "may", speaker: "May Thiri", portrait: "👩‍💼", text: "Your company is attracting attention. I have compared the market boards, and steady margins could take us beyond fifteen thousand coins.", choices: [{ id: "records", label: "Track every purchase and sale.", next: "records" }, { id: "demand", label: "Follow the strongest local demand.", next: "demand" }] },
-    records: { id: "records", speaker: "May Thiri", portrait: "👩‍💼", text: "Excellent. Clear records reveal which routes and goods actually make money.", next: "end" },
-    demand: { id: "demand", speaker: "May Thiri", portrait: "👩‍💼", text: "A good instinct. Demand can move quickly, so check the local quote before every order.", next: "end" },
-    end: { id: "end", speaker: "May Thiri", portrait: "👩‍💼", text: "Let's turn that wallet into a foundation for a lasting business." }
+    may: { id: "may", speaker: "မေသဇင်", portrait: "👩‍💼", text: "Your company is attracting attention. I have compared the market boards, and steady margins could take us beyond fifteen thousand coins.", choices: [{ id: "records", label: "Track every purchase and sale.", next: "records" }, { id: "demand", label: "Follow the strongest local demand.", next: "demand" }] },
+    records: { id: "records", speaker: "မေသဇင်", portrait: "👩‍💼", text: "Excellent. Clear records reveal which routes and goods actually make money.", next: "end" },
+    demand: { id: "demand", speaker: "မေသဇင်", portrait: "👩‍💼", text: "A good instinct. Demand can move quickly, so check the local quote before every order.", next: "end" },
+    end: { id: "end", speaker: "မေသဇင်", portrait: "👩‍💼", text: "Let's turn that wallet into a foundation for a lasting business." }
   }},
   { chapterId: 4, opening: "mentor", nodes: {
     mentor: { id: "mentor", speaker: "U Ba Than", portrait: "🧓", text: "Loose stock is vulnerable. A Trading Post or warehouse gives your growing company a place to organize its work.", choices: [{ id: "trading", label: "Build a Trading Post.", next: "trading" }, { id: "storage", label: "Invest in storage and logistics.", next: "storage" }] },
@@ -28,10 +28,10 @@ const chapters: ChapterDialogue[] = [
     end: { id: "end", speaker: "U Ba Than", portrait: "🧓", text: "Establish your first business and give this company a proper home." }
   }},
   { chapterId: 5, opening: "may", nodes: {
-    may: { id: "may", speaker: "May Thiri", portrait: "👩‍💼", text: "We cannot do everything ourselves anymore. A reliable team will help us keep accounts, cargo, and customers in order.", choices: [{ id: "accounts", label: "Hire someone to keep the books.", next: "accounts" }, { id: "operations", label: "Strengthen daily operations first.", next: "operations" }] },
-    accounts: { id: "accounts", speaker: "May Thiri", portrait: "👩‍💼", text: "Accurate accounts protect a business from hidden losses. A strong choice.", next: "end" },
-    operations: { id: "operations", speaker: "May Thiri", portrait: "👩‍💼", text: "Operations keep promises moving. Choose staff whose skills match the work ahead.", next: "end" },
-    end: { id: "end", speaker: "May Thiri", portrait: "👩‍💼", text: "Hire two employees and we can share the load." }
+    may: { id: "may", speaker: "မေသဇင်", portrait: "👩‍💼", text: "We cannot do everything ourselves anymore. A reliable team will help us keep accounts, cargo, and customers in order.", choices: [{ id: "accounts", label: "Hire someone to keep the books.", next: "accounts" }, { id: "operations", label: "Strengthen daily operations first.", next: "operations" }] },
+    accounts: { id: "accounts", speaker: "မေသဇင်", portrait: "👩‍💼", text: "Accurate accounts protect a business from hidden losses. A strong choice.", next: "end" },
+    operations: { id: "operations", speaker: "မေသဇင်", portrait: "👩‍💼", text: "Operations keep promises moving. Choose staff whose skills match the work ahead.", next: "end" },
+    end: { id: "end", speaker: "မေသဇင်", portrait: "👩‍💼", text: "Hire two employees and we can share the load." }
   }},
   { chapterId: 6, opening: "captain", nodes: {
     captain: { id: "captain", speaker: "Captain Aung Kyaw", portrait: "🧑‍✈️", text: "One vehicle limits the contracts we can accept. A second carrier gives us flexibility when a route is busy or cargo is heavy.", choices: [{ id: "capacity", label: "Prioritize carrying capacity.", next: "capacity" }, { id: "flexibility", label: "Keep a second transport option ready.", next: "flexibility" }] },
