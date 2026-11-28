@@ -3,7 +3,7 @@ import { GOODS, INITIAL_MARKET, cityPrice, recordMarketTransaction } from "../sr
 import { INITIAL_FLEET, cargoUnits, loadCargo, unloadCargo } from "../src/game/fleet";
 import { INITIAL_BUSINESS, advanceBusinessDay, businessDailyExpenses, businessDailyIncome } from "../src/game/business";
 import { CAMPAIGN_CHAPTERS, campaignComplete, campaignProgress } from "../src/game/campaign";
-import { INITIAL_RIVALS, simulateRivalDays } from "../src/game/rivals";
+import { INITIAL_RIVALS, rivalMarketMultiplier, simulateRivalDays } from "../src/game/rivals";
 import { marketEventForDay, marketEventMultiplier } from "../src/game/marketEvents";
 import { journeyQuote } from "../src/game/transport";
 
@@ -132,6 +132,26 @@ describe("offline rival simulation", () => {
     expect(advanced.traders.some(r => (r.goodsBought ?? 0) > 0)).toBe(true);
     expect(advanced.traders.every(r => Object.values(r.inventory ?? {}).every(quantity => quantity >= 0))).toBe(true);
     expect(advanced.traders.every(r => typeof r.lastTrade === "string")).toBe(true);
+  });
+  it("records city-and-good-specific rival market pressure and lets it expire after seven days", () => {
+    const activity = [
+      { day: 4, city: "Yangon", goodId: "rice", action: "buy" as const, quantity: 2 },
+      { day: 4, city: "Mandalay", goodId: "rice", action: "buy" as const, quantity: 4 },
+      { day: 4, city: "Yangon", goodId: "tea-leaves", action: "buy" as const, quantity: 3 },
+      { day: 4, city: "Yangon", goodId: "rice", action: "sell" as const, quantity: 1 }
+    ];
+    const state = { ...INITIAL_RIVALS, activity };
+    expect(rivalMarketMultiplier(state, "rice", "Yangon", 4)).toBe(1.015);
+    expect(rivalMarketMultiplier(state, "rice", "Mandalay", 4)).toBe(1.06);
+    expect(rivalMarketMultiplier(state, "tea-leaves", "Yangon", 4)).toBe(1.045);
+    expect(rivalMarketMultiplier(state, "rice", "Yangon", 11)).toBe(1);
+  });
+  it("caps rival price impact and keeps recent activity bounded", () => {
+    const activity = Array.from({ length: 30 }, (_, index) => ({ day: index + 1, city: "Yangon", goodId: "rice", action: "buy" as const, quantity: 12 }));
+    expect(rivalMarketMultiplier({ activity }, "rice", "Yangon", 30)).toBe(1.1);
+    const advanced = simulateRivalDays({ ...INITIAL_RIVALS, activity }, 40);
+    expect(advanced.activity?.every(entry => entry.day > 34)).toBe(true);
+    expect((advanced.activity ?? []).length).toBeLessThanOrEqual(300);
   });
   it("upgrades older saves without rival inventory fields", () => {
     const legacy = {
