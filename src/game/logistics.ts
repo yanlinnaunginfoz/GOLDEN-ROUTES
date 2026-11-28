@@ -1,0 +1,87 @@
+import type { FleetState } from "./fleet";
+
+export type LogisticsShipment = {
+  id: string;
+  from: string;
+  to: string;
+  goodId: string;
+  quantity: number;
+  remaining: number;
+  vehicleId: string;
+  dispatchDay: number;
+  arrivalDay: number;
+  operatingCost: number;
+  status: "in-transit" | "awaiting-storage" | "delivered";
+};
+export type LogisticsState = {
+  shipments: LogisticsShipment[];
+  warehouses: Record<string, Record<string, number>>;
+  lastProcessedDay: number;
+};
+export const INITIAL_LOGISTICS: LogisticsState = { shipments: [], warehouses: {}, lastProcessedDay: 1 };
+
+export function warehouseCapacity(levels: number): number {
+  return Math.max(0, Math.floor(levels)) * 500;
+}
+export function warehouseUnits(stock: Record<string, number>): number {
+  return Object.values(stock).reduce((sum, count) => sum + Math.max(0, count), 0);
+}
+export function totalWarehouseUnits(state: LogisticsState): number {
+  return Object.values(state.warehouses).reduce((sum, stock) => sum + warehouseUnits(stock), 0);
+}
+export function dispatchShipment(
+  state: LogisticsState,
+  fleet: FleetState,
+  inventory: Record<string, number>,
+  request: { id: string; from: string; to: string; goodId: string; quantity: number; day: number; durationDays: number; operatingCost: number; capacity: number; wallet: number }
+): { state: LogisticsState; inventory: Record<string, number>; wallet: number } | null {
+  const vehicle = fleet.vehicles.find(item => item.id === fleet.selectedVehicleId);
+  const quantity = Math.floor(request.quantity);
+  if (!vehicle || vehicle.condition <= 0 || !request.from || !request.to || request.from === request.to ||
+      quantity <= 0 || quantity > vehicle.capacity || quantity > (inventory[request.goodId] ?? 0) ||
+      request.operatingCost < 0 || request.wallet < request.operatingCost || request.durationDays < 1) return null;
+  const shipment: LogisticsShipment = {
+    id: request.id, from: request.from, to: request.to, goodId: request.goodId,
+    quantity, remaining: quantity, vehicleId: vehicle.id, dispatchDay: request.day,
+    arrivalDay: request.day + request.durationDays, operatingCost: request.operatingCost,
+    status: "in-transit"
+  };
+  return {
+    state: { ...state, shipments: [...state.shipments, shipment] },
+    inventory: { ...inventory, [request.goodId]: (inventory[request.goodId] ?? 0) - quantity },
+    wallet: request.wallet - request.operatingCost
+  };
+}
+
+/** Advances arrivals once per world day; storage limits are shared across owned warehouses. */
+export function advanceLogisticsDay(state: LogisticsState, day: number, capacity: number): LogisticsState {
+  const settledDay = Math.max(day, state.lastProcessedDay);
+  if (settledDay === state.lastProcessedDay) return state;
+  let remainingCapacity = Math.max(0, capacity - totalWarehouseUnits(state));
+  let changed = false;
+  const warehouses = { ...state.warehouses };
+  const shipments = state.shipments.map(shipment => {
+    if (shipment.status === "delivered" || shipment.arrivalDay > settledDay) return shipment;
+    const available = Math.min(shipment.remaining, remainingCapacity);
+    if (available > 0) {
+      const cityStock = { ...(warehouses[shipment.to] ?? {}) };
+      cityStock[shipment.goodId] = (cityStock[shipment.goodId] ?? 0) + available;
+      warehouses[shipment.to] = cityStock;
+      remainingCapacity -= available;
+      changed = true;
+    }
+    const remaining = shipment.remaining - available;
+    const status = remaining === 0 ? "delivered" as const : "awaiting-storage" as const;
+    if (status !== shipment.status || remaining !== shipment.remaining) changed = true;
+    return { ...shipment, remaining, status };
+  });
+  return { ...state, warehouses: changed ? warehouses : state.warehouses, shipments: changed ? shipments : state.shipments, lastProcessedDay: settledDay };
+}
+
+export function withdrawWarehouseGoods(state: LogisticsState, city: string, goodId: string, amount: number): { state: LogisticsState; quantity: number } | null {
+  const stock = state.warehouses[city]?.[goodId] ?? 0;
+  const quantity = Math.min(stock, Math.max(0, Math.floor(amount)));
+  if (!quantity) return null;
+  const cityStock = { ...state.warehouses[city], [goodId]: stock - quantity };
+  return { state: { ...state, warehouses: { ...state.warehouses, [city]: cityStock } }, quantity };
+}
