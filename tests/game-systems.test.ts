@@ -216,7 +216,7 @@ describe("campaign story reputation", () => {
 describe("campaign relationships and chapter completion", () => {
   it("changes the relationship with the chapter character based on the choice", () => {
     const kind = recordStoryChoice(INITIAL_CAMPAIGN, 3, "records");
-    const harsh = recordStoryChoice(INITIAL_CAMPAIGN, 3, "demand");
+    const harsh = recordStoryChoice(INITIAL_CAMPAIGN, 3, "pressure");
     expect(kind.relationships?.["မေသဇင်"]).toBe(2);
     expect(harsh.relationships?.["မေသဇင်"]).toBe(-1);
     expect(relationshipStatus(8)).toBe("Trusted ally");
