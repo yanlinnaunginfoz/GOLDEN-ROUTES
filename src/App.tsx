@@ -179,7 +179,7 @@ export default function App() {
     saveBusiness(next, market.wallet - hiringFee);
     setNotice(item.name + " hired. Daily salary: " + item.salary + " coins.");
   }
-  function advanceDay() {
+  function withdrawBusinessFunds() {\n    if (business.treasury <= 0) { setNotice("There are no positive business funds to withdraw."); return; }\n    const amount = business.treasury;\n    saveBusiness({ ...business, treasury: 0 });\n    setMarket({ ...market, wallet: market.wallet + amount });\n    if (profile) { const next = { ...profile, business: { ...business, treasury: 0 }, market: { ...market, wallet: market.wallet + amount }, saveVersion: 8 }; persist(next, activeSlot); setProfile(next); }\n    setNotice("Transferred " + amount.toLocaleString() + " coins from company treasury to your wallet.");\n  }\n  function advanceDay() {
     const nextDay = worldDay + 1;
     const nextBusiness = advanceBusinessDay(business, nextDay);
     const nextRivals = simulateRivalDays(rivals, nextDay);
@@ -318,7 +318,7 @@ export default function App() {
         <div className="eyebrow">COMPANY HEADQUARTERS</div><h2>{profile?.companyName ?? "Trading Company"}</h2>
         <p className="intro market-intro">Build your business network, hire staff, and manage daily operating results.</p>
         <div className="economy-strip"><div><span>WORLD DAY</span><strong>{worldDay}</strong></div><div><span>DAILY INCOME</span><strong>{businessDailyIncome(business).toLocaleString()}</strong></div><div><span>DAILY EXPENSES</span><strong>{businessDailyExpenses(business).toLocaleString()}</strong></div></div>
-        <div className="business-finance"><span>BUSINESS TREASURY</span><strong>{business.treasury.toLocaleString()} coins</strong><span>NET PER DAY: { (businessDailyIncome(business)-businessDailyExpenses(business)).toLocaleString() } coins</span><button className="primary-button" onClick={advanceDay}>ADVANCE TO NEXT DAY →</button></div>
+        <div className="business-finance"><span>BUSINESS TREASURY</span><strong>{business.treasury.toLocaleString()} coins</strong><button className="save-tool-button" disabled={business.treasury <= 0} onClick={withdrawBusinessFunds}>WITHDRAW FUNDS</button><span>NET PER DAY: { (businessDailyIncome(business)-businessDailyExpenses(business)).toLocaleString() } coins</span><button className="primary-button" onClick={advanceDay}>ADVANCE TO NEXT DAY →</button></div>
         <div className="eyebrow garage-subhead">YOUR BUSINESSES</div>
         <div className="goods-grid">{business.buildings.map(building => { const item = BUSINESS_CATALOG[building.type]; const cost = Math.round(item.price * (0.55 + building.level * 0.45)); return <article className="good-card" key={building.id}><div className="good-top"><span className="good-icon">🏢</span><span className="good-category">LEVEL {building.level}/5</span></div><strong className="good-name">{building.name}</strong><p className="business-description">{item.description}</p><div className="good-price">{(item.baseIncome * building.level).toLocaleString()} <small>coins/day</small></div><button className="fleet-select" disabled={building.level >= 5 || market.wallet < cost} onClick={() => upgradeBusiness(building.id)}>{building.level >= 5 ? "MAX LEVEL" : "UPGRADE • " + cost.toLocaleString() + " COINS"}</button></article>; })}</div>
         {business.buildings.length === 0 && <p className="market-footnote">You have not established a business yet. Start with a Trading Post to create daily income.</p>}
