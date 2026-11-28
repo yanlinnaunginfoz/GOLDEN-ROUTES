@@ -127,7 +127,7 @@ export default function App() {
   function trade(goodId: string, action: "buy" | "sell") {
     const good = GOODS.find(item => item.id === goodId);
     if (!good || !selectedCity) return;
-    const price = cityPrice(good, selectedCity);
+    const price = cityPrice(good, selectedCity, worldDay);
     const owned = market.inventory[goodId] ?? 0;
     if (action === "buy") {
       if (market.wallet < price) { setNotice("Not enough coins for this purchase."); return; }
@@ -157,7 +157,7 @@ export default function App() {
   return (
     <main className="game-shell">
       <div className="ambient ambient-one" /><div className="ambient ambient-two" />
-      <header className="topbar"><span className="brand-mark">GR</span><span className="topbar-label">MYANMAR • TRADING • ADVENTURE</span><span className="build-tag">PROTOTYPE 0.6 • SAVE SLOTS</span></header>
+      <header className="topbar"><span className="brand-mark">GR</span><span className="topbar-label">MYANMAR • TRADING • ADVENTURE</span><span className="build-tag">PROTOTYPE 0.8 • STORY CAMPAIGN</span></header>
       {screen === "menu" && <section className="hero-panel">
         <div className="eyebrow">A JOURNEY THROUGH THE GOLDEN LAND</div><h1>GOLDEN <span>ROUTES</span></h1><p className="subtitle">THE MYANMAR TRADING ADVENTURE</p>
         <p className="intro">Begin with a small trade. Build a network. Create your legacy across Myanmar.</p>
@@ -245,10 +245,10 @@ export default function App() {
       </section>}
       {screen === "market" && <section className="market-panel">
         <button className="back-button" onClick={() => setScreen("map")}>← WORLD MAP</button>
-        <div className="eyebrow">LOCAL TRADING EXCHANGE</div><h2>{selectedCity} Market</h2><p className="intro market-intro">Buy goods at local prices. Carry them to another city and sell for a different price.</p>
+        <div className="eyebrow">LOCAL TRADING EXCHANGE</div><h2>{selectedCity} Market</h2><p className="market-footnote">WORLD DAY {worldDay} • PRICES UPDATE EACH DAY</p><p className="intro market-intro">Buy goods at local prices. Carry them to another city and sell for a different price.</p>
         <div className="economy-strip"><div><span>AVAILABLE COINS</span><strong>🪙 {market.wallet.toLocaleString()}</strong></div><div><span>INVENTORY</span><strong>{totalItems} units</strong></div><div><span>REALIZED PROFIT*</span><strong>{market.totalProfit.toLocaleString()}</strong></div></div>
         <div className="market-notice">{notice}</div>
-        <div className="goods-grid">{GOODS.map(good => { const price = cityPrice(good, selectedCity ?? "Yangon"); const owned = market.inventory[good.id] ?? 0; return <article className="good-card" key={good.id}>
+        <div className="goods-grid">{GOODS.map(good => { const price = cityPrice(good, selectedCity ?? "Yangon", worldDay); const owned = market.inventory[good.id] ?? 0; return <article className="good-card" key={good.id}>
           <div className="good-top"><span className="good-icon">{good.icon}</span><span className="good-category">{good.category}</span></div><strong className="good-name">{good.name}</strong><div className="good-price">{price.toLocaleString()} <small>coins / unit</small></div><div className="good-owned">IN STOCK: {owned}</div>
           <div className="trade-actions"><button onClick={() => trade(good.id,"buy")} disabled={market.wallet < price}>BUY 1</button><button onClick={() => trade(good.id,"sell")} disabled={owned < 1}>SELL 1</button></div>
         </article>; })}</div>
