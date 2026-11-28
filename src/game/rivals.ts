@@ -36,7 +36,7 @@ export function rivalMarketMultiplier(state: Pick<RivalState, "activity">, goodI
 export function simulateRivalDays(state: RivalState, day: number): RivalState {
   const elapsed = Math.max(0, day - state.lastSimulatedDay);
   if (!elapsed) return state;
-  let activity = [...(state.activity ?? [])].filter(entry => entry.day > day - 6 && entry.day <= day);
+  let activity = [...(state.activity ?? [])].filter(entry => entry.day > day - 7 && entry.day <= day);
   const traders = state.traders.map((savedTrader, index) => {
     let trader: RivalTrader = {
       ...savedTrader, inventory: { ...(savedTrader.inventory ?? {}) },
@@ -92,6 +92,6 @@ export function simulateRivalDays(state: RivalState, day: number): RivalState {
     }
     return trader;
   });
-  activity = activity.filter(entry => entry.day > day - 6).slice(-300);
+  activity = activity.filter(entry => entry.day > day - 7).slice(-300);
   return { traders, lastSimulatedDay: day, activity };
 }
