@@ -3,7 +3,7 @@
 
 An offline-first trading adventure prototype with fictionalized gameplay market hubs inspired by Myanmar.
 
-## Current prototype — Phase 9
+## Current prototype — Phase 12
 - React + TypeScript + Vite application shell
 - Phaser 3 interactive stylized trade-network map
 - Six selectable cities: Yangon, Mandalay, Bagan, Pathein, Taunggyi, Mawlamyine
@@ -30,7 +30,7 @@ An offline-first trading adventure prototype with fictionalized gameplay market 
 ## Install on Android / use offline
 - Deploy the built site over HTTPS, open it in Chrome on Android, then choose Install app / Add to Home screen from the browser menu.
 - The service worker caches the app shell and same-origin game assets after the first successful online load. The first visit still requires internet.
-- Save slots remain in browser storage on that device; uninstalling or clearing site data may remove saves. Export/backup is planned.
+- Save slots remain in browser storage on that device; export each slot as JSON before uninstalling or clearing site data.
 
 ## Run locally
 ```bash
@@ -47,14 +47,14 @@ npm run preview
 ## Gameplay notes and limitations
 - All prices, demand multipliers, route distances, speeds, costs, and journey times are fictional game-balance values, not real-world market or transport information.
 - The map is a stylized gameplay illustration, not a navigational map or statement of real transport availability.
-- Vehicle purchase prices, capacities, and condition are fictional gameplay balance values. Repair, upgrades, vehicle-specific cargo bays, and mode-specific route restrictions are future work.
-- Journey event selection is deterministic for repeatable prototype behavior; weather simulation and persistent world-time progression are future work.
+- Vehicle purchase prices, capacities, and condition are fictional gameplay balance values. Vehicle-specific cargo bays and mode-specific route restrictions are future work.
+- Journey and rival simulation are deterministic for repeatable prototype behavior; richer weather simulation and continuous world-time progression are future work.
 - Save data is stored in this browser only. Clearing browser data or using another browser/device can remove it. Cloud backup and cross-device sync are future work.
-- Online multiplayer, animated journeys, full quest dialogue scenes, and native Android APK packaging are not implemented yet. The web app can be installed as a PWA.
+- Online multiplayer, full cinematic quest dialogue scenes, and native Android APK packaging are not implemented yet. The web app can be installed as a PWA after HTTPS deployment.
 
 ## Roadmap
-1. Rival AI traders, richer narrative scenes, rival goods-level trading behavior, and player-driven market shocks
-2. Save export/import, vehicle upgrades, vehicle-specific cargo bays, and journey animation
+1. Rival goods-level trading behavior, player-driven market shocks, and deeper competitor strategy
+2. Richer character portraits, cinematic story scenes, sound, and accessibility polish
 3. Balance and exploit testing for trading, business income, and vehicle economy
-4. Mobile UI polish, accessibility, and offline asset packaging
-5. Evaluate online features after the offline core is stable
+4. Native Android packaging, device testing, and offline asset verification
+5. Evaluate online multiplayer and cross-device sync after the offline core is stable
