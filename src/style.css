@@ -61,3 +61,31 @@ input:focus{border-color:#e7c879}.full-button{width:100%;margin-top:16px}
 .destination-back{margin-top:auto;width:100%;min-width:0}
 @media(max-width:850px){.map-layout{grid-template-columns:1fr}.destination-panel{min-height:260px}.destination-back{margin-top:20px}}
 @media(max-width:520px){.world-panel{padding:25px 0}.phaser-map{min-height:240px}.map-hint{font-size:7px}.destination-panel{padding:16px}}
+
+
+/* Phase 3 — city markets and trading economy */
+.economy-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 22px}
+.economy-strip>div{padding:13px 15px;border:1px solid #d7b66a55;background:#07151c88;display:flex;flex-direction:column;gap:7px}
+.economy-strip span{font-size:8px;letter-spacing:1.6px;color:#c9b987}
+.economy-strip strong{font:600 17px Cinzel,serif;color:#f4dfad}
+.market-open{width:100%;min-width:0;margin-top:22px;padding:13px 10px;font-size:9px}
+.market-panel{position:relative;z-index:1;width:min(1180px,100%);margin:auto;padding:35px 0}
+.market-panel h2{font:600 clamp(30px,5vw,46px) Cinzel,serif;color:#f5e8c8;margin:12px 0}
+.market-panel .back-button{margin-bottom:35px}
+.market-intro{margin:10px 0 18px;max-width:none}
+.market-notice{padding:12px 15px;border-left:2px solid #d7b66a;background:#ffffff08;color:#e9d7ac;font-size:11px;margin:15px 0}
+.goods-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
+.good-card{padding:15px;border:1px solid #d7b66a44;background:linear-gradient(145deg,#ffffff0c,#07151c99);min-width:0}
+.good-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px}
+.good-icon{font-size:25px}.good-category{font-size:7px;letter-spacing:1px;color:#d7b66a;text-transform:uppercase}
+.good-name{display:block;font:600 15px Cinzel,serif;color:#f2e5c6;min-height:38px}
+.good-price{font:700 18px Manrope,sans-serif;color:#e7c879;margin:8px 0 4px}
+.good-price small{font-size:8px;font-weight:500;color:#9eaea5}
+.good-owned{font-size:8px;letter-spacing:1.3px;color:#aebdb4;margin:10px 0}
+.trade-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.trade-actions button{padding:9px 4px;border:1px solid #d7b66a66;background:#d7b66a14;color:#f4dfad;font-size:8px;letter-spacing:1px;font-weight:800}
+.trade-actions button:disabled{opacity:.3;cursor:not-allowed}
+.trade-actions button:not(:disabled):hover{background:#d7b66a35}
+.market-footnote{font-size:9px;line-height:1.7;color:#8fa39a;margin:10px 0 20px}
+@media(max-width:900px){.goods-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){.goods-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.economy-strip{gap:6px}.economy-strip>div{padding:10px 8px}.economy-strip strong{font-size:13px}.good-card{padding:12px}.good-name{font-size:13px}}
