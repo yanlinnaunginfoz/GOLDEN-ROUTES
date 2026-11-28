@@ -339,3 +339,56 @@ describe("competitive trade contracts", () => {
     expect(acceptTradeContract(completed, "bagan-craft-deal", 8)).toBe(completed);
   });
 });
+
+import { INITIAL_LOGISTICS, dispatchShipment, advanceLogisticsDay, totalWarehouseUnits, warehouseCapacity, withdrawWarehouseGoods } from "../src/game/logistics";
+
+describe("warehouse and automated logistics", () => {
+  it("dispatches available stock, charges the operating cost and reserves vehicle capacity", () => {
+    const result = dispatchShipment(INITIAL_LOGISTICS, INITIAL_FLEET, { rice: 8 }, {
+      id: "shipment-1", from: "Yangon", to: "Mandalay", goodId: "rice", quantity: 4,
+      day: 1, durationDays: 2, operatingCost: 120, capacity: 500, wallet: 1000
+    });
+    expect(result?.inventory.rice).toBe(4);
+    expect(result?.wallet).toBe(880);
+    expect(result?.state.shipments[0].status).toBe("in-transit");
+    expect(dispatchShipment(INITIAL_LOGISTICS, INITIAL_FLEET, { rice: 8 }, {
+      id: "bad", from: "Yangon", to: "Yangon", goodId: "rice", quantity: 4,
+      day: 1, durationDays: 1, operatingCost: 10, capacity: 500, wallet: 1000
+    })).toBeNull();
+  });
+  it("delivers automatically on arrival and does not deliver twice", () => {
+    const sent = dispatchShipment(INITIAL_LOGISTICS, INITIAL_FLEET, { rice: 5 }, {
+      id: "shipment-2", from: "Yangon", to: "Bagan", goodId: "rice", quantity: 3,
+      day: 1, durationDays: 2, operatingCost: 50, capacity: 500, wallet: 1000
+    })!;
+    const early = advanceLogisticsDay(sent.state, 2, 500);
+    expect(early.shipments[0].status).toBe("in-transit");
+    const arrived = advanceLogisticsDay(early, 3, 500);
+    expect(arrived.warehouses.Bagan.rice).toBe(3);
+    expect(arrived.shipments[0].status).toBe("delivered");
+    expect(advanceLogisticsDay(arrived, 3, 500)).toBe(arrived);
+    expect(totalWarehouseUnits(arrived)).toBe(3);
+  });
+  it("holds overflow until storage space is available and supports withdrawal", () => {
+    expect(warehouseCapacity(2)).toBe(1000);
+    const sent = dispatchShipment(INITIAL_LOGISTICS, INITIAL_FLEET, { rice: 5 }, {
+      id: "shipment-3", from: "Yangon", to: "Pathein", goodId: "rice", quantity: 5,
+      day: 1, durationDays: 1, operatingCost: 20, capacity: 500, wallet: 500
+    })!;
+    const full = advanceLogisticsDay(sent.state, 2, 2);
+    expect(full.warehouses.Pathein.rice).toBe(2);
+    expect(full.shipments[0].status).toBe("awaiting-storage");
+    const space = withdrawWarehouseGoods(full, "Pathein", "rice", 2)!;
+    const completed = advanceLogisticsDay(space.state, 3, 2);
+    expect(completed.warehouses.Pathein.rice).toBe(3);
+    expect(completed.shipments[0].status).toBe("delivered");
+    expect(withdrawWarehouseGoods(completed, "Pathein", "rice", 1)?.quantity).toBe(1);
+  });
+  it("rejects dispatch without funds, goods or a serviceable vehicle", () => {
+    const request = { id: "invalid", from: "Yangon", to: "Mandalay", goodId: "rice", quantity: 1, day: 1, durationDays: 1, operatingCost: 100, capacity: 500, wallet: 50 };
+    expect(dispatchShipment(INITIAL_LOGISTICS, INITIAL_FLEET, { rice: 2 }, request)).toBeNull();
+    expect(dispatchShipment(INITIAL_LOGISTICS, INITIAL_FLEET, {}, { ...request, wallet: 500 })).toBeNull();
+    const broken = { ...INITIAL_FLEET, vehicles: INITIAL_FLEET.vehicles.map(v => ({ ...v, condition: 0 })) };
+    expect(dispatchShipment(INITIAL_LOGISTICS, broken, { rice: 2 }, { ...request, wallet: 500 })).toBeNull();
+  });
+});
