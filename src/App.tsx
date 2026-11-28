@@ -3,8 +3,9 @@ import PhaserWorldMap from "./game/PhaserWorldMap";
 import { GOODS, INITIAL_MARKET, cityPrice, type MarketState } from "./game/economy";
 import { TRANSPORTS, journeyQuote, journeyEvent, type TransportMode } from "./game/transport";
 import { INITIAL_FLEET, VEHICLE_CATALOG, cargoUnits, loadCargo, unloadCargo, selectedVehicle, type FleetState } from "./game/fleet";
+import { INITIAL_BUSINESS, BUSINESS_CATALOG, EMPLOYEE_CATALOG, businessDailyIncome, businessDailyExpenses, advanceBusinessDay, type BusinessState, type BusinessType, type EmployeeRole } from "./game/business";
 
-type Profile = { traderName: string; companyName: string; selectedCity?: string; currentCity?: string; market?: MarketState; fleet?: FleetState; saveVersion?: number };
+type Profile = { traderName: string; companyName: string; selectedCity?: string; currentCity?: string; market?: MarketState; fleet?: FleetState; business?: BusinessState; worldDay?: number; saveVersion?: number };
 const PROFILE_KEY = "golden-routes-profile";
 const slotKey = (slot: number) => `golden-routes-save-slot-${slot}`;
 const cities = [
@@ -22,13 +23,13 @@ function readProfile(slot = 1): Profile | null {
     const saved = JSON.parse(raw) as Profile;
     const vehicles = saved.fleet?.vehicles?.length ? saved.fleet.vehicles : INITIAL_FLEET.vehicles;
     const selectedVehicleId = vehicles.some(vehicle => vehicle.id === saved.fleet?.selectedVehicleId) ? saved.fleet!.selectedVehicleId : vehicles[0].id;
-    return { ...saved, saveVersion: 6, fleet: { ...INITIAL_FLEET, ...(saved.fleet ?? {}), vehicles, selectedVehicleId, cargo: { ...INITIAL_FLEET.cargo, ...(saved.fleet?.cargo ?? {}) } }, market: { ...INITIAL_MARKET, ...(saved.market ?? {}), inventory: { ...INITIAL_MARKET.inventory, ...(saved.market?.inventory ?? {}) } } };
+    return { ...saved, saveVersion: 7, business: { ...INITIAL_BUSINESS, ...(saved.business ?? {}), buildings: saved.business?.buildings ?? [], employees: saved.business?.employees ?? [] }, worldDay: saved.worldDay ?? 1, fleet: { ...INITIAL_FLEET, ...(saved.fleet ?? {}), vehicles, selectedVehicleId, cargo: { ...INITIAL_FLEET.cargo, ...(saved.fleet?.cargo ?? {}) } }, market: { ...INITIAL_MARKET, ...(saved.market ?? {}), inventory: { ...INITIAL_MARKET.inventory, ...(saved.market?.inventory ?? {}) } } };
   } catch { return null; }
 }
-function persist(profile: Profile, slot = 1) { localStorage.setItem(slotKey(slot), JSON.stringify({ ...profile, saveVersion: 6 })); }
+function persist(profile: Profile, slot = 1) { localStorage.setItem(slotKey(slot), JSON.stringify({ ...profile, saveVersion: 7 })); }
 
 export default function App() {
-  const [screen, setScreen] = useState<"menu" | "new-game" | "map" | "market" | "journey" | "garage">("menu");
+  const [screen, setScreen] = useState<"menu" | "new-game" | "map" | "market" | "journey" | "garage" | "business">("menu");
   const [activeSlot, setActiveSlot] = useState(1);
   const [profile, setProfile] = useState<Profile | null>(() => readProfile(1));
   const [traderName, setTraderName] = useState(profile?.traderName ?? "");
@@ -37,28 +38,30 @@ export default function App() {
   const [currentCity, setCurrentCity] = useState(profile?.currentCity ?? "Yangon");
   const [market, setMarket] = useState<MarketState>(profile?.market ?? INITIAL_MARKET);
   const [fleet, setFleet] = useState<FleetState>(profile?.fleet ?? INITIAL_FLEET);
+  const [business, setBusiness] = useState<BusinessState>(profile?.business ?? INITIAL_BUSINESS);
+  const [worldDay, setWorldDay] = useState(profile?.worldDay ?? 1);
   const [notice, setNotice] = useState("Your trading journey begins with 10,000 coins.");
 
   function updateSave(nextMarket: MarketState, city = selectedCity ?? "Yangon", currentProfile = profile) {
     setMarket(nextMarket);
     if (currentProfile) {
-      const next = { ...currentProfile, selectedCity: city, market: nextMarket, fleet, saveVersion: 6 };
+      const next = { ...currentProfile, selectedCity: city, market: nextMarket, fleet, business, worldDay, saveVersion: 7 };
       persist(next, activeSlot); setProfile(next);
     }
   }
   function beginAdventure() {
     if (!traderName.trim() || !companyName.trim()) return;
-    const next: Profile = { traderName: traderName.trim(), companyName: companyName.trim(), selectedCity: "Yangon", currentCity: "Yangon", market: INITIAL_MARKET, fleet: INITIAL_FLEET, saveVersion: 6 };
-    persist(next, activeSlot); setProfile(next); setMarket(INITIAL_MARKET); setFleet(INITIAL_FLEET); setSelectedCity("Yangon"); setCurrentCity("Yangon"); setNotice("Welcome! Your first stock is ready to trade."); setScreen("map");
+    const next: Profile = { traderName: traderName.trim(), companyName: companyName.trim(), selectedCity: "Yangon", currentCity: "Yangon", market: INITIAL_MARKET, fleet: INITIAL_FLEET, business: INITIAL_BUSINESS, worldDay: 1, saveVersion: 7 };
+    persist(next, activeSlot); setProfile(next); setMarket(INITIAL_MARKET); setFleet(INITIAL_FLEET); setBusiness(INITIAL_BUSINESS); setWorldDay(1); setSelectedCity("Yangon"); setCurrentCity("Yangon"); setNotice("Welcome! Your first stock is ready to trade."); setScreen("map");
   }
   function continueGame() {
     const saved = readProfile(activeSlot);
-    if (saved) { setProfile(saved); setMarket(saved.market ?? INITIAL_MARKET); setFleet(saved.fleet ?? INITIAL_FLEET); setSelectedCity(saved.selectedCity ?? saved.currentCity ?? "Yangon"); setCurrentCity(saved.currentCity ?? "Yangon"); setScreen("map"); }
+    if (saved) { setProfile(saved); setMarket(saved.market ?? INITIAL_MARKET); setFleet(saved.fleet ?? INITIAL_FLEET); setBusiness(saved.business ?? INITIAL_BUSINESS); setWorldDay(saved.worldDay ?? 1); setTraderName(saved.traderName); setCompanyName(saved.companyName); setSelectedCity(saved.selectedCity ?? saved.currentCity ?? "Yangon"); setCurrentCity(saved.currentCity ?? "Yangon"); setScreen("map"); }
     else setScreen("new-game");
   }
   function chooseCity(city: string) {
     setSelectedCity(city);
-    if (profile) { const next = { ...profile, selectedCity: city, market, fleet, saveVersion: 6 }; persist(next, activeSlot); setProfile(next); }
+    if (profile) { const next = { ...profile, selectedCity: city, market, fleet, saveVersion: 7 }; persist(next, activeSlot); setProfile(next); }
   }
   function startJourney() {
     if (!selectedCity || selectedCity === currentCity) { setNotice("You are already in this city."); setScreen("map"); return; }
@@ -75,6 +78,48 @@ export default function App() {
     if (nextProfile) { persist(nextProfile, activeSlot); setProfile(nextProfile); }
     setNotice(event.title + ": " + event.description + " Journey complete — " + quote.hours + " game hours, " + finalFare.toLocaleString() + " coins.");
     setScreen("map");
+  }
+  function saveBusiness(nextBusiness: BusinessState, nextWallet = market.wallet, nextDay = worldDay) {
+    setBusiness(nextBusiness);
+    const nextMarket = { ...market, wallet: nextWallet };
+    setMarket(nextMarket);
+    if (profile) {
+      const next = { ...profile, business: nextBusiness, market: nextMarket, worldDay: nextDay, saveVersion: 7 };
+      persist(next, activeSlot); setProfile(next);
+    }
+  }
+  function buyBusiness(type: BusinessType) {
+    const item = BUSINESS_CATALOG[type];
+    if (business.buildings.some(building => building.type === type)) { setNotice("You already own this business."); return; }
+    if (market.wallet < item.price) { setNotice("Not enough coins to establish this business."); return; }
+    const next = { ...business, buildings: [...business.buildings, { id: type, type, name: item.name, level: 1 }] };
+    saveBusiness(next, market.wallet - item.price);
+    setNotice(item.name + " established.");
+  }
+  function upgradeBusiness(id: string) {
+    const building = business.buildings.find(item => item.id === id);
+    if (!building || building.level >= 5) return;
+    const cost = Math.round(BUSINESS_CATALOG[building.type].price * (0.55 + building.level * 0.45));
+    if (market.wallet < cost) { setNotice("Not enough coins for this upgrade."); return; }
+    const next = { ...business, buildings: business.buildings.map(item => item.id === id ? { ...item, level: item.level + 1 } : item) };
+    saveBusiness(next, market.wallet - cost);
+    setNotice(building.name + " upgraded to level " + (building.level + 1) + ".");
+  }
+  function hireEmployee(role: EmployeeRole) {
+    const item = EMPLOYEE_CATALOG[role];
+    if (business.employees.some(employee => employee.role === role)) { setNotice("This role is already filled."); return; }
+    const hiringFee = item.salary * 5;
+    if (market.wallet < hiringFee) { setNotice("Not enough coins for the hiring fee."); return; }
+    const next = { ...business, employees: [...business.employees, { id: role, role, name: item.name, salary: item.salary }] };
+    saveBusiness(next, market.wallet - hiringFee);
+    setNotice(item.name + " hired. Daily salary: " + item.salary + " coins.");
+  }
+  function advanceDay() {
+    const nextDay = worldDay + 1;
+    const nextBusiness = advanceBusinessDay(business, nextDay);
+    setWorldDay(nextDay);
+    saveBusiness(nextBusiness, market.wallet, nextDay);
+    setNotice("Day " + nextDay + " begins. Business net: " + (businessDailyIncome(business) - businessDailyExpenses(business)).toLocaleString() + " coins.");
   }
   function trade(goodId: string, action: "buy" | "sell") {
     const good = GOODS.find(item => item.id === goodId);
@@ -102,7 +147,7 @@ export default function App() {
       {screen === "menu" && <section className="hero-panel">
         <div className="eyebrow">A JOURNEY THROUGH THE GOLDEN LAND</div><h1>GOLDEN <span>ROUTES</span></h1><p className="subtitle">THE MYANMAR TRADING ADVENTURE</p>
         <p className="intro">Begin with a small trade. Build a network. Create your legacy across Myanmar.</p>
-        <div className="save-slot-picker"><div className="eyebrow">SELECT SAVE SLOT</div><div className="save-slot-list">{[1,2,3].map(slot => <button key={slot} className={activeSlot === slot ? "save-slot active" : "save-slot"} onClick={() => { setActiveSlot(slot); setProfile(readProfile(slot)); }}>{`SLOT ${slot}`}<small>{readProfile(slot)?.traderName ?? "EMPTY"}</small></button>)}</div></div><div className="menu-actions"><button className="primary-button" onClick={() => setScreen("new-game")}>NEW GAME <span>→</span></button><button className="secondary-button" onClick={continueGame}>CONTINUE SLOT {activeSlot}</button></div>
+        <div className="save-slot-picker"><div className="eyebrow">SELECT SAVE SLOT</div><div className="save-slot-list">{[1,2,3].map(slot => <button key={slot} className={activeSlot === slot ? "save-slot active" : "save-slot"} onClick={() => { const saved = readProfile(slot); setActiveSlot(slot); setProfile(saved); setTraderName(saved?.traderName ?? ""); setCompanyName(saved?.companyName ?? ""); setMarket(saved?.market ?? INITIAL_MARKET); setFleet(saved?.fleet ?? INITIAL_FLEET); setBusiness(saved?.business ?? INITIAL_BUSINESS); setWorldDay(saved?.worldDay ?? 1); setCurrentCity(saved?.currentCity ?? "Yangon"); setSelectedCity(saved?.selectedCity ?? saved?.currentCity ?? "Yangon"); }}>{`SLOT ${slot}`}<small>{readProfile(slot)?.traderName ?? "EMPTY"}</small></button>)}</div></div><div className="menu-actions"><button className="primary-button" onClick={() => setScreen("new-game")}>NEW GAME <span>→</span></button><button className="secondary-button" onClick={continueGame}>CONTINUE SLOT {activeSlot}</button></div>
         <div className="feature-row"><span>✦ OFFLINE FIRST</span><span>✦ SIX STARTING CITIES</span><span>✦ BUILD YOUR EMPIRE</span></div>
       </section>}
       {screen === "new-game" && <section className="setup-panel">
@@ -116,7 +161,7 @@ export default function App() {
         <div className="economy-strip"><div><span>WALLET</span><strong>🪙 {market.wallet.toLocaleString()}</strong></div><div><span>GOODS IN HOLD</span><strong>{totalItems} units</strong></div><div><span>TRADES</span><strong>{market.transactions}</strong></div></div>
         <div className="map-layout"><div className="map-stage"><PhaserWorldMap selectedCity={selectedCity} onSelectCity={chooseCity}/><div className="map-hint">SELECT A CITY MARKER TO EXPLORE</div></div>
           <aside className="destination-panel"><div className="eyebrow">DESTINATION INTEL</div>{destination ? <><h3>{destination.name}</h3><p className="destination-region">{destination.region}</p><div className="destination-specialty">{destination.specialty}</div><p className="destination-description">{destination.description}</p><div className="route-status"><span>CURRENT CITY</span><strong>{currentCity}</strong></div><button className="primary-button market-open" onClick={() => selectedCity === currentCity ? setScreen("market") : setScreen("journey")}>{selectedCity === currentCity ? "OPEN CITY MARKET →" : "PLAN JOURNEY →"}</button></> : <p className="destination-description">Choose a city on the map.</p>}
-            <button className="secondary-button destination-back" onClick={() => setScreen("garage")}>GARAGE & CARGO</button><button className="secondary-button destination-back" onClick={() => setScreen("menu")}>MAIN MENU</button></aside></div>
+            <button className="secondary-button destination-back" onClick={() => setScreen("garage")}>GARAGE & CARGO</button><button className="secondary-button destination-back" onClick={() => setScreen("business")}>COMPANY MANAGEMENT</button><button className="secondary-button destination-back" onClick={() => setScreen("menu")}>MAIN MENU</button></aside></div>
       </section>}
       {screen === "journey" && selectedCity && <section className="market-panel journey-panel">
         <button className="back-button" onClick={() => setScreen("map")}>← WORLD MAP</button>
@@ -151,6 +196,22 @@ export default function App() {
           <div className="good-top"><span className="good-icon">{good.icon}</span><span className="good-category">{good.category}</span></div><strong className="good-name">{good.name}</strong><div className="good-owned">WAREHOUSE: {stock} • ON VEHICLE: {carried}</div>
           <div className="trade-actions"><button disabled={stock < 1 || cargoUnits(fleet.cargo) >= selectedVehicle(fleet).capacity} onClick={() => { const result = loadCargo(fleet, market.inventory, good.id, 1); if (!result) return; setFleet(result.fleet); const nextMarket = { ...market, inventory: result.inventory }; setMarket(nextMarket); if (profile) { const next = { ...profile, fleet: result.fleet, market: nextMarket, saveVersion: 6 }; persist(next, activeSlot); setProfile(next); } }}>LOAD 1</button><button disabled={carried < 1} onClick={() => { const result = unloadCargo(fleet, market.inventory, good.id, 1); if (!result) return; setFleet(result.fleet); const nextMarket = { ...market, inventory: result.inventory }; setMarket(nextMarket); if (profile) { const next = { ...profile, fleet: result.fleet, market: nextMarket, saveVersion: 6 }; persist(next, activeSlot); setProfile(next); } }}>UNLOAD 1</button></div>
         </article>; })}</div>
+        <button className="secondary-button" onClick={() => setScreen("map")}>RETURN TO WORLD MAP</button>
+      </section>}
+      {screen === "business" && <section className="market-panel business-panel">
+        <button className="back-button" onClick={() => setScreen("map")}>← WORLD MAP</button>
+        <div className="eyebrow">COMPANY HEADQUARTERS</div><h2>{profile?.companyName ?? "Trading Company"}</h2>
+        <p className="intro market-intro">Build your business network, hire staff, and manage daily operating results.</p>
+        <div className="economy-strip"><div><span>WORLD DAY</span><strong>{worldDay}</strong></div><div><span>DAILY INCOME</span><strong>{businessDailyIncome(business).toLocaleString()}</strong></div><div><span>DAILY EXPENSES</span><strong>{businessDailyExpenses(business).toLocaleString()}</strong></div></div>
+        <div className="business-finance"><span>BUSINESS TREASURY</span><strong>{business.treasury.toLocaleString()} coins</strong><span>NET PER DAY: { (businessDailyIncome(business)-businessDailyExpenses(business)).toLocaleString() } coins</span><button className="primary-button" onClick={advanceDay}>ADVANCE TO NEXT DAY →</button></div>
+        <div className="eyebrow garage-subhead">YOUR BUSINESSES</div>
+        <div className="goods-grid">{business.buildings.map(building => { const item = BUSINESS_CATALOG[building.type]; const cost = Math.round(item.price * (0.55 + building.level * 0.45)); return <article className="good-card" key={building.id}><div className="good-top"><span className="good-icon">🏢</span><span className="good-category">LEVEL {building.level}/5</span></div><strong className="good-name">{building.name}</strong><p className="business-description">{item.description}</p><div className="good-price">{(item.baseIncome * building.level).toLocaleString()} <small>coins/day</small></div><button className="fleet-select" disabled={building.level >= 5 || market.wallet < cost} onClick={() => upgradeBusiness(building.id)}>{building.level >= 5 ? "MAX LEVEL" : "UPGRADE • " + cost.toLocaleString() + " COINS"}</button></article>; })}</div>
+        {business.buildings.length === 0 && <p className="market-footnote">You have not established a business yet. Start with a Trading Post to create daily income.</p>}
+        <div className="eyebrow garage-subhead">ESTABLISH A BUSINESS</div>
+        <div className="goods-grid">{(Object.keys(BUSINESS_CATALOG) as BusinessType[]).map(type => { const item = BUSINESS_CATALOG[type]; const owned = business.buildings.some(b => b.type === type); return <article className="good-card" key={type}><strong className="good-name">{item.name}</strong><p className="business-description">{item.description}</p><div className="good-price">{item.price.toLocaleString()} <small>coins</small></div><div className="good-owned">BASE INCOME: {item.baseIncome}/DAY</div><button className="fleet-select" disabled={owned || market.wallet < item.price} onClick={() => buyBusiness(type)}>{owned ? "ALREADY ESTABLISHED" : "ESTABLISH BUSINESS"}</button></article>; })}</div>
+        <div className="eyebrow garage-subhead">EMPLOYEE MANAGEMENT</div>
+        <div className="goods-grid">{(Object.keys(EMPLOYEE_CATALOG) as EmployeeRole[]).map(role => { const item = EMPLOYEE_CATALOG[role]; const hired = business.employees.some(e => e.role === role); return <article className="good-card" key={role}><div className="good-top"><span className="good-icon">👤</span><span className="good-category">STAFF</span></div><strong className="good-name">{item.name}</strong><div className="good-price">{item.salary} <small>coins/day salary</small></div><div className="good-owned">HIRING FEE: {item.salary * 5} COINS</div><button className="fleet-select" disabled={hired || market.wallet < item.salary * 5} onClick={() => hireEmployee(role)}>{hired ? "HIRED" : "HIRE EMPLOYEE"}</button></article>; })}</div>
+        <div className="eyebrow garage-subhead">YOUR TEAM</div><p className="market-footnote">{business.employees.length ? business.employees.map(e => e.name).join(" • ") : "No employees hired yet."}</p>
         <button className="secondary-button" onClick={() => setScreen("map")}>RETURN TO WORLD MAP</button>
       </section>}
       {screen === "market" && <section className="market-panel">
