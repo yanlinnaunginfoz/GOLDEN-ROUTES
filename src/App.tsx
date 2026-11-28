@@ -8,9 +8,10 @@ import { CAMPAIGN_CHAPTERS, INITIAL_CAMPAIGN, campaignComplete, campaignProgress
 import { marketEventForDay, marketEventMultiplier } from "./game/marketEvents";
 import { INITIAL_RIVALS, simulateRivalDays, type RivalState } from "./game/rivals";
 
-type Profile = { traderName: string; companyName: string; selectedCity?: string; currentCity?: string; market?: MarketState; fleet?: FleetState; business?: BusinessState; worldDay?: number; visitedCities?: string[]; campaign?: CampaignState; rivals?: RivalState; saveVersion?: number };
+type Profile = { traderName: string; companyName: string; avatar?: string; selectedCity?: string; currentCity?: string; market?: MarketState; fleet?: FleetState; business?: BusinessState; worldDay?: number; visitedCities?: string[]; campaign?: CampaignState; rivals?: RivalState; saveVersion?: number };
 const PROFILE_KEY = "golden-routes-profile";
 const slotKey = (slot: number) => `golden-routes-save-slot-${slot}`;
+const AVATAR_CHOICES = ["🧑‍💼", "👩‍💼", "🧔🏻", "👩🏻‍💼", "🧑🏻‍✈️", "👨🏻‍✈️"];
 const cities = [
   { name: "Yangon", region: "Lower Myanmar", specialty: "Port • Textiles", description: "Your starting trading hub and gateway to the sea." },
   { name: "Mandalay", region: "Central Myanmar", specialty: "Silk • Handicrafts", description: "A central market known for traditional crafts." },
@@ -37,6 +38,7 @@ export default function App() {
   const [profile, setProfile] = useState<Profile | null>(() => readProfile(1));
   const [traderName, setTraderName] = useState(profile?.traderName ?? "");
   const [companyName, setCompanyName] = useState(profile?.companyName ?? "");
+  const [avatar, setAvatar] = useState(profile?.avatar ?? AVATAR_CHOICES[0]);
   const [selectedCity, setSelectedCity] = useState<string | null>(profile?.selectedCity ?? "Yangon");
   const [currentCity, setCurrentCity] = useState(profile?.currentCity ?? "Yangon");
   const [market, setMarket] = useState<MarketState>(profile?.market ?? INITIAL_MARKET);
@@ -72,7 +74,7 @@ export default function App() {
   }
   function beginAdventure() {
     if (!traderName.trim() || !companyName.trim()) return;
-    const next: Profile = { traderName: traderName.trim(), companyName: companyName.trim(), selectedCity: "Yangon", currentCity: "Yangon", market: INITIAL_MARKET, fleet: INITIAL_FLEET, business: INITIAL_BUSINESS, worldDay: 1, visitedCities: ["Yangon"], campaign: INITIAL_CAMPAIGN, rivals: INITIAL_RIVALS, saveVersion: 8 };
+    const next: Profile = { traderName: traderName.trim(), companyName: companyName.trim(), avatar, selectedCity: "Yangon", currentCity: "Yangon", market: INITIAL_MARKET, fleet: INITIAL_FLEET, business: INITIAL_BUSINESS, worldDay: 1, visitedCities: ["Yangon"], campaign: INITIAL_CAMPAIGN, rivals: INITIAL_RIVALS, saveVersion: 8 };
     persist(next, activeSlot); setProfile(next); setMarket(INITIAL_MARKET); setFleet(INITIAL_FLEET); setBusiness(INITIAL_BUSINESS); setWorldDay(1); setVisitedCities(["Yangon"]); setCampaign(INITIAL_CAMPAIGN); setRivals(INITIAL_RIVALS); setSelectedCity("Yangon"); setCurrentCity("Yangon"); setNotice("Welcome! Your first stock is ready to trade."); setScreen("map");
   }
   function exportSave() {
@@ -95,7 +97,7 @@ export default function App() {
         persist(imported, activeSlot);
         const saved = readProfile(activeSlot);
         if (!saved) throw new Error("Could not read imported save");
-        setProfile(saved); setTraderName(saved.traderName); setCompanyName(saved.companyName);
+        setProfile(saved); setTraderName(saved.traderName); setCompanyName(saved.companyName); setAvatar(saved.avatar ?? AVATAR_CHOICES[0]);
         setMarket(saved.market ?? INITIAL_MARKET); setFleet(saved.fleet ?? INITIAL_FLEET);
         setBusiness(saved.business ?? INITIAL_BUSINESS); setWorldDay(saved.worldDay ?? 1);
         setVisitedCities(saved.visitedCities ?? [saved.currentCity ?? "Yangon"]);
@@ -109,7 +111,7 @@ export default function App() {
   }
   function continueGame() {
     const saved = readProfile(activeSlot);
-    if (saved) { setProfile(saved); setMarket(saved.market ?? INITIAL_MARKET); setFleet(saved.fleet ?? INITIAL_FLEET); setBusiness(saved.business ?? INITIAL_BUSINESS); setWorldDay(saved.worldDay ?? 1); setVisitedCities(saved.visitedCities ?? [saved.currentCity ?? "Yangon"]); setCampaign(saved.campaign ?? INITIAL_CAMPAIGN); setRivals(saved.rivals ?? INITIAL_RIVALS); setTraderName(saved.traderName); setCompanyName(saved.companyName); setSelectedCity(saved.selectedCity ?? saved.currentCity ?? "Yangon"); setCurrentCity(saved.currentCity ?? "Yangon"); setScreen("map"); }
+    if (saved) { setProfile(saved); setMarket(saved.market ?? INITIAL_MARKET); setFleet(saved.fleet ?? INITIAL_FLEET); setBusiness(saved.business ?? INITIAL_BUSINESS); setWorldDay(saved.worldDay ?? 1); setVisitedCities(saved.visitedCities ?? [saved.currentCity ?? "Yangon"]); setCampaign(saved.campaign ?? INITIAL_CAMPAIGN); setRivals(saved.rivals ?? INITIAL_RIVALS); setTraderName(saved.traderName); setCompanyName(saved.companyName); setAvatar(saved.avatar ?? AVATAR_CHOICES[0]); setSelectedCity(saved.selectedCity ?? saved.currentCity ?? "Yangon"); setCurrentCity(saved.currentCity ?? "Yangon"); setScreen("map"); }
     else setScreen("new-game");
   }
   function chooseCity(city: string) {
@@ -245,17 +247,18 @@ export default function App() {
       {screen === "menu" && <section className="hero-panel">
         <div className="eyebrow">A JOURNEY THROUGH THE GOLDEN LAND</div><h1>GOLDEN <span>ROUTES</span></h1><p className="subtitle">THE MYANMAR TRADING ADVENTURE</p>
         <p className="intro">Begin with a small trade. Build a network. Create your legacy across Myanmar.</p>
-        <div className="save-slot-picker"><div className="eyebrow">SELECT SAVE SLOT</div><div className="save-slot-list">{[1,2,3].map(slot => <button key={slot} className={activeSlot === slot ? "save-slot active" : "save-slot"} onClick={() => { const saved = readProfile(slot); setActiveSlot(slot); setProfile(saved); setTraderName(saved?.traderName ?? ""); setCompanyName(saved?.companyName ?? ""); setMarket(saved?.market ?? INITIAL_MARKET); setFleet(saved?.fleet ?? INITIAL_FLEET); setBusiness(saved?.business ?? INITIAL_BUSINESS); setWorldDay(saved?.worldDay ?? 1); setVisitedCities(saved?.visitedCities ?? [saved?.currentCity ?? "Yangon"]); setCampaign(saved?.campaign ?? INITIAL_CAMPAIGN); setRivals(saved?.rivals ?? INITIAL_RIVALS); setCurrentCity(saved?.currentCity ?? "Yangon"); setSelectedCity(saved?.selectedCity ?? saved?.currentCity ?? "Yangon"); }}>{`SLOT ${slot}`}<small>{readProfile(slot)?.traderName ?? "EMPTY"}</small></button>)}</div></div><div className="menu-actions"><button className="primary-button" onClick={() => setScreen("new-game")}>NEW GAME <span>→</span></button><button className="secondary-button" onClick={continueGame}>CONTINUE SLOT {activeSlot}</button></div>
+        <div className="save-slot-picker"><div className="eyebrow">SELECT SAVE SLOT</div><div className="save-slot-list">{[1,2,3].map(slot => <button key={slot} className={activeSlot === slot ? "save-slot active" : "save-slot"} onClick={() => { const saved = readProfile(slot); setActiveSlot(slot); setProfile(saved); setTraderName(saved?.traderName ?? ""); setCompanyName(saved?.companyName ?? ""); setAvatar(saved?.avatar ?? AVATAR_CHOICES[0]); setMarket(saved?.market ?? INITIAL_MARKET); setFleet(saved?.fleet ?? INITIAL_FLEET); setBusiness(saved?.business ?? INITIAL_BUSINESS); setWorldDay(saved?.worldDay ?? 1); setVisitedCities(saved?.visitedCities ?? [saved?.currentCity ?? "Yangon"]); setCampaign(saved?.campaign ?? INITIAL_CAMPAIGN); setRivals(saved?.rivals ?? INITIAL_RIVALS); setCurrentCity(saved?.currentCity ?? "Yangon"); setSelectedCity(saved?.selectedCity ?? saved?.currentCity ?? "Yangon"); }}>{`SLOT ${slot}`}<small>{readProfile(slot)?.traderName ?? "EMPTY"}</small></button>)}</div></div><div className="menu-actions"><button className="primary-button" onClick={() => setScreen("new-game")}>NEW GAME <span>→</span></button><button className="secondary-button" onClick={continueGame}>CONTINUE SLOT {activeSlot}</button></div>
         <div className="save-tools"><button className="save-tool-button" onClick={exportSave} disabled={!profile}>EXPORT SLOT {activeSlot}</button><label className="save-tool-button">IMPORT SAVE<input type="file" accept="application/json,.json" onChange={importSave}/></label></div><div className="feature-row"><span>✦ OFFLINE FIRST</span><span>✦ SIX STARTING CITIES</span><span>✦ BUILD YOUR EMPIRE</span></div>
       </section>}
       {screen === "new-game" && <section className="setup-panel">
         <button className="back-button" onClick={() => setScreen("menu")}>← BACK</button><div className="eyebrow">YOUR STORY STARTS HERE</div><h2>Create Your Trader</h2><p className="intro">Choose your trader and company identity before entering the world.</p>
+        <div className="avatar-picker"><span>CHOOSE YOUR TRADER PORTRAIT</span><div>{AVATAR_CHOICES.map(choice => <button type="button" key={choice} className={avatar === choice ? "avatar-choice active" : "avatar-choice"} onClick={() => setAvatar(choice)}>{choice}</button>)}</div></div>
         <label>TRADER NAME<input value={traderName} onChange={e => setTraderName(e.target.value)} placeholder="Enter your trader name" maxLength={24}/></label>
         <label>COMPANY NAME<input value={companyName} onChange={e => setCompanyName(e.target.value)} placeholder="Enter your trading company" maxLength={32}/></label>
         <button className="primary-button full-button" onClick={beginAdventure} disabled={!traderName.trim() || !companyName.trim()}>START ADVENTURE →</button>
       </section>}
       {screen === "map" && <section className="map-panel world-panel">
-        <div className="eyebrow">YOUR TRADING NETWORK</div><h2>Welcome, {profile?.traderName ?? "Trader"}</h2><p className="map-company">COMPANY: {profile?.companyName ?? "Your Trading Company"}</p>
+        <div className="eyebrow">YOUR TRADING NETWORK</div><h2><span className="player-avatar">{profile?.avatar ?? avatar}</span> Welcome, {profile?.traderName ?? "Trader"}</h2><p className="map-company">COMPANY: {profile?.companyName ?? "Your Trading Company"}</p>
         <div className="economy-strip"><div><span>WALLET</span><strong>🪙 {market.wallet.toLocaleString()}</strong></div><div><span>GOODS IN HOLD</span><strong>{totalItems} units</strong></div><div><span>TRADES</span><strong>{market.transactions}</strong></div></div>
         <div className="map-layout"><div className="map-stage"><PhaserWorldMap selectedCity={selectedCity} onSelectCity={chooseCity}/><div className="map-hint">SELECT A CITY MARKER TO EXPLORE</div></div>
           <aside className="destination-panel"><div className="eyebrow">DESTINATION INTEL</div>{destination ? <><h3>{destination.name}</h3><p className="destination-region">{destination.region}</p><div className="destination-specialty">{destination.specialty}</div><p className="destination-description">{destination.description}</p><div className="route-status"><span>CURRENT CITY</span><strong>{currentCity}</strong></div><button className="primary-button market-open" onClick={() => selectedCity === currentCity ? setScreen("market") : setScreen("journey")}>{selectedCity === currentCity ? "OPEN CITY MARKET →" : "PLAN JOURNEY →"}</button></> : <p className="destination-description">Choose a city on the map.</p>}
