@@ -77,6 +77,8 @@ export default function App() {
     const nextMarket = { ...market, wallet: market.wallet - finalFare, transactions: market.transactions + 1 };
     const nextFleet = { ...fleet, vehicles: fleet.vehicles.map(item => item.id === vehicle.id ? { ...item, condition: Math.max(0, item.condition - 1) } : item) };
     setFleet(nextFleet);
+    const nextVisited = Array.from(new Set([...visitedCities, selectedCity]));
+    setVisitedCities(nextVisited);
     const nextProfile = profile ? { ...profile, currentCity: selectedCity, selectedCity, market: nextMarket, fleet: nextFleet, visitedCities: nextVisited, saveVersion: 8 } : null;
     setMarket(nextMarket); setCurrentCity(selectedCity);
     if (nextProfile) { persist(nextProfile, activeSlot); setProfile(nextProfile); }
