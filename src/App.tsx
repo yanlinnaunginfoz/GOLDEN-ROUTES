@@ -360,7 +360,8 @@ export default function App() {
         <div className="eyebrow">STORY CAMPAIGN • {campaign.completed.length}/8 CHAPTERS COMPLETE</div>
         <h2>{activeChapter ? activeChapter.title : "Free Trading Mode"}</h2>
         {activeChapter ? <>
-          <div className="campaign-mentor">GUIDED BY {activeChapter.mentor.toUpperCase()} · STORY REPUTATION {campaign.storyReputation ?? 0}</div>\n          <div className="relationship-grid">{["U Ba Than", "မေသဇင်", "Captain Aung Kyaw", "Ko Zaw Min"].map(name => { const score = campaign.relationships?.[name] ?? 0; return <div className="journey-summary" key={name}><span>{name.toUpperCase()}</span><strong>{relationshipStatus(score)}</strong><small>{score > 0 ? "+" : ""}{score} RELATIONSHIP</small></div>; })}</div>
+          <div className="campaign-mentor">GUIDED BY {activeChapter.mentor.toUpperCase()} · STORY REPUTATION {campaign.storyReputation ?? 0}</div>
+          <div className="relationship-grid">{["U Ba Than", "မေသဇင်", "Captain Aung Kyaw", "Ko Zaw Min"].map(name => { const score = campaign.relationships?.[name] ?? 0; return <div className="journey-summary" key={name}><span>{name.toUpperCase()}</span><strong>{relationshipStatus(score)}</strong><small>{score > 0 ? "+" : ""}{score} RELATIONSHIP</small></div>; })}</div>
           <p className="campaign-story">{activeChapter.story}</p>
           <div className="eyebrow garage-subhead">CHARACTER MISSIONS</div>
           <div className="mission-grid">{CHARACTER_MISSIONS.map(mission => {
