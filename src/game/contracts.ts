@@ -14,9 +14,9 @@ export type TradeContract = {
 };
 
 export const TRADE_CONTRACTS: TradeContract[] = [
-  { id: "yangon-rice-relief", title: "Delta Rice Supply", city: "Yangon", goodId: "rice", goodName: "Rice", target: 3, reward: 1800, relationship: "U Ba Than", rival: "Daw Hnin Ei", description: "Supply three units of rice to the Yangon trading hub." },
-  { id: "mandalay-tea-order", title: "Highland Tea Order", city: "Mandalay", goodId: "tea-leaves", goodName: "Tea Leaves", target: 3, reward: 2400, relationship: "မေသဇင်", rival: "Min Khant", description: "Deliver three units of tea leaves to Mandalay before the rival network does." },
-  { id: "bagan-craft-deal", title: "Bagan Craft Partnership", city: "Bagan", goodId: "lacquerware", goodName: "Lacquerware", target: 2, reward: 3200, relationship: "Ko Zaw Min", rival: "Ko Zaw Min", description: "Complete a two-unit lacquerware order in Bagan and beat Ko Zaw Min's offer." }
+  { id: "yangon-rice-relief", title: "Delta Rice Supply", city: "Yangon", goodId: "rice", goodName: "Rice Sack", target: 3, reward: 1800, relationship: "U Ba Than", rival: "Daw Hnin Ei", description: "Supply three units of rice to the Yangon trading hub." },
+  { id: "mandalay-tea-order", title: "Highland Tea Order", city: "Mandalay", goodId: "tea-leaf", goodName: "Tea Leaves", target: 3, reward: 2400, relationship: "မေသဇင်", rival: "Min Khant", description: "Deliver three units of tea leaves to Mandalay before the rival network does." },
+  { id: "bagan-craft-deal", title: "Bagan Craft Partnership", city: "Bagan", goodId: "lacquer", goodName: "Lacquerware", target: 2, reward: 3200, relationship: "Ko Zaw Min", rival: "Ko Zaw Min", description: "Complete a two-unit lacquerware order in Bagan and beat Ko Zaw Min's offer." }
 ];
 
 export function activeTradeContract(state: CampaignState): TradeContract | undefined {
