@@ -379,8 +379,12 @@ describe("warehouse and automated logistics", () => {
     expect(full.warehouses.Pathein.rice).toBe(2);
     expect(full.shipments[0].status).toBe("awaiting-storage");
     const space = withdrawWarehouseGoods(full, "Pathein", "rice", 2)!;
-    const completed = advanceLogisticsDay(space.state, 3, 2);
-    expect(completed.warehouses.Pathein.rice).toBe(3);
+    const partial = advanceLogisticsDay(space.state, 3, 2);
+    expect(partial.warehouses.Pathein.rice).toBe(2);
+    expect(partial.shipments[0].status).toBe("awaiting-storage");
+    const moreSpace = withdrawWarehouseGoods(partial, "Pathein", "rice", 2)!;
+    const completed = advanceLogisticsDay(moreSpace.state, 4, 2);
+    expect(completed.warehouses.Pathein.rice).toBe(1);
     expect(completed.shipments[0].status).toBe("delivered");
     expect(withdrawWarehouseGoods(completed, "Pathein", "rice", 1)?.quantity).toBe(1);
   });
