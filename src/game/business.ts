@@ -32,5 +32,5 @@ export function businessDailyExpenses(state: BusinessState): number {
 export function advanceBusinessDay(state: BusinessState, day: number) {
   const elapsed = Math.max(0, day - state.lastCollectedDay);
   const net = (businessDailyIncome(state) - businessDailyExpenses(state)) * elapsed;
-  return { ...state, treasury: Math.max(0, state.treasury + net), lastCollectedDay: day, lastNet: net };
+  return { ...state, treasury: state.treasury + net, lastCollectedDay: day, lastNet: net };
 }
