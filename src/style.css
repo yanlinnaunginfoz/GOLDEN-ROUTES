@@ -148,3 +148,9 @@ input:focus{border-color:#e7c879}.full-button{width:100%;margin-top:16px}
 .market-event-banner>span{font-size:9px;letter-spacing:1.4px;color:#e7c879;font-weight:800}
 .market-event-banner p{margin:7px 0;color:#c0cbc4;font-size:11px;line-height:1.6}
 .market-event-banner small{font-size:8px;letter-spacing:1px;color:#d7b66a}
+
+/* Save portability controls */
+.save-tools{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin:18px auto 0}
+.save-tool-button{display:inline-flex;align-items:center;justify-content:center;min-width:130px;padding:10px 14px;border:1px solid #d7b66a55;background:#ffffff08;color:#d7c79e;font-size:8px;font-weight:800;letter-spacing:1.2px;cursor:pointer}
+.save-tool-button:disabled{opacity:.35;cursor:not-allowed}
+.save-tool-button input{display:none}
