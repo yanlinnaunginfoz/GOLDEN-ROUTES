@@ -33,6 +33,8 @@ An offline-first trading adventure prototype with fictionalized gameplay market 
 - The service worker caches the app shell and same-origin game assets after the first successful online load. The first visit still requires internet.
 - Save slots remain in browser storage on that device; export each slot as JSON before uninstalling or clearing site data.
 
+See [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) for the release-readiness and manual QA checklist.
+
 ## Run locally
 ```bash
 npm install
