@@ -250,3 +250,28 @@ input:focus{border-color:#e7c879}.full-button{width:100%;margin-top:16px}
   .transaction-row{gap:7px;padding:9px}
   .menu-actions{gap:8px}
 }
+
+/* City showcase scenes: stylized, responsive scenery panel for each destination. */
+.city-scene{height:230px;position:relative;overflow:hidden;border:1px solid #d7b66a55;margin:0 0 18px;background:linear-gradient(180deg,#6c9aa0,#d5b77b 72%,#6d8160);isolation:isolate}
+.city-scene:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#fff1c522,transparent 70%),linear-gradient(90deg,#0b1c2455,transparent 45%,#0b1c2433)}
+.scene-sun{position:absolute;right:15%;top:18%;width:65px;height:65px;border-radius:50%;background:#f5d78c;box-shadow:0 0 42px #f5d78c55}
+.scene-hills{position:absolute;left:-8%;right:-8%;bottom:18%;height:65%;background:#536f5c;clip-path:polygon(0 80%,12% 55%,24% 70%,37% 35%,51% 65%,64% 28%,78% 62%,90% 40%,100% 75%,100% 100%,0 100%);opacity:.8}
+.scene-river{position:absolute;left:0;right:0;bottom:0;height:35%;background:linear-gradient(170deg,#588e96,#234e5c);clip-path:polygon(0 30%,20% 5%,42% 55%,63% 15%,83% 45%,100% 10%,100% 100%,0 100%);opacity:.85}
+.scene-buildings{position:absolute;bottom:22%;left:10%;right:10%;height:60%;display:flex;align-items:end;justify-content:center;gap:3%;filter:drop-shadow(0 4px 4px #17251c55)}
+.scene-buildings i{width:13%;height:55%;background:#d5bd86;border:2px solid #725a3b;clip-path:polygon(0 18%,50% 0,100% 18%,100% 100%,0 100%);position:relative}
+.scene-buildings i:nth-child(2){height:85%;background:#bfa46c}.scene-buildings i:nth-child(3){height:70%;width:20%;background:#9d8054}.scene-buildings i:nth-child(4){height:43%;background:#e1c98e}.scene-buildings i:nth-child(5){height:62%;background:#8c7653}
+.scene-feature{position:absolute;top:15%;left:8%;display:flex;flex-direction:column;gap:4px;text-shadow:0 2px 8px #10221d88}
+.scene-feature span{font-size:42px;filter:drop-shadow(0 4px 8px #10221d55)}
+.scene-feature strong{font-size:10px;letter-spacing:2px;color:#fff2d1}
+.scene-feature small{font-size:9px;color:#f2dfbd}
+.scene-foreground{position:absolute;bottom:8%;left:8%;right:8%;display:flex;justify-content:space-around;color:#e3c47b;font-size:12px;opacity:.6}
+.scene-caption{position:absolute;bottom:13px;right:16px;display:flex;flex-direction:column;text-align:right;text-shadow:0 2px 8px #10221d}
+.scene-caption strong{font:600 20px Cinzel,serif;color:#fff2d1}.scene-caption small{font-size:8px;letter-spacing:1px;color:#ead9ad}
+.scene-trade-label{position:absolute;top:12px;right:12px;border:1px solid #f4dfad88;background:#12242b77;padding:6px 8px;font-size:8px;letter-spacing:1px;color:#f4dfad}
+.city-yangon{background:linear-gradient(#80aeb3,#e3c78a 75%,#658d8e)}.city-yangon .scene-buildings i{background:#d8bd84}
+.city-mandalay{background:linear-gradient(#9db8b2,#e7c28b 72%,#9a7758)}.city-mandalay .scene-hills{background:#99795c}.city-mandalay .scene-buildings i{background:#d9a963}
+.city-bagan{background:linear-gradient(#c98c64,#f1cb89 72%,#a77955)}.city-bagan .scene-hills{background:#b77b51}.city-bagan .scene-buildings i{background:#b9794b}
+.city-pathein{background:linear-gradient(#81aeb5,#d9c68c 72%,#538d89)}.city-pathein .scene-hills{background:#6b947b}
+.city-taunggyi{background:linear-gradient(#85a9b1,#c9d0a1 72%,#57735f)}.city-taunggyi .scene-hills{background:#56765b}
+.city-mawlamyine{background:linear-gradient(#78aeb6,#e4c791 72%,#4b8492)}.city-mawlamyine .scene-hills{background:#598b80}
+@media(max-width:520px){.city-scene{height:200px}.scene-feature span{font-size:32px}.scene-feature small{max-width:180px}}
