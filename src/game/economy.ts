@@ -120,3 +120,14 @@ export function inventoryCostValue(state: MarketState): number {
     return total + units * (Number.isFinite(basis) && basis >= 0 ? basis : 0);
   }, 0);
 }
+
+/** Audits the bounded ledger without assuming entries are trustworthy or complete. */
+export function summarizeMarketLedger(history?: MarketTransaction[]) {
+  const entries = Array.isArray(history) ? history : [];
+  return entries.reduce((summary, entry) => {
+    if (!entry || (entry.action !== "buy" && entry.action !== "sell") || !Number.isFinite(entry.total) || entry.total < 0 || !Number.isFinite(entry.quantity) || entry.quantity <= 0) return summary;
+    if (entry.action === "buy") { summary.buyCount++; summary.buyValue += entry.total; }
+    else { summary.sellCount++; summary.sellValue += entry.total; }
+    return summary;
+  }, { buyCount: 0, sellCount: 0, buyValue: 0, sellValue: 0 });
+}

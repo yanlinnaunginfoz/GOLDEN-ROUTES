@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GOODS, INITIAL_MARKET, cityPrice, recordMarketTransaction, applyPurchaseCostBasis, saleProfitAtAverageCost, migrateMarketState, formatMMK, inventoryCostValue } from "../src/game/economy";
+import { GOODS, INITIAL_MARKET, cityPrice, recordMarketTransaction, applyPurchaseCostBasis, saleProfitAtAverageCost, migrateMarketState, formatMMK, inventoryCostValue, summarizeMarketLedger } from "../src/game/economy";
 import { INITIAL_FLEET, cargoUnits, loadCargo, unloadCargo } from "../src/game/fleet";
 import { INITIAL_BUSINESS, advanceBusinessDay, businessDailyExpenses, businessDailyIncome } from "../src/game/business";
 import { CAMPAIGN_CHAPTERS, campaignComplete, campaignProgress, campaignEnding, recordStoryChoice, completeCampaignChapter, relationshipStatus, INITIAL_CAMPAIGN } from "../src/game/campaign";
@@ -39,7 +39,7 @@ describe("market economy", () => {
   });
 });
 
-describe("player transaction history", () => {
+describe("player transaction history", () => {\n  it("audits buy and sell turnover and skips invalid ledger records", () => {\n    const entries:any[] = [{action:"buy",total:100,quantity:1},{action:"sell",total:150,quantity:1},{action:"sell",total:-5,quantity:2},{action:"buy",total:NaN,quantity:1}];\n    expect(summarizeMarketLedger(entries)).toEqual({buyCount:1,sellCount:1,buyValue:100,sellValue:150});\n  });
   it("records newest trades first and increments the transaction counter", () => {
     const entry = { id: "1-1-rice-buy", day: 1, city: "Yangon", goodId: "rice", goodName: "Rice Sack", action: "buy" as const, quantity: 1, unitPrice: 120, total: 120, walletAfter: 9880 };
     const next = recordMarketTransaction(INITIAL_MARKET, entry);

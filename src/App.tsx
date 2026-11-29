@@ -3,7 +3,7 @@ import PhaserWorldMap from "./game/PhaserWorldMap";
 import CityScene from "./game/CityScene";
 import { stopsForCity } from "./game/cityExplore";
 import { cityQuestsFor, cityQuestProgress, cityQuestReady, claimCityQuest, cityReputationLevel, cityReputationBuyDiscount, reputationAdjustedPurchasePrice, INITIAL_CITY_QUEST_STATE, type CityQuestState } from "./game/cityQuests";
-import { GOODS, INITIAL_MARKET, cityPrice, recordMarketTransaction, applyPurchaseCostBasis, saleProfitAtAverageCost, migrateMarketState, formatMMK, inventoryCostValue, type MarketState } from "./game/economy";
+import { GOODS, INITIAL_MARKET, cityPrice, recordMarketTransaction, applyPurchaseCostBasis, saleProfitAtAverageCost, migrateMarketState, formatMMK, inventoryCostValue, summarizeMarketLedger, type MarketState } from "./game/economy";
 import { TRANSPORTS, journeyQuote, journeyEvent, type TransportMode } from "./game/transport";
 import { INITIAL_FLEET, VEHICLE_CATALOG, cargoUnits, loadCargo, unloadCargo, selectedVehicle, type FleetState } from "./game/fleet";
 import { INITIAL_BUSINESS, BUSINESS_CATALOG, EMPLOYEE_CATALOG, businessDailyIncome, businessDailyExpenses, advanceBusinessDay, type BusinessState, type BusinessType, type EmployeeRole } from "./game/business";
@@ -545,7 +545,7 @@ export default function App() {
           <div className="good-top"><span className="good-icon">{good.icon}</span><span className="good-category">{good.category}</span></div><strong className="good-name">{good.name}</strong><div className="good-price">{price.toLocaleString()} <small>ကျပ် / unit</small></div><div className="good-owned">{pressure > 1 ? "LOCAL DEMAND +" + Math.round((pressure - 1) * 100) + "%" : pressure < 1 ? "LOCAL SUPPLY -" + Math.round((1 - pressure) * 100) + "%" : "MARKET BALANCED"}</div><div className="good-owned">IN STOCK: {owned}</div>
           <div className="trade-actions"><button onClick={() => trade(good.id,"buy")} disabled={market.wallet < price}>BUY 1</button><button onClick={() => trade(good.id,"sell")} disabled={owned < 1}>SELL 1</button></div>
         </article>; })}</div>
-        <div className="eyebrow garage-subhead">RECENT TRANSACTIONS</div>
+        <div className="economy-strip"><div><span>LEDGER BUY ORDERS</span><strong>{summarizeMarketLedger(market.history).buyCount}</strong></div><div><span>LEDGER SALES</span><strong>{summarizeMarketLedger(market.history).sellCount}</strong></div><div><span>LEDGER TURNOVER</span><strong>{formatMMK(summarizeMarketLedger(market.history).buyValue + summarizeMarketLedger(market.history).sellValue)}</strong></div></div><div className="eyebrow garage-subhead">RECENT TRANSACTIONS</div>
         <div className="transaction-history">{(market.history ?? []).slice(0, 12).map(entry => <article className="transaction-row" key={entry.id}><span className={entry.action === "buy" ? "transaction-buy" : "transaction-sell"}>{entry.action.toUpperCase()}</span><div><strong>{entry.goodName} × {entry.quantity}</strong><small>DAY {entry.day} • {entry.city}</small></div><b>{entry.action === "buy" ? "−" : "+"}{entry.total.toLocaleString()} ကျပ်</b></article>)}{!(market.history?.length) && <p className="market-footnote">Your completed buy and sell orders will appear here.</p>}</div>
         <p className="market-footnote">*Realized profit uses actual weighted-average purchase cost. Inventory cost basis shows the acquisition value of goods still held. All prices are fictional game values.</p>
         <button className="secondary-button" onClick={() => setScreen("map")}>RETURN TO WORLD MAP</button>
