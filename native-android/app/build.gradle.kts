@@ -5,7 +5,7 @@ plugins {
 }
 android {
     namespace = "com.goldenroutes.nativeapp"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.goldenroutes.nativeapp"
         minSdk = 24
@@ -26,5 +26,6 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview:1.7.6")
     implementation("androidx.compose.material3:material3:1.3.1")
     implementation("androidx.compose.foundation:foundation:1.7.6")
+    implementation("io.github.sceneview:sceneview:4.18.0")
     testImplementation("junit:junit:4.13.2")
 }
