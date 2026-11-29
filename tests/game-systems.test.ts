@@ -487,3 +487,31 @@ describe("logistics input hardening", () => {
     expect(totalWarehouseUnits({ ...stocked, warehouses: { Yangon: { rice: Number.NaN } } })).toBe(0);
   });
 });
+
+describe("cargo malformed-state protection", () => {
+  it("ignores malformed cargo counts and falls back when a fleet has no vehicles", () => {
+    expect(cargoUnits({ rice: 4, fish: Number.NaN, tea: -8, coffee: Number.POSITIVE_INFINITY, mango: 1.9 })).toBe(5);
+    expect(cargoUnits({ rice: Number.NaN, tea: -1 })).toBe(0);
+    const emptyFleet = { ...INITIAL_FLEET, vehicles: [], selectedVehicleId: "missing" };
+    expect(loadCargo(emptyFleet, { rice: 10 }, "rice", 4)?.fleet.cargo.rice).toBe(4);
+  });
+  it("rejects malformed stock, quantities, and vehicle capacity without corrupting inventory", () => {
+    expect(loadCargo(INITIAL_FLEET, { rice: Number.NaN }, "rice", 2)).toBeNull();
+    expect(loadCargo(INITIAL_FLEET, { rice: 4 }, "rice", Number.POSITIVE_INFINITY)).toBeNull();
+    const invalidCapacity = { ...INITIAL_FLEET, vehicles: [{ ...INITIAL_FLEET.vehicles[0], capacity: Number.NaN }] };
+    expect(loadCargo(invalidCapacity, { rice: 4 }, "rice", 2)).toBeNull();
+    const malformedCargo = { ...INITIAL_FLEET, cargo: { rice: Number.NaN } };
+    const loaded = loadCargo(malformedCargo, { rice: 3 }, "rice", 2);
+    expect(loaded?.fleet.cargo.rice).toBe(2);
+    expect(loaded?.inventory.rice).toBe(1);
+  });
+  it("sanitizes malformed carried stock and destination inventory during unloading", () => {
+    const fleet = { ...INITIAL_FLEET, cargo: { rice: Number.POSITIVE_INFINITY } };
+    expect(unloadCargo(fleet, { rice: 2 }, "rice", 1)).toBeNull();
+    const valid = { ...INITIAL_FLEET, cargo: { rice: 3 } };
+    const result = unloadCargo(valid, { rice: Number.NaN }, "rice", 2);
+    expect(result?.fleet.cargo.rice).toBe(1);
+    expect(result?.inventory.rice).toBe(2);
+    expect(unloadCargo(valid, {}, "rice", Number.NaN)).toBeNull();
+  });
+});

@@ -28,32 +28,43 @@ export const INITIAL_FLEET: FleetState = {
   cargo: {}
 };
 
+/** Safely resolves a selected vehicle, including malformed/empty legacy fleet data. */
 export function selectedVehicle(fleet: FleetState): OwnedVehicle {
-  return fleet.vehicles.find(vehicle => vehicle.id === fleet.selectedVehicleId) ?? fleet.vehicles[0];
+  return fleet.vehicles.find(vehicle => vehicle.id === fleet.selectedVehicleId) ?? fleet.vehicles[0] ?? INITIAL_FLEET.vehicles[0];
 }
 
+/** Counts only finite, positive, whole-number cargo entries. */
 export function cargoUnits(cargo: Record<string, number>): number {
-  return Object.values(cargo).reduce((total, count) => total + count, 0);
+  return Object.values(cargo).reduce((total, count) => total + (Number.isFinite(count) && count > 0 ? Math.floor(count) : 0), 0);
 }
 
 export function loadCargo(fleet: FleetState, inventory: Record<string, number>, goodId: string, amount: number) {
+  if (!goodId || !Number.isFinite(amount) || amount <= 0) return null;
   const vehicle = selectedVehicle(fleet);
-  const available = inventory[goodId] ?? 0;
-  const room = vehicle.capacity - cargoUnits(fleet.cargo);
+  if (!Number.isFinite(vehicle.capacity) || vehicle.capacity <= 0) return null;
+  const rawAvailable = inventory[goodId] ?? 0;
+  const available = Number.isFinite(rawAvailable) && rawAvailable > 0 ? Math.floor(rawAvailable) : 0;
+  const carried = fleet.cargo[goodId] ?? 0;
+  const safeCarried = Number.isFinite(carried) && carried > 0 ? Math.floor(carried) : 0;
+  const room = Math.floor(vehicle.capacity) - cargoUnits(fleet.cargo);
   const quantity = Math.max(0, Math.min(Math.floor(amount), available, room));
   if (!quantity) return null;
   return {
-    fleet: { ...fleet, cargo: { ...fleet.cargo, [goodId]: (fleet.cargo[goodId] ?? 0) + quantity } },
+    fleet: { ...fleet, cargo: { ...fleet.cargo, [goodId]: safeCarried + quantity } },
     inventory: { ...inventory, [goodId]: available - quantity }
   };
 }
 
 export function unloadCargo(fleet: FleetState, inventory: Record<string, number>, goodId: string, amount: number) {
-  const carried = fleet.cargo[goodId] ?? 0;
+  if (!goodId || !Number.isFinite(amount) || amount <= 0) return null;
+  const rawCarried = fleet.cargo[goodId] ?? 0;
+  const carried = Number.isFinite(rawCarried) && rawCarried > 0 ? Math.floor(rawCarried) : 0;
   const quantity = Math.max(0, Math.min(Math.floor(amount), carried));
   if (!quantity) return null;
+  const rawInventory = inventory[goodId] ?? 0;
+  const available = Number.isFinite(rawInventory) && rawInventory > 0 ? Math.floor(rawInventory) : 0;
   return {
     fleet: { ...fleet, cargo: { ...fleet.cargo, [goodId]: carried - quantity } },
-    inventory: { ...inventory, [goodId]: (inventory[goodId] ?? 0) + quantity }
+    inventory: { ...inventory, [goodId]: available + quantity }
   };
 }
