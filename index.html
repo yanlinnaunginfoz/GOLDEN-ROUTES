@@ -1,19 +1,40 @@
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#101b24" />
-    <meta name="description" content="GOLDEN ROUTES — The Myanmar Trading Adventure" />
-    <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-    <title>GOLDEN ROUTES</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
-</html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GOLDEN ROUTES · Myanmar Trading Adventure</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#fff2cf;font-family:Georgia,serif;background:#102e3c}button{font:inherit;color:inherit;cursor:pointer}
+#world{min-height:100vh;position:relative;overflow:hidden;background:linear-gradient(#2586bd 0%,#8cc5e6 38%,#426a4b 39%,#24553e 68%,#16485c 69%,#103346 100%);padding:18px}
+.hills{position:absolute;inset:25% -10% 25%;background:linear-gradient(145deg,#356747,#143c35);clip-path:polygon(0 60%,8% 20%,16% 55%,24% 5%,36% 45%,50% 12%,62% 48%,73% 10%,88% 56%,100% 28%,100% 100%,0 100%);opacity:.8}
+.pagoda{position:absolute;bottom:37%;width:90px;height:110px;filter:drop-shadow(0 5px 4px #5b3200)}.pagoda:before{content:"";position:absolute;left:0;right:0;bottom:0;height:68px;background:linear-gradient(#ffd56d,#b56817);clip-path:polygon(0 100%,12% 52%,25% 48%,32% 30%,43% 28%,50% 0,57% 28%,68% 30%,75% 48%,88% 52%,100% 100%)}.pagoda:after{content:"";position:absolute;left:47%;top:-25px;height:38px;width:5px;background:#ffe28b}.p1{left:10%;transform:scale(1.1)}.p2{left:42%;transform:scale(1.45)}.p3{right:13%;transform:scale(.95)}
+.river{position:absolute;bottom:0;left:0;width:100%;height:36%;background:linear-gradient(120deg,#146080,#4da2c5,#124e6b);clip-path:polygon(0 12%,20% 0,40% 35%,60% 20%,80% 50%,100% 18%,100% 100%,0 100%);border-top:3px solid #b5dfdf}
+.dock{position:absolute;bottom:9%;right:7%;font-size:clamp(50px,9vw,100px);filter:drop-shadow(0 6px 5px #142b29);animation:float 4s ease-in-out infinite}@keyframes float{50%{transform:translateY(-8px)}}
+.market{position:absolute;bottom:32%;left:2%;font-size:clamp(50px,8vw,90px);filter:drop-shadow(0 6px 5px #45200c)}
+.brand{position:relative;z-index:2;text-align:center;margin:4vh auto 2vh;max-width:900px;text-shadow:0 3px 10px #3d1600}.brand h1{font-size:clamp(32px,6vw,76px);margin:0;color:#ffd778;text-shadow:0 2px 0 #8a4100,0 5px 18px #000}.brand h2{font-size:clamp(13px,2.5vw,25px);margin:5px 0;color:#ffedc3}
+.panel{position:relative;z-index:3;width:min(410px,95%);margin:0 auto;padding:16px;background:linear-gradient(135deg,#3b1e0b,#7d4416,#321606);border:4px ridge #f6c65e;border-radius:20px;box-shadow:0 12px 40px #0008}.menu button{width:100%;margin:5px 0;padding:12px;border-radius:12px;border:3px ridge #f6d26b;background:linear-gradient(#9c5517,#3c1b09);font-size:18px;font-weight:bold;box-shadow:0 4px 10px #0008}.menu button:first-child{background:linear-gradient(#ffdf72,#c77a13);color:#291600}.stats{display:flex;justify-content:space-around;gap:10px;margin-bottom:10px;font-weight:bold;color:#ffdc83}.bottom{position:relative;z-index:2;text-align:center;margin:15px;font-style:italic;text-shadow:0 3px 6px #000}
+#play{display:none;position:relative;z-index:4;background:#173a31d9;border:3px ridge #e4ba5d;border-radius:18px;padding:15px;max-width:850px;margin:15px auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.tile{background:#3d2813;border:2px solid #c89a47;padding:12px;border-radius:10px}.tile button{background:#b57423;border:2px solid #e6c66c;border-radius:8px;padding:8px;margin-top:8px;width:100%}.msg{min-height:40px;color:#f5d87d}
+@media(min-width:900px){.panel{margin-left:54%;margin-top:-2vh}.brand{margin-top:3vh}}
+</style></head>
+<body><div id="world"><div class="hills"></div><div class="pagoda p1"></div><div class="pagoda p2"></div><div class="pagoda p3"></div><div class="river"></div><div class="market">🏘️</div><div class="dock">⛵</div>
+<div class="brand"><h1>GOLDEN ROUTES</h1><h2>THE MYANMAR TRADING ADVENTURE</h2></div>
+<div id="home" class="panel menu"><div class="stats"><span>💰 <span id="cash">500,000</span> ကျပ်</span><span>📍 ရန်ကုန်</span></div><button onclick="start()">▶ New Game</button><button onclick="start(true)">⟳ Continue</button><button onclick="settings()">⚙ Game Settings</button><button onclick="showPlay('ach')">🏆 Achievements</button><button onclick="help()">📖 Help & Guide</button></div>
+<div id="play"><h2 id="heading">မြို့တွင်း ကုန်သွယ်ခရီး</h2><div class="stats"><span>💰 <span id="wallet">500,000</span> ကျပ်</span><span id="city">ရန်ကုန်</span></div><div class="grid" id="content"></div><div class="msg" id="msg"></div><button class="tile" onclick="back()">⬅ Main Menu</button></div>
+<div class="bottom">Explore • Trade • Build • Become a Trading Empire</div></div>
+<script>
+const cities=['ရန်ကုန်','မန္တလေး','ပုဂံ','ပုသိမ်','တောင်ကြီး','မော်လမြိုင်'],goods=['ဆန်','လက်ဖက်','ပဲ','သစ်','အထည်','ဆား'];let cash=500000,city=0,stock=Array(6).fill(0),screen='home';
+function save(){try{localStorage.setItem('grweb',JSON.stringify({cash,city,stock}))}catch(e){}}
+function load(){try{let s=JSON.parse(localStorage.getItem('grweb'));if(s){cash=s.cash;city=s.city;stock=s.stock}}catch(e){}}
+function start(cont=false){if(cont)load();screen='town';document.getElementById('home').style.display='none';document.getElementById('play').style.display='block';town()}
+function back(){document.getElementById('home').style.display='block';document.getElementById('play').style.display='none';document.getElementById('cash').textContent=cash.toLocaleString();save()}
+function showPlay(s){start();if(s==='ach'){document.getElementById('heading').textContent='🏆 Achievements';document.getElementById('content').innerHTML='<div class="tile">ပထမဆုံး ကုန်သွယ်မှု<br>'+stock.reduce((a,b)=>a+b,0)+' units ဝယ်ထားသည်</div>'}}
+function town(){document.getElementById('heading').textContent='မြို့တွင်း ခရီးသွား';document.getElementById('city').textContent='📍 '+cities[city];document.getElementById('wallet').textContent=cash.toLocaleString();document.getElementById('content').innerHTML='<div class="tile"><h3>🛒 ဈေးကွက်</h3>ကုန်ပစ္စည်းဝယ်ယူရန်<button onclick="market()">ဈေးဝယ်</button><button onclick="bag()">ကုန်စာရင်း</button></div><div class="tile"><h3>🗺️ မြို့ခရီး</h3>'+cities.map((c,i)=>'<button onclick="travel('+i+')">'+c+'</button>').join('')+'</div><div class="tile"><h3>📜 ပို့ဆောင်ရေး</h3>ဆန် ၂ ခု ပို့ဆောင်ရန်<button onclick="mission()">တာဝန်စတင်</button></div><div class="tile"><h3>👩🏻‍🌾 မြို့ခံ</h3>မေသဇင်<button onclick="npc()">စကားပြော</button></div>';save()}
+function market(){document.getElementById('heading').textContent='ကုန်ဈေးကွက်';document.getElementById('content').innerHTML=goods.map((g,i)=>'<div class="tile"><b>'+g+'</b><br>တစ်ခု '+(12000+i*6500+city*1800).toLocaleString()+' ကျပ်<br>ရှိ: '+stock[i]+'<button onclick="buy('+i+')">ဝယ်ယူမည်</button></div>').join('')}
+function buy(i){let p=12000+i*6500+city*1800;if(cash>=p){cash-=p;stock[i]++;msg(goods[i]+' ဝယ်ပြီးပါပြီ');market()}else msg('ငွေမလုံလောက်ပါ')}
+function bag(){document.getElementById('heading').textContent='ကုန်စာရင်း';document.getElementById('content').innerHTML=goods.map((g,i)=>'<div class="tile">'+g+' : '+stock[i]+' ခု<button onclick="sell('+i+')">ရောင်း ('+(12000+i*6500+city*1800)+' ကျပ်)</button></div>').join('')}
+function sell(i){if(stock[i]>0){stock[i]--;cash+=12000+i*6500+city*1800;bag()}else msg('ကုန်ပစ္စည်း မရှိပါ')}
+function travel(i){if(i===city)return;let f=10000+Math.abs(city-i)*5000;if(cash>=f){cash-=f;city=i;town();msg(cities[i]+' သို့ ရောက်ပါပြီ')}else msg('ခရီးစရိတ် မလုံလောက်')}
+function mission(){if(city!==0)return msg('ရန်ကုန်တွင် တာဝန်စတင်ရမည်');if(stock[0]<2)return msg('ဆန် ၂ ခု ဝယ်ယူပြီးမှ ပို့ဆောင်ပါ');city=1;stock[0]-=2;cash+=85000;town();msg('ပထမတာဝန် ပြီးမြောက်! ဆုကြေး 85,000 ကျပ်')}
+function npc(){msg('မေသဇင်: ကုန်သွယ်သူဖြစ်ဖို့ ဈေးနှုန်းတွေ နှိုင်းယှဉ်ပြီး ကုန်ပစ္စည်းပို့ဆောင်ပါ!')}
+function msg(t){document.getElementById('msg').textContent=t;document.getElementById('wallet').textContent=cash.toLocaleString()}
+function help(){alert('ဈေးကွက်တွင် ကုန်ပစ္စည်းဝယ်ပါ။ မြို့များသို့ ခရီးသွားပြီး ဈေးကွာခြားမှုကို အသုံးချပါ။ ပို့ဆောင်ရေးတာဝန်များ ပြီးမြောက်ပါ။')}
+function settings(){alert('Web Demo · Graphics High · Myanmar Kyat · Save enabled')}
+load();
+</script></body></html>
