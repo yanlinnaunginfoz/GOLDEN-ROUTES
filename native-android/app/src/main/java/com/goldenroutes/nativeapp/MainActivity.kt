@@ -242,7 +242,7 @@ private fun NativeGame(context: Context) {
                             Card(Modifier.fillMaxWidth().padding(vertical=4.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF233746))) {
                                 Row(Modifier.padding(10.dp),verticalAlignment=Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)){ Text(item,color=Color.White,fontWeight=FontWeight.Bold); Text(fmt(p),color=Color(0xFFFFC857)); Text("ပိုင်ဆိုင်မှု: ${quantities[i]} ခု",color=Color.LightGray,fontSize=11.sp) }
-                                    Button(onClick={buy(i)},enabled=wallet>=p && quantities[i]<1_000_000){Text("$tradeQuantity ခု ဝယ်")}
+                                    Button(onClick={buy(i)},enabled=wallet >= p * tradeQuantity.toLong() && quantities[i]<1_000_000){Text("$tradeQuantity ခု ဝယ်")}
                                 }
                             }
                         }
