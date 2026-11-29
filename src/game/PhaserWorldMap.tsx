@@ -22,6 +22,7 @@ class MyanmarMapScene extends Phaser.Scene {
   private labels: Phaser.GameObjects.Text[] = [];
   private routeGraphics?: Phaser.GameObjects.Graphics;
   private boat?: Phaser.GameObjects.Text;
+  private cityInfo?: Phaser.GameObjects.Text;
 
   constructor(initialCity: string | null, onSelect: (city: string) => void) {
     super("MyanmarMap");
@@ -71,6 +72,27 @@ class MyanmarMapScene extends Phaser.Scene {
       fontStyle: "bold", letterSpacing: 2,
     });
 
+    // Subtle terrain accents add depth to the regional map.
+    const terrain = this.add.graphics();
+    terrain.lineStyle(2, 0x9bb99a, 0.14);
+    for (let i = 0; i < 8; i++) {
+      const x = width * (0.22 + i * 0.065);
+      terrain.beginPath();
+      terrain.moveTo(x, height * 0.22);
+      terrain.lineTo(x - width * 0.025, height * 0.34);
+      terrain.lineTo(x + width * 0.015, height * 0.45);
+      terrain.lineTo(x - width * 0.02, height * 0.56);
+      terrain.strokePath();
+    }
+    this.add.text(width * 0.18, height * 0.30, "WESTERN\\nHILLS", {
+      fontFamily: "Manrope, sans-serif", fontSize: "9px", color: "#b7c8a0",
+      align: "center", letterSpacing: 2,
+    }).setAlpha(0.45);
+    this.add.text(width * 0.65, height * 0.25, "SHAN\\nPLATEAU", {
+      fontFamily: "Manrope, sans-serif", fontSize: "9px", color: "#b7c8a0",
+      align: "center", letterSpacing: 2,
+    }).setAlpha(0.45);
+
     this.routeGraphics = this.add.graphics();
     this.markers = [];
     this.labels = [];
@@ -79,15 +101,17 @@ class MyanmarMapScene extends Phaser.Scene {
       const x = width * city.x;
       const y = height * city.y;
 
-      const marker = this.add.circle(x, y, 10, 0xe3bf68, 1)
+      const halo = this.add.circle(x, y, 19, 0xe3bf68, 0.12);
+      const marker = this.add.circle(x, y, 13, 0xe3bf68, 1)
         .setStrokeStyle(3, 0x102a2b, 1)
         .setInteractive({ useHandCursor: true });
-      marker.on("pointerover", () => marker.setScale(1.35));
-      marker.on("pointerout", () => marker.setScale(this.selectedCity === city.name ? 1.35 : 1));
+      marker.setData("halo", halo);
+      marker.on("pointerover", () => { marker.setScale(1.5); halo.setAlpha(0.35); this.showCityInfo(city.name, city.goods, x, y); });
+      marker.on("pointerout", () => { marker.setScale(this.selectedCity === city.name ? 1.5 : 1); halo.setAlpha(this.selectedCity === city.name ? 0.35 : 0.12); this.cityInfo?.setVisible(false); });
       marker.on("pointerdown", () => this.selectCity(city.name));
 
-      const label = this.add.text(x + 14, y - 10, city.name, {
-        fontFamily: "Manrope, sans-serif", fontSize: "12px",
+      const label = this.add.text(x + 18, y - 13, city.name, {
+        fontFamily: "Manrope, sans-serif", fontSize: "13px",
         color: "#fff1cf", fontStyle: "bold",
         stroke: "#102321", strokeThickness: 4,
       });
@@ -98,8 +122,17 @@ class MyanmarMapScene extends Phaser.Scene {
     this.boat = this.add.text(width * 0.37, height * 0.78, "⛵", { fontSize: "22px" })
       .setOrigin(0.5).setVisible(false);
 
+    this.cityInfo = this.add.text(0, 0, "", {
+      fontFamily: "Manrope, sans-serif", fontSize: "11px", color: "#f4dfad",
+      backgroundColor: "#07151c", padding: { x: 9, y: 7 }, stroke: "#d7b66a", strokeThickness: 1,
+    }).setDepth(10).setVisible(false);
+
     this.drawRoute();
     this.scale.on("resize", () => this.scene.restart());
+  }
+
+  private showCityInfo(name: string, goods: string, x: number, y: number) {
+    this.cityInfo?.setText(name + "\\n" + goods).setPosition(Math.min(x + 22, this.scale.width - 150), Math.max(y - 48, 38)).setVisible(true);
   }
 
   setSelection(city: string | null, callback: (city: string) => void) {
@@ -116,7 +149,9 @@ class MyanmarMapScene extends Phaser.Scene {
     this.markers.forEach((marker, index) => {
       const active = CITY_POINTS[index].name === this.selectedCity;
       marker.setFillStyle(active ? 0xffe49a : 0xd7b66a);
-      marker.setScale(active ? 1.35 : 1);
+      marker.setScale(active ? 1.5 : 1);
+      const halo = marker.getData("halo") as Phaser.GameObjects.Arc | undefined;
+      halo?.setAlpha(active ? 0.35 : 0.12);
     });
     if (!this.selectedCity) {
       this.boat?.setVisible(false);
