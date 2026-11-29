@@ -64,6 +64,7 @@ private fun NativeGame(context: Context) {
     val quantities = remember { mutableStateListOf<Int>().apply { goods.indices.forEach { add(SaveMigration.inventory(prefs.getInt("qty_$it", 0), prefs.getLong("basis_$it", 0L)).quantity) } } }
     val bases = remember { mutableStateListOf<Long>().apply { goods.indices.forEach { add(SaveMigration.inventory(prefs.getInt("qty_$it", 0), prefs.getLong("basis_$it", 0L)).costBasis) } } }
     var screen by remember { mutableStateOf("map") }
+    var tradeQuantity by remember { mutableIntStateOf(1) }
     var status by remember { mutableStateOf("ကုန်သွယ်ခရီးကို စတင်ပါ။") }
     var trades by remember { mutableIntStateOf(prefs.getInt("trades", 0).coerceAtLeast(0)) }
     var realized by remember { mutableLongStateOf(prefs.getLong("realized", 0L)) }
@@ -78,17 +79,19 @@ private fun NativeGame(context: Context) {
         edit.apply()
     }
     fun buy(i: Int) {
-        val p = price(i, city)
-        if (quantities[i] >= 1_000_000) { status = "ကုန်ပစ္စည်းအများဆုံး ပမာဏသို့ ရောက်နေပါပြီ။"; return }
-        if (wallet < p) { status = "ငွေမလုံလောက်ပါ။"; return }
-        val oldCost = bases[i]
-        val newCost = oldCost + p
-        if (newCost < oldCost || newCost > 1_000_000_000L) { status = "ကုန်ကျစရိတ်ကန့်သတ်ချက် ကျော်လွန်နေပါသည်။"; return }
-        wallet -= p
-        quantities[i] += 1
+        val unitPrice = price(i, city)
+        val units = tradeQuantity.coerceAtMost(1_000_000 - quantities[i])
+        if (units <= 0) { status = "ကုန်ပစ္စည်းအများဆုံး ပမာဏသို့ ရောက်နေပါပြီ။"; return }
+        if (unitPrice > Long.MAX_VALUE / units.toLong()) { status = "ဝယ်ယူမှုတန်ဖိုး ကန့်သတ်ချက် ကျော်လွန်နေပါသည်။"; return }
+        val totalCost = unitPrice * units.toLong()
+        if (wallet < totalCost) { status = "ငွေမလုံလောက်ပါ။"; return }
+        val newCost = bases[i] + totalCost
+        if (newCost < bases[i] || newCost > 1_000_000_000L) { status = "ကုန်ကျစရိတ်ကန့်သတ်ချက် ကျော်လွန်နေပါသည်။"; return }
+        wallet -= totalCost
+        quantities[i] += units
         bases[i] = newCost
         trades += 1
-        status = "${goods[i]} ၁ ခု ဝယ်ယူပြီး — ${fmt(p)}"
+        status = "${goods[i]} $units ခု ဝယ်ယူပြီး — ${fmt(totalCost)}"
         persist()
     }
     fun acceptMission(index: Int) {
@@ -124,15 +127,18 @@ private fun NativeGame(context: Context) {
     }
     fun sell(i: Int) {
         if (quantities[i] <= 0) { status = "ရောင်းရန် ကုန်ပစ္စည်းမရှိပါ။"; return }
-        val proceeds = price(i, city)
-        val averageCost = TradingMath.averageUnitCost(bases[i], quantities[i])
-        val profit = proceeds - averageCost
+        val units = tradeQuantity.coerceAtMost(quantities[i])
+        val unitPrice = price(i, city)
+        if (unitPrice > Long.MAX_VALUE / units.toLong()) { status = "ရောင်းချမှုတန်ဖိုး ကန့်သတ်ချက် ကျော်လွန်နေပါသည်။"; return }
+        val proceeds = unitPrice * units.toLong()
+        val allocatedCost = TradingMath.allocateCostBasis(bases[i], quantities[i], units)
+        val profit = TradingMath.realizedProfit(proceeds, allocatedCost)
         wallet = TradingMath.safeAdd(wallet, proceeds)
-        bases[i] = (bases[i] - averageCost).coerceAtLeast(0L)
-        quantities[i] -= 1
+        bases[i] = (bases[i] - allocatedCost).coerceAtLeast(0L)
+        quantities[i] -= units
         realized = TradingMath.safeAdd(realized, profit)
         trades += 1
-        status = "${goods[i]} ၁ ခု ရောင်းပြီး — ${fmt(proceeds)}၊ အမြတ်/အရှုံး ${fmt(profit)}"
+        status = "${goods[i]} $units ခု ရောင်းပြီး — ${fmt(proceeds)}၊ အမြတ်/အရှုံး ${fmt(profit)}"
         persist()
     }
 
@@ -229,13 +235,14 @@ private fun NativeGame(context: Context) {
                 }
                 "market" -> {
                     Text("ကုန်ပစ္စည်း ဝယ်ယူခြင်း", color=Color.White, fontSize=18.sp)
+                    TradeQuantityPicker(tradeQuantity, onChange={ tradeQuantity = it })
                     LazyColumn {
                         itemsIndexed(goods) { i,item ->
                             val p=price(i,city)
                             Card(Modifier.fillMaxWidth().padding(vertical=4.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF233746))) {
                                 Row(Modifier.padding(10.dp),verticalAlignment=Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)){ Text(item,color=Color.White,fontWeight=FontWeight.Bold); Text(fmt(p),color=Color(0xFFFFC857)); Text("ပိုင်ဆိုင်မှု: ${quantities[i]} ခု",color=Color.LightGray,fontSize=11.sp) }
-                                    Button(onClick={buy(i)},enabled=wallet>=p && quantities[i]<1_000_000){Text("ဝယ်")}
+                                    Button(onClick={buy(i)},enabled=wallet>=p && quantities[i]<1_000_000){Text("$tradeQuantity ခု ဝယ်")}
                                 }
                             }
                         }
@@ -243,6 +250,7 @@ private fun NativeGame(context: Context) {
                 }
                 else -> {
                     Text("ကုန်စာရင်း / ရောင်းချခြင်း",color=Color.White,fontSize=20.sp)
+                    TradeQuantityPicker(tradeQuantity, onChange={ tradeQuantity = it })
                     LazyColumn {
                         itemsIndexed(goods) { i,item ->
                             if (quantities[i] > 0) {
@@ -255,7 +263,7 @@ private fun NativeGame(context: Context) {
                                             Text("ပျမ်းမျှဝယ်ဈေး ${fmt(average)}",color=Color.LightGray,fontSize=11.sp)
                                             Text("ယခုရောင်းဈေး ${fmt(current)}",color=Color(0xFFFFC857),fontSize=12.sp)
                                         }
-                                        Button(onClick={sell(i)}){Text("၁ ခုရောင်း")}
+                                        Button(onClick={sell(i)}){Text("${tradeQuantity.coerceAtMost(quantities[i])} ခုရောင်း")}
                                     }
                                 }
                             }
@@ -268,6 +276,24 @@ private fun NativeGame(context: Context) {
             }
             Spacer(Modifier.height(8.dp))
             Text(status,color=Color(0xFFB8D8C0),fontSize=12.sp)
+        }
+    }
+}
+
+@Composable
+private fun TradeQuantityPicker(quantity: Int, onChange: (Int) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text("အရေအတွက်", color = Color.LightGray, fontSize = 12.sp)
+        listOf(1, 5, 10).forEach { amount ->
+            FilterChip(
+                selected = quantity == amount,
+                onClick = { onChange(amount) },
+                label = { Text("$amount ခု") }
+            )
         }
     }
 }
