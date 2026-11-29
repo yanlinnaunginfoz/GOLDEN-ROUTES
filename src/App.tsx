@@ -283,7 +283,7 @@ export default function App() {
       if (market.wallet < price) { setNotice("Not enough coins for this purchase."); return; }
       const nextWallet = market.wallet - price;
       const entry = { id: `${worldDay}-${market.transactions + 1}-${goodId}-buy`, day: worldDay, city: selectedCity, goodId, goodName: good.name, action: "buy" as const, quantity: 1, unitPrice: price, total: price, walletAfter: nextWallet };
-      const purchaseState = applyPurchaseCostBasis({ ...market, inventory: { ...market.inventory, [goodId]: owned + 1 } }, goodId, 1, price); const next = recordMarketTransaction({ ...purchaseState, wallet: nextWallet, inventory: { ...market.inventory, [goodId]: owned + 1 } }, entry);
+      const purchaseState = applyPurchaseCostBasis(market, goodId, 1, price); const next = recordMarketTransaction({ ...purchaseState, wallet: nextWallet, inventory: { ...market.inventory, [goodId]: owned + 1 } }, entry);
       const nextRivals = { ...rivals, activity: [...(rivals.activity ?? []), { day: worldDay, city: selectedCity, goodId, action: "buy" as const, quantity: 1 }].filter(entry => entry.day > worldDay - 7).slice(-300) }; updateSave(next, selectedCity, profile, nextRivals); setNotice(`Bought 1 ${good.name} for ${price.toLocaleString()} coins.`);
     } else {
       if (owned < 1) { setNotice("You do not have this item in your inventory."); return; }
