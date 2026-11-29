@@ -16,6 +16,7 @@ import { CHARACTER_MISSIONS, characterMissionAvailable, characterMissionProgress
 import { missionEventForDay, missionEventProgress, missionEventClaimed, claimMissionEvent, missionEventPriceMultiplier, missionEventJourneyMultiplier } from "./game/missionEvents";
 import { TRADE_CONTRACTS, activeTradeContract, acceptTradeContract, recordContractSale, tradeContractProgress, tradeContractClaimed, claimTradeContract, contractRelationshipBonus, contractUnlocked } from "./game/contracts";
 import { INITIAL_LOGISTICS, dispatchShipment, advanceLogisticsOperations, totalWarehouseUnits, warehouseCapacity, withdrawWarehouseGoods, createRecurringRoute, setRecurringRouteActive, type LogisticsState } from "./game/logistics";
+import { validateImportedSave } from "./game/saveValidation";
 
 type Profile = { cityQuestState?: CityQuestState; exploredStops?: string[]; traderName: string; companyName: string; avatar?: string; selectedCity?: string; currentCity?: string; market?: MarketState; fleet?: FleetState; business?: BusinessState; worldDay?: number; visitedCities?: string[]; campaign?: CampaignState; rivals?: RivalState; logistics?: LogisticsState; saveVersion?: number };
 const PROFILE_KEY = "golden-routes-profile";
@@ -106,9 +107,7 @@ export default function App() {
     reader.onload = () => {
       try {
         const imported = JSON.parse(String(reader.result)) as Profile;
-        if (!imported || typeof imported !== "object" || typeof imported.traderName !== "string" || !imported.traderName.trim() || typeof imported.companyName !== "string" || !imported.companyName.trim() || !imported.market || typeof imported.market !== "object" || !imported.market.inventory || typeof imported.market.inventory !== "object" || Array.isArray(imported.market.inventory) || !Number.isFinite(imported.market.wallet) || imported.market.wallet < 0) throw new Error("Invalid save file");
-        for (const [id, quantity] of Object.entries(imported.market.inventory)) if (!id || typeof quantity !== "number" || !Number.isFinite(quantity) || quantity < 0) throw new Error("Invalid inventory");
-        if (imported.market.costBasis && Object.values(imported.market.costBasis).some(value => typeof value !== "number" || !Number.isFinite(value) || value < 0)) throw new Error("Invalid cost basis");
+        if (!validateImportedSave(imported)) throw new Error("Invalid save file");
         imported.market = migrateMarketState(imported.market);
         persist(imported, activeSlot);
         const saved = readProfile(activeSlot);

@@ -593,3 +593,11 @@ describe("contract partner reward bonus", () => {
 });
 
 describe("relationship-gated contracts", () => { it("requires partner trust and keeps base contracts open", () => { const c = TRADE_CONTRACTS.find(x => x.relationshipRequired === 3)!; expect(contractUnlocked(INITIAL_CAMPAIGN, c)).toBe(false); expect(contractUnlocked({ ...INITIAL_CAMPAIGN, relationships: { ...INITIAL_CAMPAIGN.relationships, [c.relationship]: 3 } }, c)).toBe(true); expect(contractUnlocked(INITIAL_CAMPAIGN, TRADE_CONTRACTS[0])).toBe(true); }); });
+
+
+import { validateImportedSave } from "../src/game/saveValidation";
+describe("save import validation", () => {
+  const valid = { traderName: "Trader", companyName: "Company", worldDay: 3, visitedCities: ["Yangon"], market: { wallet: 500, inventory: { rice: 2 }, costBasis: { rice: 120 } } };
+  it("accepts valid saves and optional older fields", () => { expect(validateImportedSave(valid)).toBe(true); expect(validateImportedSave({ traderName: "Old trader", companyName: "Old company", market: { wallet: 0, inventory: {} } })).toBe(true); });
+  it("rejects malformed fields and unreasonable values", () => { expect(validateImportedSave(null)).toBe(false); expect(validateImportedSave({ ...valid, traderName: " " })).toBe(false); expect(validateImportedSave({ ...valid, companyName: "x".repeat(101) })).toBe(false); expect(validateImportedSave({ ...valid, worldDay: Number.NaN })).toBe(false); expect(validateImportedSave({ ...valid, visitedCities: [4] })).toBe(false); expect(validateImportedSave({ ...valid, market: { wallet: -1, inventory: {} } })).toBe(false); expect(validateImportedSave({ ...valid, market: { wallet: 10, inventory: { rice: Number.NaN } } })).toBe(false); expect(validateImportedSave({ ...valid, market: { wallet: 10, inventory: { rice: 1000001 } } })).toBe(false); expect(validateImportedSave({ ...valid, market: { wallet: 10, inventory: {}, costBasis: { rice: -1 } } })).toBe(false); });
+});
