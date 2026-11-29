@@ -277,6 +277,27 @@ private fun NativeGame(context: Context) {
                 }
                 else -> {
                     Text("ကုန်စာရင်း / ရောင်းချခြင်း",color=Color.White,fontSize=20.sp)
+                    val inventoryCost = bases.fold(0L, TradingMath::safeAdd)
+                    val inventoryValue = goods.indices.fold(0L) { total, i ->
+                        TradingMath.safeAdd(total, price(i, city) * quantities[i].toLong())
+                    }
+                    val unrealized = TradingMath.realizedProfit(inventoryValue, inventoryCost)
+                    Card(
+                        Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF233746))
+                    ) {
+                        Column(Modifier.padding(12.dp)) {
+                            Text("ကုန်စာရင်း စုစုပေါင်းတန်ဖိုး", color = Color(0xFFFFC857), fontWeight = FontWeight.Bold)
+                            Text("လက်ရှိဈေးဖြင့် တန်ဖိုး: ${fmt(inventoryValue)}", color = Color.White)
+                            Text("ဝယ်ယူထားသည့် အရင်း: ${fmt(inventoryCost)}", color = Color.LightGray, fontSize = 12.sp)
+                            Text(
+                                "မရောင်းရသေးသော ခန့်မှန်း အမြတ်/အရှုံး: ${fmt(unrealized)}",
+                                color = if (unrealized >= 0L) Color(0xFF9BD6A8) else Color(0xFFFF8A80),
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text("ဤတန်ဖိုးသည် ${hubs[city]} မြို့၏ လက်ရှိဈေးနှုန်းအပေါ် မူတည်သည်။", color = Color.LightGray, fontSize = 10.sp)
+                        }
+                    }
                     TradeQuantityPicker(tradeQuantity, onChange={ tradeQuantity = it })
                     LazyColumn {
                         itemsIndexed(goods) { i,item ->
