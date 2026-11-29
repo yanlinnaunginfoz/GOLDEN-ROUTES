@@ -39,7 +39,11 @@ describe("market economy", () => {
   });
 });
 
-describe("player transaction history", () => {\n  it("audits buy and sell turnover and skips invalid ledger records", () => {\n    const entries:any[] = [{action:"buy",total:100,quantity:1},{action:"sell",total:150,quantity:1},{action:"sell",total:-5,quantity:2},{action:"buy",total:NaN,quantity:1}];\n    expect(summarizeMarketLedger(entries)).toEqual({buyCount:1,sellCount:1,buyValue:100,sellValue:150});\n  });
+describe("player transaction history", () => {
+  it("audits buy and sell turnover and skips invalid ledger records", () => {
+    const entries:any[] = [{action:"buy",total:100,quantity:1},{action:"sell",total:150,quantity:1},{action:"sell",total:-5,quantity:2},{action:"buy",total:NaN,quantity:1}];
+    expect(summarizeMarketLedger(entries)).toEqual({buyCount:1,sellCount:1,buyValue:100,sellValue:150});
+  });
   it("records newest trades first and increments the transaction counter", () => {
     const entry = { id: "1-1-rice-buy", day: 1, city: "Yangon", goodId: "rice", goodName: "Rice Sack", action: "buy" as const, quantity: 1, unitPrice: 120, total: 120, walletAfter: 9880 };
     const next = recordMarketTransaction(INITIAL_MARKET, entry);
