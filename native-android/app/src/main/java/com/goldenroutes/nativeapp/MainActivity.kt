@@ -93,6 +93,10 @@ private fun NativeGame(context: Context) {
     }
     fun acceptMission(index: Int) {
         if (index !in missions.indices || completedMissions[index]) return
+        if (!ProgressionRules.isMissionUnlocked(index, metMayThazin, completedMissions.toList())) {
+            status = if (index == 0) "မေသဇင်နှင့် အရင်ဆုံး တွေ့ဆုံပါ။" else "ယခင်တာဝန်ကို အရင်ပြီးမြောက်အောင် လုပ်ဆောင်ပါ။"
+            return
+        }
         if (activeMission != -1) { status = "လက်ရှိတာဝန်ကို အရင်ပြီးစီးပါ။"; return }
         val mission = missions[index]
         if (city != mission.origin) { status = "${hubs[mission.origin]} မြို့သို့ အရင်သွားပါ။"; return }
@@ -185,9 +189,15 @@ private fun NativeGame(context: Context) {
                                     Text(m.title, color=Color.White, fontWeight=FontWeight.Bold)
                                     Text("${hubs[m.origin]} → ${hubs[m.destination]}", color=Color(0xFFFFC857))
                                     Text("လိုအပ်ချက်: ${goods[m.good]} ${m.amount} ခု · ဆုကြေး ${fmt(m.reward)}", color=Color.LightGray, fontSize=12.sp)
-                                    if (completedMissions[index]) Text("ပြီးမြောက်ပြီး", color=Color(0xFF9BD6A8))
-                                    else Button(onClick={acceptMission(index)}, enabled=activeMission == -1 && city == m.origin, modifier=Modifier.fillMaxWidth()) {
-                                        Text(if (city == m.origin) "တာဝန်လက်ခံမည်" else "${hubs[m.origin]} သို့ သွားပါ")
+                                    when {
+                                        completedMissions[index] -> Text("ပြီးမြောက်ပြီး", color=Color(0xFF9BD6A8))
+                                        !ProgressionRules.isMissionUnlocked(index, metMayThazin, completedMissions.toList()) -> Text(
+                                            if (index == 0) "မေသဇင်နှင့် တွေ့ဆုံပြီးမှ ဖွင့်လှစ်မည်" else "ယခင်တာဝန်ပြီးမြောက်မှ ဖွင့်လှစ်မည်",
+                                            color=Color.LightGray, fontSize=12.sp
+                                        )
+                                        else -> Button(onClick={acceptMission(index)}, enabled=activeMission == -1 && city == m.origin, modifier=Modifier.fillMaxWidth()) {
+                                            Text(if (activeMission != -1) "လက်ရှိတာဝန်ကို အရင်ပြီးပါ" else if (city == m.origin) "တာဝန်လက်ခံမည်" else "${hubs[m.origin]} သို့ သွားပါ")
+                                        }
                                     }
                                 }
                             }
