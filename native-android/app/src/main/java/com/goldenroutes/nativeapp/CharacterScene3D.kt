@@ -2,6 +2,7 @@ package com.goldenroutes.nativeapp
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import io.github.sceneview.math.Position
 import io.github.sceneview.SceneView
 import io.github.sceneview.rememberModelInstance
 
