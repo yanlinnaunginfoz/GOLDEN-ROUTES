@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GOODS, INITIAL_MARKET, cityPrice, recordMarketTransaction } from "../src/game/economy";
+import { GOODS, INITIAL_MARKET, cityPrice, recordMarketTransaction, applyPurchaseCostBasis, saleProfitAtAverageCost, migrateMarketState } from "../src/game/economy";
 import { INITIAL_FLEET, cargoUnits, loadCargo, unloadCargo } from "../src/game/fleet";
 import { INITIAL_BUSINESS, advanceBusinessDay, businessDailyExpenses, businessDailyIncome } from "../src/game/business";
 import { CAMPAIGN_CHAPTERS, campaignComplete, campaignProgress, campaignEnding, recordStoryChoice, completeCampaignChapter, relationshipStatus, INITIAL_CAMPAIGN } from "../src/game/campaign";
@@ -513,5 +513,24 @@ describe("cargo malformed-state protection", () => {
     expect(result?.fleet.cargo.rice).toBe(1);
     expect(result?.inventory.rice).toBe(2);
     expect(unloadCargo(valid, {}, "rice", Number.NaN)).toBeNull();
+  });
+});
+
+describe("average cost accounting and save migration", () => {
+  it("uses weighted-average acquisition cost for buys and realized sales", () => {
+    const market = { ...INITIAL_MARKET, inventory: { rice: 2 }, costBasis: { rice: 100 } };
+    const bought = applyPurchaseCostBasis(market, "rice", 1, 160);
+    expect(bought.costBasis?.rice).toBe(120);
+    expect(saleProfitAtAverageCost(bought, "rice", 1, 150)).toBe(30);
+    expect(saleProfitAtAverageCost(bought, "rice", 2, 300)).toBe(60);
+  });
+  it("migrates older saves and safely normalizes malformed market values", () => {
+    const migrated = migrateMarketState({ wallet: Number.NaN, inventory: { rice: 3.8, fish: -4, tea: Number.NaN }, transactions: Number.NaN } as any);
+    expect(migrated.wallet).toBe(INITIAL_MARKET.wallet);
+    expect(migrated.inventory.rice).toBe(3);
+    expect(migrated.inventory.fish).toBe(0);
+    expect(migrated.costBasis?.rice).toBe(120);
+    expect(migrated.transactions).toBe(0);
+    expect(migrateMarketState({ inventory: { rice: 1 }, costBasis: { rice: 250 } }).costBasis?.rice).toBe(250);
   });
 });

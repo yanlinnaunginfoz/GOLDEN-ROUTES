@@ -32,13 +32,16 @@ export type MarketState = {
   totalProfit: number;
   transactions: number;
   history?: MarketTransaction[];
+  /** Average acquisition price per inventory unit, retained across saves. */
+  costBasis?: Record<string, number>;
 };
 
 export const INITIAL_MARKET: MarketState = {
   wallet: 10000,
   inventory: { rice: 5, "tea-leaf": 2 },
   totalProfit: 0,
-  transactions: 0
+  transactions: 0,
+  costBasis: { rice: 120, "tea-leaf": 240 }
 };
 
 /** Adds a completed player trade while keeping the save history bounded. */
@@ -56,4 +59,49 @@ export function cityPrice(good: Good, city: string, day = 1): number {
   const seed = [...(good.id + city)].reduce((sum, char) => sum + char.charCodeAt(0), day * 17);
   const variation = 0.94 + ((seed * 9301 + 49297) % 1000) / 1000 * 0.12;
   return Math.max(1, Math.round(good.basePrice * local * variation));
+}
+
+/** Weighted-average unit acquisition price after a purchase. */
+export function applyPurchaseCostBasis(state: MarketState, goodId: string, quantity: number, unitPrice: number): MarketState {
+  if (!goodId || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(unitPrice) || unitPrice < 0) return state;
+  const oldQuantity = Math.max(0, Math.floor(state.inventory[goodId] ?? 0));
+  const oldBasis = state.costBasis?.[goodId] ?? GOODS.find(g => g.id === goodId)?.basePrice ?? unitPrice;
+  const nextQuantity = oldQuantity + Math.floor(quantity);
+  if (nextQuantity <= 0) return state;
+  const average = ((oldQuantity * oldBasis) + (Math.floor(quantity) * unitPrice)) / nextQuantity;
+  return { ...state, costBasis: { ...(state.costBasis ?? {}), [goodId]: average } };
+}
+
+/** Realized profit based on weighted-average acquisition cost rather than catalogue price. */
+export function saleProfitAtAverageCost(state: MarketState, goodId: string, quantity: number, revenue: number): number {
+  if (!goodId || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(revenue)) return 0;
+  const average = state.costBasis?.[goodId] ?? GOODS.find(g => g.id === goodId)?.basePrice ?? 0;
+  return revenue - average * Math.floor(quantity);
+}
+
+/** Normalize legacy save market fields; missing cost basis is seeded from the good's base price. */
+export function migrateMarketState(input?: Partial<MarketState> | null): MarketState {
+  const source = input ?? {};
+  const rawInventory = source.inventory && typeof source.inventory === "object" ? source.inventory : INITIAL_MARKET.inventory;
+  const inventory: Record<string, number> = {};
+  for (const [id, count] of Object.entries(rawInventory)) inventory[id] = Number.isFinite(count) && count > 0 ? Math.floor(count) : 0;
+  const rawBasis = source.costBasis && typeof source.costBasis === "object" ? source.costBasis : {};
+  const costBasis: Record<string, number> = {};
+  for (const [id, count] of Object.entries(inventory)) {
+    if (count > 0) {
+      const fallback = GOODS.find(g => g.id === id)?.basePrice ?? 0;
+      const basis = rawBasis[id];
+      costBasis[id] = Number.isFinite(basis) && basis >= 0 ? basis : fallback;
+    }
+  }
+  return {
+    ...INITIAL_MARKET,
+    ...source,
+    wallet: Number.isFinite(source.wallet) ? Math.max(0, source.wallet as number) : INITIAL_MARKET.wallet,
+    totalProfit: Number.isFinite(source.totalProfit) ? source.totalProfit as number : 0,
+    transactions: Number.isFinite(source.transactions) ? Math.max(0, Math.floor(source.transactions as number)) : 0,
+    inventory,
+    costBasis,
+    history: Array.isArray(source.history) ? source.history.slice(0, 100) : []
+  };
 }

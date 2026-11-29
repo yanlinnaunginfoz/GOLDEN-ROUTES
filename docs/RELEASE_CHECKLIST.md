@@ -6,13 +6,13 @@ This checklist separates automated checks from manual playtesting. Do not call t
 - [x] TypeScript project build (npm run build) passes in GitHub Actions.
 - [x] Production bundle is uploaded as a workflow artifact.
 - [x] PWA manifest, app icon, and offline service worker are present.
-- [x] Automated unit tests cover market goods and pricing, cargo capacity/load/unload and malformed save-state guards, business finance settlement, campaign progression, deterministic rival simulation, warehouse delivery, recurring logistics, and invalid-input guards.
-- [ ] Browser smoke tests cover all screens and critical actions.
+- [x] Automated unit tests cover market goods and pricing, average-cost profit accounting, save migration, cargo capacity/load/unload and malformed save-state guards, business finance settlement, campaign progression, deterministic rival simulation, warehouse delivery, recurring logistics, and invalid-input guards.
+- [ ] Browser smoke tests cover all screens and critical actions (requires deployed/browser session).
 - [ ] Lighthouse/PWA audit completed on a deployed HTTPS build.
 
 ## Manual gameplay
 - [ ] Create a trader profile in each of the three save slots.
-- [ ] Export and import a save; confirm all profile, market, fleet, business, campaign, and rival state survives.
+- [ ] Export and import a save; confirm all profile, market (including migrated average cost), fleet, business, campaign, and rival state survives.
 - [ ] Buy and sell every good in all six cities; confirm price and event calculations.
 - [ ] Load cargo to capacity, reject excess loading, unload, travel, and sell after arrival.
 - [ ] Purchase, upgrade, repair, and switch each vehicle type.

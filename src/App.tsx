@@ -1,6 +1,6 @@
 import { useEffect, useState, type ChangeEvent } from "react";
 import PhaserWorldMap from "./game/PhaserWorldMap";
-import { GOODS, INITIAL_MARKET, cityPrice, recordMarketTransaction, type MarketState } from "./game/economy";
+import { GOODS, INITIAL_MARKET, cityPrice, recordMarketTransaction, applyPurchaseCostBasis, saleProfitAtAverageCost, migrateMarketState, type MarketState } from "./game/economy";
 import { TRANSPORTS, journeyQuote, journeyEvent, type TransportMode } from "./game/transport";
 import { INITIAL_FLEET, VEHICLE_CATALOG, cargoUnits, loadCargo, unloadCargo, selectedVehicle, type FleetState } from "./game/fleet";
 import { INITIAL_BUSINESS, BUSINESS_CATALOG, EMPLOYEE_CATALOG, businessDailyIncome, businessDailyExpenses, advanceBusinessDay, type BusinessState, type BusinessType, type EmployeeRole } from "./game/business";
@@ -33,10 +33,10 @@ function readProfile(slot = 1): Profile | null {
     const saved = JSON.parse(raw) as Profile;
     const vehicles = saved.fleet?.vehicles?.length ? saved.fleet.vehicles : INITIAL_FLEET.vehicles;
     const selectedVehicleId = vehicles.some(vehicle => vehicle.id === saved.fleet?.selectedVehicleId) ? saved.fleet!.selectedVehicleId : vehicles[0].id;
-    return { ...saved, logistics: { ...INITIAL_LOGISTICS, ...(saved.logistics ?? {}), routes: saved.logistics?.routes ?? [], shipments: saved.logistics?.shipments ?? [], warehouses: saved.logistics?.warehouses ?? {} }, saveVersion: 9, business: { ...INITIAL_BUSINESS, ...(saved.business ?? {}), buildings: saved.business?.buildings ?? [], employees: saved.business?.employees ?? [] }, worldDay: saved.worldDay ?? 1, visitedCities: saved.visitedCities?.length ? saved.visitedCities : [saved.currentCity ?? "Yangon"], campaign: { ...INITIAL_CAMPAIGN, ...(saved.campaign ?? {}), completed: saved.campaign?.completed ?? [] }, rivals: { ...INITIAL_RIVALS, ...(saved.rivals ?? {}), traders: (saved.rivals?.traders ?? INITIAL_RIVALS.traders).map(trader => ({ ...trader, inventory: trader.inventory ?? {}, goodsBought: trader.goodsBought ?? 0, goodsSold: trader.goodsSold ?? 0, lastTrade: trader.lastTrade ?? "No recent trade" })) }, fleet: { ...INITIAL_FLEET, ...(saved.fleet ?? {}), vehicles: vehicles.map(vehicle => ({ ...vehicle, level: vehicle.level ?? 1 })), selectedVehicleId, cargo: { ...INITIAL_FLEET.cargo, ...(saved.fleet?.cargo ?? {}) } }, market: { ...INITIAL_MARKET, ...(saved.market ?? {}), history: saved.market?.history ?? [], inventory: { ...INITIAL_MARKET.inventory, ...(saved.market?.inventory ?? {}) } } };
+    return { ...saved, logistics: { ...INITIAL_LOGISTICS, ...(saved.logistics ?? {}), routes: saved.logistics?.routes ?? [], shipments: saved.logistics?.shipments ?? [], warehouses: saved.logistics?.warehouses ?? {} }, saveVersion: 10, business: { ...INITIAL_BUSINESS, ...(saved.business ?? {}), buildings: saved.business?.buildings ?? [], employees: saved.business?.employees ?? [] }, worldDay: saved.worldDay ?? 1, visitedCities: saved.visitedCities?.length ? saved.visitedCities : [saved.currentCity ?? "Yangon"], campaign: { ...INITIAL_CAMPAIGN, ...(saved.campaign ?? {}), completed: saved.campaign?.completed ?? [] }, rivals: { ...INITIAL_RIVALS, ...(saved.rivals ?? {}), traders: (saved.rivals?.traders ?? INITIAL_RIVALS.traders).map(trader => ({ ...trader, inventory: trader.inventory ?? {}, goodsBought: trader.goodsBought ?? 0, goodsSold: trader.goodsSold ?? 0, lastTrade: trader.lastTrade ?? "No recent trade" })) }, fleet: { ...INITIAL_FLEET, ...(saved.fleet ?? {}), vehicles: vehicles.map(vehicle => ({ ...vehicle, level: vehicle.level ?? 1 })), selectedVehicleId, cargo: { ...INITIAL_FLEET.cargo, ...(saved.fleet?.cargo ?? {}) } }, market: migrateMarketState(saved.market) };
   } catch { return null; }
 }
-function persist(profile: Profile, slot = 1) { localStorage.setItem(slotKey(slot), JSON.stringify({ ...profile, saveVersion: 9 })); }
+function persist(profile: Profile, slot = 1) { localStorage.setItem(slotKey(slot), JSON.stringify({ ...profile, saveVersion: 10 })); }
 
 export default function App() {
   const [screen, setScreen] = useState<"menu" | "new-game" | "map" | "market" | "journey" | "garage" | "business" | "campaign" | "travel" | "rivals" | "codex">("menu");
@@ -101,10 +101,12 @@ export default function App() {
     reader.onload = () => {
       try {
         const imported = JSON.parse(String(reader.result)) as Profile;
-        if (!imported.traderName || !imported.companyName || !imported.market || typeof imported.market.wallet !== "number") throw new Error("Invalid save file");
+        if (!imported.traderName || !imported.companyName || !imported.market || !imported.market.inventory || typeof imported.market.inventory !== "object") throw new Error("Invalid save file");
+        imported.market = migrateMarketState(imported.market);
         persist(imported, activeSlot);
         const saved = readProfile(activeSlot);
         if (!saved) throw new Error("Could not read imported save");
+        persist(saved, activeSlot);
         setProfile(saved); setTraderName(saved.traderName); setCompanyName(saved.companyName); setAvatar(saved.avatar ?? AVATAR_CHOICES[0]);
         setMarket(saved.market ?? INITIAL_MARKET); setFleet(saved.fleet ?? INITIAL_FLEET);
         setBusiness(saved.business ?? INITIAL_BUSINESS); setWorldDay(saved.worldDay ?? 1);
@@ -281,14 +283,14 @@ export default function App() {
       if (market.wallet < price) { setNotice("Not enough coins for this purchase."); return; }
       const nextWallet = market.wallet - price;
       const entry = { id: `${worldDay}-${market.transactions + 1}-${goodId}-buy`, day: worldDay, city: selectedCity, goodId, goodName: good.name, action: "buy" as const, quantity: 1, unitPrice: price, total: price, walletAfter: nextWallet };
-      const next = recordMarketTransaction({ ...market, wallet: nextWallet, inventory: { ...market.inventory, [goodId]: owned + 1 } }, entry);
+      const purchaseState = applyPurchaseCostBasis({ ...market, inventory: { ...market.inventory, [goodId]: owned + 1 } }, goodId, 1, price); const next = recordMarketTransaction({ ...purchaseState, wallet: nextWallet, inventory: { ...market.inventory, [goodId]: owned + 1 } }, entry);
       const nextRivals = { ...rivals, activity: [...(rivals.activity ?? []), { day: worldDay, city: selectedCity, goodId, action: "buy" as const, quantity: 1 }].filter(entry => entry.day > worldDay - 7).slice(-300) }; updateSave(next, selectedCity, profile, nextRivals); setNotice(`Bought 1 ${good.name} for ${price.toLocaleString()} coins.`);
     } else {
       if (owned < 1) { setNotice("You do not have this item in your inventory."); return; }
       const revenue = Math.round(price * 0.9);
       const nextWallet = market.wallet + revenue;
       const entry = { id: `${worldDay}-${market.transactions + 1}-${goodId}-sell`, day: worldDay, city: selectedCity, goodId, goodName: good.name, action: "sell" as const, quantity: 1, unitPrice: revenue, total: revenue, walletAfter: nextWallet };
-      const next = recordMarketTransaction({ ...market, wallet: nextWallet, inventory: { ...market.inventory, [goodId]: owned - 1 }, totalProfit: market.totalProfit + revenue - good.basePrice }, entry);
+      const next = recordMarketTransaction({ ...market, wallet: nextWallet, inventory: { ...market.inventory, [goodId]: owned - 1 }, totalProfit: market.totalProfit + saleProfitAtAverageCost(market, goodId, 1, revenue) }, entry);
       const nextRivals = { ...rivals, activity: [...(rivals.activity ?? []), { day: worldDay, city: selectedCity, goodId, action: "sell" as const, quantity: 1 }].filter(entry => entry.day > worldDay - 7).slice(-300) }; const nextCampaign = recordContractSale(campaign, selectedCity, goodId, 1); setCampaign(nextCampaign); if (profile && nextCampaign !== campaign) { const saved = { ...profile, campaign: nextCampaign, market: next, selectedCity, rivals: nextRivals, saveVersion: 9 }; persist(saved, activeSlot); setProfile(saved); } else updateSave(next, selectedCity, profile, nextRivals); setNotice(`Sold 1 ${good.name} for ${revenue.toLocaleString()} coins.` + (nextCampaign !== campaign ? " Contract delivery progress updated." : ""));
     }
   }

@@ -233,3 +233,20 @@ input:focus{border-color:#e7c879}.full-button{width:100%;margin-top:16px}
 
 /* Competitive city trade contracts */
 .contract-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0 24px}.contract-active-card{max-width:760px;margin:12px 0 24px;border-color:#d7b66a99;background:linear-gradient(135deg,#d7b66a18,#07151cdd)}.contract-details{display:flex;flex-wrap:wrap;gap:8px}.contract-details span{padding:7px 9px;border:1px solid #d7b66a33;background:#ffffff08;color:#d9c99f;font-size:9px;letter-spacing:.5px}@media(max-width:800px){.contract-grid{grid-template-columns:1fr}}
+
+/* Responsive usability pass: touch targets, readable small-screen trade and save panels. */
+@media(max-width:760px){
+  .save-slot-list{grid-template-columns:1fr;gap:8px}
+  .save-slot{min-height:58px;flex-direction:row;align-items:center;justify-content:space-between}
+  .save-slot small{max-width:55%}
+  .market-panel,.garage-panel,.business-panel,.campaign-panel{padding-left:12px;padding-right:12px}
+  .trade-actions button,.fleet-select,.save-tool-button{min-height:44px}
+  .good-card{overflow-wrap:anywhere}
+}
+@media(max-width:380px){
+  .goods-grid{grid-template-columns:1fr}
+  .economy-strip{grid-template-columns:1fr}
+  .economy-strip>div{flex-direction:row;justify-content:space-between;align-items:center}
+  .transaction-row{gap:7px;padding:9px}
+  .menu-actions{gap:8px}
+}
