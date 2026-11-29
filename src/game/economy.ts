@@ -64,11 +64,14 @@ export function cityPrice(good: Good, city: string, day = 1): number {
 /** Weighted-average unit acquisition price after a purchase. */
 export function applyPurchaseCostBasis(state: MarketState, goodId: string, quantity: number, unitPrice: number): MarketState {
   if (!goodId || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(unitPrice) || unitPrice < 0) return state;
+  const units = Math.floor(quantity);
+  if (units <= 0 || !Number.isSafeInteger(units)) return state;
   const oldQuantity = Math.max(0, Math.floor(state.inventory[goodId] ?? 0));
   const oldBasis = state.costBasis?.[goodId] ?? GOODS.find(g => g.id === goodId)?.basePrice ?? unitPrice;
-  const nextQuantity = oldQuantity + Math.floor(quantity);
-  if (nextQuantity <= 0) return state;
-  const average = ((oldQuantity * oldBasis) + (Math.floor(quantity) * unitPrice)) / nextQuantity;
+  const nextQuantity = oldQuantity + units;
+  if (!Number.isSafeInteger(nextQuantity) || nextQuantity <= 0 || !Number.isFinite(oldBasis) || oldBasis < 0) return state;
+  const average = ((oldQuantity * oldBasis) + (units * unitPrice)) / nextQuantity;
+  if (!Number.isFinite(average)) return state;
   return { ...state, costBasis: { ...(state.costBasis ?? {}), [goodId]: average } };
 }
 
