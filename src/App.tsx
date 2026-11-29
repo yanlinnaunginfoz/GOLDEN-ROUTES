@@ -101,11 +101,14 @@ export default function App() {
   function importSave(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
+    if (file.size > 1024 * 1024) { setNotice("Save file is too large (maximum 1 MB)."); event.target.value = ""; return; }
     const reader = new FileReader();
     reader.onload = () => {
       try {
         const imported = JSON.parse(String(reader.result)) as Profile;
-        if (!imported.traderName || !imported.companyName || !imported.market || !imported.market.inventory || typeof imported.market.inventory !== "object") throw new Error("Invalid save file");
+        if (!imported || typeof imported !== "object" || typeof imported.traderName !== "string" || !imported.traderName.trim() || typeof imported.companyName !== "string" || !imported.companyName.trim() || !imported.market || typeof imported.market !== "object" || !imported.market.inventory || typeof imported.market.inventory !== "object" || Array.isArray(imported.market.inventory) || !Number.isFinite(imported.market.wallet) || imported.market.wallet < 0) throw new Error("Invalid save file");
+        for (const [id, quantity] of Object.entries(imported.market.inventory)) if (!id || typeof quantity !== "number" || !Number.isFinite(quantity) || quantity < 0) throw new Error("Invalid inventory");
+        if (imported.market.costBasis && Object.values(imported.market.costBasis).some(value => typeof value !== "number" || !Number.isFinite(value) || value < 0)) throw new Error("Invalid cost basis");
         imported.market = migrateMarketState(imported.market);
         persist(imported, activeSlot);
         const saved = readProfile(activeSlot);
