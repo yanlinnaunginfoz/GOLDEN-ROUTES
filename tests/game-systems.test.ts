@@ -54,7 +54,8 @@ describe("player transaction history", () => {
     const valid = { id: "1", day: 1, city: "Yangon", goodId: "rice", goodName: "Rice Sack", action: "buy" as const, quantity: 1, unitPrice: 120, total: 120, walletAfter: 9880 };
     const migrated = migrateMarketState({ ...INITIAL_MARKET, history: [valid, { ...valid, total: -1 }, { ...valid, action: "bad" }, null] as any });
     expect(migrated.history).toEqual([valid]);
-  });\n  it("records newest trades first and increments the transaction counter", () => {
+  });
+  it("records newest trades first and increments the transaction counter", () => {
     const entry = { id: "1-1-rice-buy", day: 1, city: "Yangon", goodId: "rice", goodName: "Rice Sack", action: "buy" as const, quantity: 1, unitPrice: 120, total: 120, walletAfter: 9880 };
     const next = recordMarketTransaction(INITIAL_MARKET, entry);
     expect(next.transactions).toBe(1);
