@@ -469,7 +469,7 @@ export default function App() {
         <div className="travel-landscape"><div className="travel-sun"/><div className="travel-hills"/><div className="travel-track"/><div className="travel-vehicle">{travelReport.mode === "boat" ? "🚢" : travelReport.mode === "train" ? "🚆" : "🚚"}</div></div>
         <p className="travel-status">YOUR CARGO IS ON THE WAY</p>
         <div className="journey-summary"><span>ESTIMATED GAME TIME</span><strong>{travelReport.hours} HOURS</strong></div>
-        <div className="journey-summary"><span>JOURNEY COST PAID</span><strong>🪙 {travelReport.fare.toLocaleString()}</strong></div>
+        <div className="journey-summary"><span>JOURNEY COST PAID</span><strong>💰 {travelReport.fare.toLocaleString()} ကျပ်</strong></div>
         <p className="market-footnote">Travel event: {travelReport.eventTitle} — {travelReport.eventDescription}</p>
       </section>}
       {screen === "campaign" && <section className="market-panel campaign-panel">
@@ -486,7 +486,7 @@ export default function App() {
             <h3>{currentMissionEvent.title}</h3><p>{currentMissionEvent.description}</p>
             <div className="campaign-progress"><span style={{ width: (missionEventProgress(currentMissionEvent, campaignStats) * 100) + "%" }} /></div>
             <small>{Math.round(missionEventProgress(currentMissionEvent, campaignStats) * 100)}% OBJECTIVE COMPLETE · {currentMissionEvent.metric.toUpperCase()} {currentMissionEvent.target}</small>
-            <div className="mission-reward">🪙 {currentMissionEvent.reward.toLocaleString()} · +{currentMissionEvent.relationshipReward} {currentMissionEvent.relationship.toUpperCase()} RELATIONSHIP</div>
+            <div className="mission-reward">💰 {currentMissionEvent.reward.toLocaleString()} ကျပ် · +{currentMissionEvent.relationshipReward} {currentMissionEvent.relationship.toUpperCase()} RELATIONSHIP</div>
             {currentMissionEvent.kind === "shortage" && <small>SHORTAGE PRICE BONUS: +25% for {currentMissionEvent.goodId} in {currentMissionEvent.city}</small>}
             {currentMissionEvent.kind === "weather" && <small>WEATHER EFFECT: +15% journey fare when travelling to {currentMissionEvent.city}</small>}
             <button className="fleet-select" disabled={missionEventClaimed(campaign, currentMissionEvent) || missionEventProgress(currentMissionEvent, campaignStats) < 1} onClick={claimDailyMissionEvent}>{missionEventClaimed(campaign, currentMissionEvent) ? "EVENT REWARD CLAIMED" : missionEventProgress(currentMissionEvent, campaignStats) >= 1 ? "CLAIM EVENT REWARD" : "EVENT IN PROGRESS"}</button>
@@ -500,14 +500,14 @@ export default function App() {
               <h3>{contract.title}</h3><p>{contract.description}</p>
               <div className="contract-details"><span>📍 {contract.city}</span><span>📦 {contract.goodName} · {campaign.activeContract?.delivered ?? 0}/{contract.target}</span><span>⚔️ Rival: {contract.rival}</span></div>
               <div className="campaign-progress"><span style={{ width: (progress * 100) + "%" }} /></div>
-              <div className="mission-reward">🪙 {contract.reward.toLocaleString()} · +1 REPUTATION · +1 {contract.relationship.toUpperCase()}</div>
+              <div className="mission-reward">💰 {contract.reward.toLocaleString()} ကျပ် · +1 REPUTATION · +1 {contract.relationship.toUpperCase()}</div>
               <button className="fleet-select" disabled={progress < 1} onClick={claimActiveContract}>{progress >= 1 ? "CLAIM CONTRACT REWARD" : "DELIVER GOODS TO " + contract.city.toUpperCase()}</button>
             </article>;
           })() : <div className="contract-grid">{TRADE_CONTRACTS.filter(contract => !tradeContractClaimed(campaign, contract.id)).map(contract => <article className="mission-card" key={contract.id}>
             <div className="mission-topline"><span>{contractUnlocked(campaign, contract) ? "OPEN BID" : "LOCKED CONTRACT"} · {contract.city.toUpperCase()}</span><strong>RIVAL: {contract.rival.toUpperCase()}</strong></div>
             <h3>{contract.title}</h3><p>{contract.description}</p>
             <div className="contract-details"><span>📦 {contract.goodName} × {contract.target}</span><span>📍 Sell in {contract.city}</span></div>
-            <div className="mission-reward">🪙 {contract.reward.toLocaleString()} · +1 REPUTATION</div>
+            <div className="mission-reward">💰 {contract.reward.toLocaleString()} · +1 REPUTATION</div>
             <button className="fleet-select" disabled={!!campaign.activeContract} onClick={() => acceptContract(contract.id)}>ACCEPT CONTRACT</button>
           </article>)}</div>}
           <div className="eyebrow garage-subhead">CHARACTER MISSIONS</div>
@@ -520,14 +520,14 @@ export default function App() {
               <h3>{mission.title}</h3><p>{mission.description}</p>
               <div className="campaign-progress"><span style={{ width: (completed ? 100 : progress * 100) + "%" }} /></div>
               <small>{completed ? "MISSION REWARD CLAIMED" : unlocked ? Math.round(progress * 100) + "% COMPLETE" : "UNLOCKS AFTER CHAPTER " + mission.unlockChapter}</small>
-              <div className="mission-reward">🪙 {mission.reward.toLocaleString()} · +{mission.relationshipReward} RELATIONSHIP</div>
+              <div className="mission-reward">💰 {mission.reward.toLocaleString()} ကျပ် · +{mission.relationshipReward} RELATIONSHIP</div>
               <button className="fleet-select" disabled={!unlocked || progress < 1 || completed} onClick={() => claimMission(mission.id)}>{completed ? "REWARD CLAIMED" : progress >= 1 && unlocked ? "CLAIM MISSION REWARD" : "MISSION IN PROGRESS"}</button>
             </article>;
           })}</div>
           {!dialogueNodeId && <button className="secondary-button" onClick={openChapterDialogue}>TALK TO {activeChapter.mentor.toUpperCase()} · STORY BRIEFING</button>}
           {activeDialogueNode && <div className="dialogue-panel" role="region" aria-label="Campaign character dialogue"><div className="dialogue-character"><span className="dialogue-portrait">{activeDialogueNode.portrait}</span><div><span className="eyebrow">CAMPAIGN CONVERSATION</span><strong>{activeDialogueNode.speaker}</strong></div></div><p className="dialogue-text">{activeDialogueNode.text}</p>{activeDialogueNode.choices ? <div className="dialogue-choices">{activeDialogueNode.choices.map(choice => <button className="secondary-button" key={choice.id} onClick={() => advanceDialogue(choice.next, choice.id)}>{choice.label}</button>)}</div> : <button className="primary-button full-button" onClick={() => advanceDialogue(activeDialogueNode.next)}>{activeDialogueNode.next ? "CONTINUE CONVERSATION →" : "CLOSE CONVERSATION"}</button>}</div>}
           <div className="campaign-objective"><span>CHAPTER {activeChapter.id} OBJECTIVE</span><strong>{activeChapter.objective}</strong><div className="campaign-progress"><span style={{ width: (campaignProgress(activeChapter, campaignStats) * 100) + "%" }} /></div><small>{Math.round(campaignProgress(activeChapter, campaignStats) * 100)}% COMPLETE</small></div>
-          <div className="journey-summary"><span>CHAPTER REWARD</span><strong>🪙 {(activeChapter.reward + campaignRelationshipRewardBonus(campaign, activeChapter.reward)).toLocaleString()}</strong><small>BASE {activeChapter.reward.toLocaleString()} + TRUST BONUS {campaignRelationshipRewardBonus(campaign, activeChapter.reward).toLocaleString()}</small></div>
+          <div className="journey-summary"><span>CHAPTER REWARD</span><strong>💰 {(activeChapter.reward + campaignRelationshipRewardBonus(campaign, activeChapter.reward)).toLocaleString()} ကျပ်</strong><small>BASE {activeChapter.reward.toLocaleString()} + TRUST BONUS {campaignRelationshipRewardBonus(campaign, activeChapter.reward).toLocaleString()}</small></div>
           <button className="primary-button full-button" disabled={!campaignComplete(activeChapter, campaignStats)} onClick={claimCampaignReward}>CLAIM REWARD & CONTINUE →</button>
         </> : <><p className="campaign-story">You have completed the eight-chapter campaign. Your company is free to trade across all six cities and grow without story restrictions.</p><div className="campaign-objective"><span>YOUR STORY ENDING</span><strong>{campaignEnding(campaign).title}</strong><p>{campaignEnding(campaign).description}</p></div><div className="mission-grid">{Object.entries(campaign.relationships ?? {}).map(([character, score]) => <article className="mission-card" key={character}><div className="mission-topline"><span>PARTNER</span><strong>{relationshipStatus(score)}</strong></div><h3>{character}</h3><div className="campaign-progress"><span style={{ width: (Math.max(0, Math.min(10, score)) * 10) + "%" }} /></div><small>TRUST {score}/10</small></article>)}</div><div className="campaign-objective"><strong>FREE TRADING MODE UNLOCKED</strong><small>All chapters completed</small></div></>}
         <div className="eyebrow garage-subhead">CHAPTER JOURNAL</div>
