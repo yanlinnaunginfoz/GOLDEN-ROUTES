@@ -4,6 +4,18 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class TradingMathTest {
+    @Test fun purchaseQuantityRespectsRemainingInventoryCapacity() {
+        assertEquals(5, TradingMath.purchaseUnits(10, 999_995, 1_000_000))
+    }
+
+    @Test fun purchaseQuantityReturnsZeroAtInventoryLimit() {
+        assertEquals(0, TradingMath.purchaseUnits(10, 1_000_000, 1_000_000))
+    }
+
+    @Test fun purchaseQuantityDoesNotChangeNormalBatch() {
+        assertEquals(10, TradingMath.purchaseUnits(10, 25, 1_000_000))
+    }
+
     @Test fun safeAddSaturatesPositiveOverflow() {
         assertEquals(Long.MAX_VALUE, TradingMath.safeAdd(Long.MAX_VALUE - 2, 5))
     }

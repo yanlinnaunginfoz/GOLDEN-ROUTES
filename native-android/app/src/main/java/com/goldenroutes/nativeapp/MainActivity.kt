@@ -83,7 +83,7 @@ private fun NativeGame(context: Context) {
     }
     fun buy(i: Int) {
         val unitPrice = price(i, city)
-        val units = tradeQuantity.coerceAtMost(1_000_000 - quantities[i])
+        val units = TradingMath.purchaseUnits(tradeQuantity, quantities[i], 1_000_000)
         if (units <= 0) { status = "ကုန်ပစ္စည်းအများဆုံး ပမာဏသို့ ရောက်နေပါပြီ။"; return }
         if (unitPrice > Long.MAX_VALUE / units.toLong()) { status = "ဝယ်ယူမှုတန်ဖိုး ကန့်သတ်ချက် ကျော်လွန်နေပါသည်။"; return }
         val totalCost = unitPrice * units.toLong()
@@ -263,10 +263,13 @@ private fun NativeGame(context: Context) {
                     LazyColumn {
                         itemsIndexed(goods) { i,item ->
                             val p=price(i,city)
+                            val buyUnits = TradingMath.purchaseUnits(tradeQuantity, quantities[i], 1_000_000)
                             Card(Modifier.fillMaxWidth().padding(vertical=4.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF233746))) {
                                 Row(Modifier.padding(10.dp),verticalAlignment=Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)){ Text(item,color=Color.White,fontWeight=FontWeight.Bold); Text(fmt(p),color=Color(0xFFFFC857)); Text("ပိုင်ဆိုင်မှု: ${quantities[i]} ခု",color=Color.LightGray,fontSize=11.sp) }
-                                    Button(onClick={buy(i)},enabled=wallet >= p * tradeQuantity.toLong() && quantities[i]<1_000_000){Text("$tradeQuantity ခု ဝယ်")}
+                                    Button(onClick={buy(i)},enabled=buyUnits > 0 && wallet >= p * buyUnits.toLong()){
+                                        Text(if (buyUnits == 0) "ပမာဏပြည့်" else "$buyUnits ခု ဝယ်")
+                                    }
                                 }
                             }
                         }
