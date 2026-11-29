@@ -64,7 +64,8 @@ private fun NativeGame(context: Context) {
     val quantities = remember { mutableStateListOf<Int>().apply { goods.indices.forEach { add(SaveMigration.inventory(prefs.getInt("qty_$it", 0), prefs.getLong("basis_$it", 0L)).quantity) } } }
     val bases = remember { mutableStateListOf<Long>().apply { goods.indices.forEach { add(SaveMigration.inventory(prefs.getInt("qty_$it", 0), prefs.getLong("basis_$it", 0L)).costBasis) } } }
     var screen by remember { mutableStateOf("map") }
-    var tradeQuantity by remember { mutableIntStateOf(1) }\n    var dialogueRefresh by remember { mutableIntStateOf(0) }
+    var tradeQuantity by remember { mutableIntStateOf(1) }
+    var dialogueRefresh by remember { mutableIntStateOf(0) }
     var status by remember { mutableStateOf("ကုန်သွယ်ခရီးကို စတင်ပါ။") }
     var trades by remember { mutableIntStateOf(prefs.getInt("trades", 0).coerceAtLeast(0)) }
     var realized by remember { mutableLongStateOf(prefs.getLong("realized", 0L)) }
