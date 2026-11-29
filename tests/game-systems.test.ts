@@ -36,8 +36,10 @@ describe("market economy", () => {
   it("ignores fractional, unsafe, or overflowing purchase quantities", () => {
     const state = { ...INITIAL_MARKET, inventory: { rice: 0 }, costBasis: {} };
     expect(applyPurchaseCostBasis(state, "rice", 0.5, 120)).toBe(state);
+    expect(applyPurchaseCostBasis(state, "rice", 1.5, 120)).toBe(state);
     expect(applyPurchaseCostBasis(state, "rice", Number.MAX_SAFE_INTEGER + 1, 120)).toBe(state);
     expect(applyPurchaseCostBasis(state, "rice", 1, Number.MAX_VALUE)).toBe(state);
+    expect(applyPurchaseCostBasis(state, "rice", 1, 120.5)).toBe(state);
   });
   it("updates weighted-average cost basis on purchases and calculates realized profit", () => {
     const bought = applyPurchaseCostBasis({ ...INITIAL_MARKET, inventory: { rice: 2 }, costBasis: { rice: 100 } }, "rice", 2, 200);
@@ -51,6 +53,9 @@ describe("market economy", () => {
     expect(applySaleCostBasis(state, "rice", 2)).toMatchObject({ inventory: { rice: 0 }, costBasis: {} });
     expect(applySaleCostBasis(state, "rice", 3)).toBe(state);
     expect(applySaleCostBasis(state, "rice", 0)).toBe(state);
+    expect(applySaleCostBasis(state, "rice", 1.5)).toBe(state);
+    expect(saleProfitAtAverageCost(state, "rice", 1.5, 100)).toBe(0);
+    expect(saleProfitAtAverageCost(state, "rice", 1, -1)).toBe(0);
   });
   it("starts with the intended player funds and stock", () => {
     expect(INITIAL_MARKET.wallet).toBe(10000);

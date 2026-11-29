@@ -63,8 +63,8 @@ export function cityPrice(good: Good, city: string, day = 1): number {
 
 /** Weighted-average unit acquisition price after a purchase. */
 export function applyPurchaseCostBasis(state: MarketState, goodId: string, quantity: number, unitPrice: number): MarketState {
-  if (!goodId || !Number.isFinite(quantity) || quantity <= 0 || !Number.isSafeInteger(unitPrice) || unitPrice < 0) return state;
-  const units = Math.floor(quantity);
+  if (!goodId || !Number.isSafeInteger(quantity) || quantity <= 0 || !Number.isSafeInteger(unitPrice) || unitPrice < 0) return state;
+  const units = quantity;
   if (units <= 0 || !Number.isSafeInteger(units)) return state;
   const oldQuantity = Math.max(0, Math.floor(state.inventory[goodId] ?? 0));
   const oldBasis = state.costBasis?.[goodId] ?? GOODS.find(g => g.id === goodId)?.basePrice ?? unitPrice;
@@ -77,8 +77,8 @@ export function applyPurchaseCostBasis(state: MarketState, goodId: string, quant
 
 /** Decrements inventory on sale and removes stale cost basis when stock is exhausted. */
 export function applySaleCostBasis(state: MarketState, goodId: string, quantity: number): MarketState {
-  if (!goodId || !Number.isFinite(quantity) || quantity <= 0) return state;
-  const units = Math.floor(quantity);
+  if (!goodId || !Number.isSafeInteger(quantity) || quantity <= 0) return state;
+  const units = quantity;
   if (units <= 0) return state;
   const owned = Math.max(0, Math.floor(state.inventory?.[goodId] ?? 0));
   if (units > owned) return state;
@@ -91,9 +91,11 @@ export function applySaleCostBasis(state: MarketState, goodId: string, quantity:
 
 /** Realized profit based on weighted-average acquisition cost rather than catalogue price. */
 export function saleProfitAtAverageCost(state: MarketState, goodId: string, quantity: number, revenue: number): number {
-  if (!goodId || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(revenue)) return 0;
+  if (!goodId || !Number.isSafeInteger(quantity) || quantity <= 0 || !Number.isSafeInteger(revenue) || revenue < 0) return 0;
   const average = state.costBasis?.[goodId] ?? GOODS.find(g => g.id === goodId)?.basePrice ?? 0;
-  return revenue - average * Math.floor(quantity);
+  if (!Number.isFinite(average) || average < 0) return 0;
+  const cost = average * quantity;
+  return Number.isFinite(cost) ? revenue - cost : 0;
 }
 
 /** Normalize legacy save market fields; missing cost basis is seeded from the good's base price. */
