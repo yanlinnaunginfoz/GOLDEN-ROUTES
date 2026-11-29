@@ -59,3 +59,10 @@ export function claimTradeContract(state: CampaignState): CampaignState {
     relationships: { ...relationships, [contract.relationship]: Math.min(10, (relationships[contract.relationship] ?? 0) + 1) }
   };
 }
+
+/** Relationship with the contract partner increases payout, capped at 20%. */
+export function contractRelationshipBonus(state: CampaignState, contract: TradeContract): number {
+  const score = Math.max(0, Math.min(10, state.relationships?.[contract.relationship] ?? 0));
+  const reward = Math.max(0, Number.isFinite(contract.reward) ? contract.reward : 0);
+  return Math.floor(reward * Math.min(0.2, score * 0.02));
+}

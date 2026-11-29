@@ -14,7 +14,7 @@ import { GAME_CHARACTERS } from "./game/characters";
 import { getChapterDialogue, getDialogueNode } from "./game/dialogue";
 import { CHARACTER_MISSIONS, characterMissionAvailable, characterMissionProgress, claimCharacterMission } from "./game/missions";
 import { missionEventForDay, missionEventProgress, missionEventClaimed, claimMissionEvent, missionEventPriceMultiplier, missionEventJourneyMultiplier } from "./game/missionEvents";
-import { TRADE_CONTRACTS, activeTradeContract, acceptTradeContract, recordContractSale, tradeContractProgress, tradeContractClaimed, claimTradeContract } from "./game/contracts";
+import { TRADE_CONTRACTS, activeTradeContract, acceptTradeContract, recordContractSale, tradeContractProgress, tradeContractClaimed, claimTradeContract, contractRelationshipBonus } from "./game/contracts";
 import { INITIAL_LOGISTICS, dispatchShipment, advanceLogisticsOperations, totalWarehouseUnits, warehouseCapacity, withdrawWarehouseGoods, createRecurringRoute, setRecurringRouteActive, type LogisticsState } from "./game/logistics";
 
 type Profile = { cityQuestState?: CityQuestState; exploredStops?: string[]; traderName: string; companyName: string; avatar?: string; selectedCity?: string; currentCity?: string; market?: MarketState; fleet?: FleetState; business?: BusinessState; worldDay?: number; visitedCities?: string[]; campaign?: CampaignState; rivals?: RivalState; logistics?: LogisticsState; saveVersion?: number };
@@ -342,11 +342,13 @@ export default function App() {
   function claimActiveContract() {
     const contract = activeTradeContract(campaign);
     if (!contract || tradeContractProgress(campaign) < 1) return;
+    const bonus = contractRelationshipBonus(campaign, contract);
+    const totalReward = contract.reward + bonus;
     const nextCampaign = claimTradeContract(campaign);
-    const nextMarket = { ...market, wallet: market.wallet + contract.reward };
+    const nextMarket = { ...market, wallet: market.wallet + totalReward };
     setCampaign(nextCampaign); setMarket(nextMarket);
     if (profile) { const next = { ...profile, campaign: nextCampaign, market: nextMarket, saveVersion: 10 }; persist(next, activeSlot); setProfile(next); }
-    setNotice("Contract completed: " + contract.title + ". " + contract.reward.toLocaleString() + " coins, reputation and relationship earned.");
+    setNotice("Contract completed: " + contract.title + ". " + totalReward.toLocaleString() + " coins (" + bonus.toLocaleString() + " partner bonus), reputation and relationship earned.");
   }
   function claimCampaignReward() {
     if (!activeChapter || !campaignComplete(activeChapter, campaignStats)) return;

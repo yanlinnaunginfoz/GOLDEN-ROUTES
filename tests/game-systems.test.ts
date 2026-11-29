@@ -9,7 +9,7 @@ import { journeyQuote } from "../src/game/transport";
 import { getChapterDialogue, getDialogueNode } from "../src/game/dialogue";
 import { CHARACTER_MISSIONS, characterMissionAvailable, characterMissionProgress, claimCharacterMission } from "../src/game/missions";
 import { missionEventForDay, missionEventProgress, missionEventClaimed, claimMissionEvent, missionEventPriceMultiplier, missionEventJourneyMultiplier } from "../src/game/missionEvents";
-import { TRADE_CONTRACTS, activeTradeContract, acceptTradeContract, recordContractSale, tradeContractProgress, tradeContractClaimed, claimTradeContract } from "../src/game/contracts";
+import { TRADE_CONTRACTS, activeTradeContract, acceptTradeContract, recordContractSale, tradeContractProgress, tradeContractClaimed, claimTradeContract, contractRelationshipBonus } from "../src/game/contracts";
 
 describe("market economy", () => {
   it("defines twenty unique goods with positive base prices", () => {
@@ -556,4 +556,18 @@ describe("relationship chapter reward bonus",()=>{
   expect(campaignRelationshipRewardBonus({...INITIAL_CAMPAIGN,relationships:{"U Ba Than":-5}},1000)).toBe(0);
   expect(campaignRelationshipRewardBonus(INITIAL_CAMPAIGN,Number.NaN)).toBe(0);
  });
+});
+
+describe("contract partner reward bonus", () => {
+  it("adds partner trust bonus to completed-contract payouts with a 20% cap", () => {
+    const contract = TRADE_CONTRACTS[0];
+    expect(contractRelationshipBonus(INITIAL_CAMPAIGN, contract)).toBe(0);
+    expect(contractRelationshipBonus({ ...INITIAL_CAMPAIGN, relationships: { ...INITIAL_CAMPAIGN.relationships, [contract.relationship]: 3 } }, contract)).toBe(Math.floor(contract.reward * 0.06));
+    expect(contractRelationshipBonus({ ...INITIAL_CAMPAIGN, relationships: { ...INITIAL_CAMPAIGN.relationships, [contract.relationship]: 10 } }, contract)).toBe(Math.floor(contract.reward * 0.2));
+  });
+  it("ignores negative trust and safely handles malformed rewards", () => {
+    const contract = { ...TRADE_CONTRACTS[0], reward: -500 };
+    expect(contractRelationshipBonus({ ...INITIAL_CAMPAIGN, relationships: { ...INITIAL_CAMPAIGN.relationships, [contract.relationship]: -5 } }, contract)).toBe(0);
+    expect(contractRelationshipBonus(INITIAL_CAMPAIGN, { ...contract, reward: Number.NaN })).toBe(0);
+  });
 });
