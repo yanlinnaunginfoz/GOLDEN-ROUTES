@@ -9,6 +9,7 @@ This checklist separates automated checks from manual playtesting. Do not call t
 - [x] Automated unit tests cover market goods and pricing, average-cost profit accounting, save migration, cargo capacity/load/unload and malformed save-state guards, business finance settlement, campaign progression, deterministic rival simulation, warehouse delivery, recurring logistics, and invalid-input guards.
 - [ ] Browser smoke tests cover all screens and critical actions (requires deployed/browser session).
 - [ ] Lighthouse/PWA audit completed on a deployed HTTPS build.
+- [ ] Capacitor Android debug APK workflow completes and artifact is downloadable (CI verification pending).
 
 ## Manual gameplay
 - [ ] Create a trader profile in each of the three save slots.
@@ -21,6 +22,7 @@ This checklist separates automated checks from manual playtesting. Do not call t
 - [ ] Advance multiple days and verify rival standings persist and change.
 - [ ] Test on a narrow Android screen and a desktop browser.
 - [ ] Install the PWA, load once online, then verify the app shell starts offline.
+- [ ] Install the debug APK on an Android device and verify app launch, save persistence, and touch controls.
 
 ## Remaining before a full public release
 - [ ] Replace emoji placeholders with original character and vehicle artwork.
