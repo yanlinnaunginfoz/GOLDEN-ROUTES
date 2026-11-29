@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GOODS, INITIAL_MARKET, cityPrice, recordMarketTransaction, applyPurchaseCostBasis, saleProfitAtAverageCost, migrateMarketState, formatMMK } from "../src/game/economy";
+import { GOODS, INITIAL_MARKET, cityPrice, recordMarketTransaction, applyPurchaseCostBasis, saleProfitAtAverageCost, migrateMarketState, formatMMK, inventoryCostValue } from "../src/game/economy";
 import { INITIAL_FLEET, cargoUnits, loadCargo, unloadCargo } from "../src/game/fleet";
 import { INITIAL_BUSINESS, advanceBusinessDay, businessDailyExpenses, businessDailyIncome } from "../src/game/business";
 import { CAMPAIGN_CHAPTERS, campaignComplete, campaignProgress, campaignEnding, recordStoryChoice, completeCampaignChapter, relationshipStatus, INITIAL_CAMPAIGN } from "../src/game/campaign";
@@ -27,6 +27,11 @@ describe("market economy", () => {
     expect(formatMMK(1234567.6)).toBe("1,234,568 ကျပ်");
     expect(formatMMK(-2500)).toBe("-2,500 ကျပ်");
     expect(formatMMK(Number.NaN)).toBe("0 ကျပ်");
+  });
+  it("calculates held inventory acquisition value from weighted-average cost", () => {
+    const state = { ...INITIAL_MARKET, inventory: { rice: 5, "tea-leaf": 2, mystery: -3 }, costBasis: { rice: 125, "tea-leaf": 240 } };
+    expect(inventoryCostValue(state)).toBe(5 * 125 + 2 * 240);
+    expect(inventoryCostValue({ ...state, inventory: { rice: 0 } })).toBe(0);
   });
   it("starts with the intended player funds and stock", () => {
     expect(INITIAL_MARKET.wallet).toBe(10000);

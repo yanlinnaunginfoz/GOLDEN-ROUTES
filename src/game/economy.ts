@@ -111,3 +111,12 @@ export function formatMMK(amount: number): string {
   const safeAmount = Number.isFinite(amount) ? Math.round(amount) : 0;
   return safeAmount.toLocaleString("en-US") + " ကျပ်";
 }
+
+/** Current inventory acquisition value, using each good's weighted-average cost basis. */
+export function inventoryCostValue(state: MarketState): number {
+  return Object.entries(state.inventory ?? {}).reduce((total, [id, quantity]) => {
+    const units = Number.isFinite(quantity) && quantity > 0 ? Math.floor(quantity) : 0;
+    const basis = state.costBasis?.[id] ?? GOODS.find(g => g.id === id)?.basePrice ?? 0;
+    return total + units * (Number.isFinite(basis) && basis >= 0 ? basis : 0);
+  }, 0);
+}
