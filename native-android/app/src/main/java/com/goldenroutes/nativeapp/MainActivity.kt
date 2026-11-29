@@ -219,7 +219,17 @@ private fun NativeGame(context: Context) {
                     npcs.forEachIndexed { index, npc ->
                         Card(Modifier.fillMaxWidth().padding(vertical=5.dp), colors=CardDefaults.cardColors(containerColor=Color(0xFF233746))) {
                             Column(Modifier.padding(12.dp)) {
-                                CharacterPortrait(index, Modifier.align(Alignment.CenterHorizontally))
+                                CharacterScene3D(
+                                    modelAsset = when (index) {
+                                        0 -> "models/mae_thazin.glb"
+                                        1 -> "models/ko_aung_khant.glb"
+                                        else -> "models/daw_khin_yi.glb"
+                                    },
+                                    modifier = Modifier
+                                        .align(Alignment.CenterHorizontally)
+                                        .width(190.dp)
+                                        .height(230.dp)
+                                )
                                 Text("${npc.name} · ${hubs[npc.city]}", color=Color(0xFFFFC857), fontWeight=FontWeight.Bold)
                                 Text(if (index == 0 && metMayThazin) "ပြန်လည်တွေ့ဆုံပါတယ်။ ဆန်ပို့ဆောင်ရေးတာဝန်ကို တာဝန်များစာမျက်နှာမှာ ဆက်လုပ်နိုင်ပါတယ်။" else npc.greeting, color=Color.White)
                                 Text("ယုံကြည်မှု: ${npcTrust[index]}/100", color=Color(0xFF9BD6A8), fontSize=11.sp)

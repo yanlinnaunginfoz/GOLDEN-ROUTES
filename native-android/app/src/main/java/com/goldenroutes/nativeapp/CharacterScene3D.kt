@@ -6,11 +6,8 @@ import io.github.sceneview.SceneView
 import io.github.sceneview.rememberModelInstance
 
 /**
- * Native Filament/SceneView renderer for bundled GLB character assets.
- *
- * The caller must pass an app-local asset path such as
- * "models/mae_thazin.glb". Keep CharacterPortrait as the graceful 2D
- * fallback until all production character assets are present and verified.
+ * Native Filament renderer for the original, bundled Myanmar NPC GLB models.
+ * Model paths are generated reproducibly by tools/generate_npc_glb.py.
  */
 @Composable
 internal fun CharacterScene3D(
@@ -21,8 +18,9 @@ internal fun CharacterScene3D(
         rememberModelInstance(modelLoader, modelAsset)?.let { instance ->
             ModelNode(
                 modelInstance = instance,
-                scaleToUnits = 1.0f,
-                autoAnimate = true
+                scaleToUnits = 1.8f,
+                centerOrigin = Position(0f, 0f, 0f),
+                autoAnimate = false
             )
         }
     }

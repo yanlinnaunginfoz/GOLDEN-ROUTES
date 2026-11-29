@@ -1,34 +1,24 @@
 # GOLDEN ROUTES — Native 3D Character Assets
 
-## Renderer
+## Renderer and assets
 
-The Android app now includes SceneView 4.18.0, a Jetpack Compose + Filament renderer. It is a native Android rendering surface; it does not use WebView. The integration entry point is `CharacterScene3D.kt`.
+The Android app uses SceneView 4.18.0 (Filament) inside Jetpack Compose. It is a native Android rendering surface and does not use WebView.
 
-This project deliberately stays on the AGP 8 / Kotlin 2.2 / Java 17 toolchain for this first integration. SceneView 4.18.0 is the compatible 4.x release for that toolchain. Do not upgrade to SceneView 4.6x without also upgrading to compileSdk 37, AGP 9.4+, Kotlin 2.3+, and JDK/JVM 21.
-
-## Required bundled assets
-
-Place optimized, self-contained GLB files here:
+The reproducible asset generator is `tools/generate_npc_glb.py`. The native Android workflow runs it before Gradle, generating these bundled glTF 2.0 binary models:
 
 - `app/src/main/assets/models/mae_thazin.glb` — မေသဇင်
 - `app/src/main/assets/models/ko_aung_khant.glb` — ကိုအောင်ခန့်
 - `app/src/main/assets/models/daw_khin_yi.glb` — ဒေါ်ခင်ရီ
 
-Requirements:
+The models are original low-poly, static 3D character meshes with distinct Myanmar-inspired clothing palettes and accessories. They are not rigged and do not yet contain skeletal idle/walk animations. The renderer therefore keeps animation playback disabled. They can be replaced by higher-detail, rigged GLB production models later without changing the NPC screen contract.
 
-- GLB/glTF 2.0; prefer one self-contained GLB per character.
-- Include a humanoid mesh, PBR materials, and at least one looping idle animation.
-- Neutral standing pose, feet at ground origin, forward-facing +Z.
-- Apply transforms before export; target approximately 1.6–1.8 metres tall.
-- Keep each model reasonably optimized for mid-range Android devices; target under 8 MB per GLB.
-- Use original or commercially redistributable assets and record the source/license beside the asset.
+## Integration and verification
 
-## Integration status
+- [x] Native SceneView/Filament dependency on the AGP 8 / Kotlin 2.2 / Java 17 compatible 4.18.0 release.
+- [x] Reproducible Python standard-library GLB generator (no third-party Python dependency).
+- [x] Separate original GLB models for all three Myanmar NPCs.
+- [x] NPC cards load the corresponding GLB in a native SceneView viewport.
+- [ ] Verify rendering, camera framing, touch/orbit behavior, memory use and performance on a physical Android device.
+- [ ] Upgrade the static meshes to rigged models with idle and dialogue gestures.
 
-- [x] Add native SceneView/Filament dependency and Compose renderer entry point.
-- [x] Keep the existing Canvas portrait as a safe fallback during asset production.
-- [ ] Create and review the three original Myanmar NPC GLB assets.
-- [ ] Add the GLBs to the assets folder and connect the renderer to the NPC cards.
-- [ ] Verify animation, touch/orbit behavior, memory use, and APK size on a physical Android device.
-
-The 3D renderer integration is groundwork only until the three GLB files are supplied and verified. The existing visible NPC portraits remain 2D for now.
+SceneView 4.18.0 is intentionally used with the existing AGP 8 toolchain. Newer SceneView 4.7x releases require a newer Android/Kotlin/JDK toolchain and must not be substituted without upgrading the project toolchain.

@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Generate original Myanmar NPC 3D models
+        run: python tools/generate_npc_glb.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
