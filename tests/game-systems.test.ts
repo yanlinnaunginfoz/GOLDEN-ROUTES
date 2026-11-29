@@ -23,7 +23,11 @@ describe("market economy", () => {
     expect(cityPrice(rice, "Yangon", 4)).toBeGreaterThan(0);
     expect(cityPrice(rice, "Pathein", 4)).not.toBe(cityPrice(rice, "Yangon", 4));
   });
-  it("formats Myanmar kyat consistently and safely", () => {\n    expect(formatMMK(1234567.6)).toBe("1,234,568 ကျပ်");\n    expect(formatMMK(-2500)).toBe("-2,500 ကျပ်");\n    expect(formatMMK(Number.NaN)).toBe("0 ကျပ်");\n  });\n  it("starts with the intended player funds and stock", () => {
+  it("formats Myanmar kyat consistently and safely", () => {
+    expect(formatMMK(1234567.6)).toBe("1,234,568 ကျပ်");
+    expect(formatMMK(-2500)).toBe("-2,500 ကျပ်");
+    expect(formatMMK(Number.NaN)).toBe("0 ကျပ်");
+  });\n  it("starts with the intended player funds and stock", () => {
     expect(INITIAL_MARKET.wallet).toBe(10000);
     expect(INITIAL_MARKET.inventory.rice).toBe(5);
   });
