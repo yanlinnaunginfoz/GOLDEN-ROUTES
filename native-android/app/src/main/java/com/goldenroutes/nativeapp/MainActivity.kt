@@ -69,12 +69,14 @@ private fun NativeGame(context: Context) {
     var trades by remember { mutableIntStateOf(prefs.getInt("trades", 0).coerceAtLeast(0)) }
     var realized by remember { mutableLongStateOf(prefs.getLong("realized", 0L)) }
     var metMayThazin by remember { mutableStateOf(prefs.getBoolean("npc_may_thazin_met", false)) }
+    val npcTrust = remember { mutableStateListOf<Int>().apply { npcs.indices.forEach { add(prefs.getInt("npc_trust_$it", 0).coerceIn(0, 100)) } } }
     var activeMission by remember { mutableIntStateOf(prefs.getInt("active_mission", -1).coerceIn(-1, missions.lastIndex)) }
     val completedMissions = remember { mutableStateListOf<Boolean>().apply { missions.indices.forEach { add(prefs.getBoolean("mission_done_$it", false)) } } }
 
     fun persist() {
         val edit = prefs.edit().putInt("save_version", SaveMigration.CURRENT_VERSION).putLong("wallet", wallet).putInt("city", city).putInt("trades", trades).putLong("realized", realized).putInt("active_mission", activeMission).putBoolean("npc_may_thazin_met", metMayThazin)
         goods.indices.forEach { edit.putInt("qty_$it", quantities[it]).putLong("basis_$it", bases[it]) }
+        npcs.indices.forEach { edit.putInt("npc_trust_$it", npcTrust[it]) }
         missions.indices.forEach { edit.putBoolean("mission_done_$it", completedMissions[it]) }
         edit.apply()
     }
@@ -219,15 +221,23 @@ private fun NativeGame(context: Context) {
                                 CharacterPortrait(index, Modifier.align(Alignment.CenterHorizontally))
                                 Text("${npc.name} · ${hubs[npc.city]}", color=Color(0xFFFFC857), fontWeight=FontWeight.Bold)
                                 Text(if (index == 0 && metMayThazin) "ပြန်လည်တွေ့ဆုံပါတယ်။ ဆန်ပို့ဆောင်ရေးတာဝန်ကို တာဝန်များစာမျက်နှာမှာ ဆက်လုပ်နိုင်ပါတယ်။" else npc.greeting, color=Color.White)
-                                Text(npc.story, color=Color.LightGray, fontSize=12.sp)
-                                Button(onClick={
-                                    if (city != npc.city) status="${npc.name} နဲ့ တွေ့ဖို့ ${hubs[npc.city]} ကို သွားပါ။"
-                                    else if (index == 0 && !metMayThazin) {
-                                        metMayThazin=true
-                                        status="မေသဇင်နဲ့ ပထမဆုံးတွေ့ဆုံပြီးပါပြီ။ သူမရဲ့ ပို့ဆောင်ရေးအကြံပြုချက်ကို တာဝန်များတွင် ဆက်လုပ်နိုင်ပါတယ်။"
-                                        persist()
-                                    } else status="${npc.name}: ${npc.story}"
-                                }, enabled=city == npc.city, modifier=Modifier.fillMaxWidth()) { Text(if (city == npc.city) "စကားပြောမည်" else "${hubs[npc.city]} သို့ သွားပါ") }
+                                Text("ယုံကြည်မှု: ${npcTrust[index]}/100", color=Color(0xFF9BD6A8), fontSize=11.sp)
+                                DialogueRules.choices(index, npcTrust[index]).forEach { choice ->
+                                    OutlinedButton(
+                                        onClick = {
+                                            if (city != npc.city) {
+                                                status = "${npc.name} နဲ့ တွေ့ဖို့ ${hubs[npc.city]} ကို သွားပါ။"
+                                            } else {
+                                                if (index == 0) metMayThazin = true
+                                                npcTrust[index] = (npcTrust[index] + choice.trustChange).coerceIn(0, 100)
+                                                status = "${npc.name}: ${choice.reply}"
+                                                persist()
+                                            }
+                                        },
+                                        enabled = city == npc.city,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) { Text(choice.label, color = Color.White) }
+                                }
                             }
                         }
                     }
