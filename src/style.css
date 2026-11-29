@@ -275,4 +275,5 @@ input:focus{border-color:#e7c879}.full-button{width:100%;margin-top:16px}
 .city-taunggyi{background:linear-gradient(#85a9b1,#c9d0a1 72%,#57735f)}.city-taunggyi .scene-hills{background:#56765b}
 .city-mawlamyine{background:linear-gradient(#78aeb6,#e4c791 72%,#4b8492)}.city-mawlamyine .scene-hills{background:#598b80}
 @media(max-width:520px){.city-scene{height:200px}.scene-feature span{font-size:32px}.scene-feature small{max-width:180px}}
-\n.city-explore-panel{max-width:1000px}.explore-progress{display:flex;align-items:center;gap:14px;margin:18px 0;padding:14px;border:1px solid #d7b66a55;background:#ffffff08}.explore-progress strong{font:600 26px Cinzel,serif;color:#e3c47b}.explore-progress span{font-size:10px;letter-spacing:1.5px}.explore-card{min-height:210px}.explore-card .business-description{line-height:1.6}.explore-card .fleet-select{margin-top:auto}\n
+
+.city-explore-panel{max-width:1000px}.explore-progress{display:flex;align-items:center;gap:14px;margin:18px 0;padding:14px;border:1px solid #d7b66a55;background:#ffffff08}.explore-progress strong{font:600 26px Cinzel,serif;color:#e3c47b}.explore-progress span{font-size:10px;letter-spacing:1.5px}.explore-card{min-height:210px}.explore-card .business-description{line-height:1.6}.explore-card .fleet-select{margin-top:auto}
