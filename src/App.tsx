@@ -32,7 +32,7 @@ const cities = [
   { name: "Mawlamyine", region: "Southern Coast", specialty: "Seafood • Rubber", description: "A coastal market with southern trade goods." },
 ];
 function readProfile(slot = 1): Profile | null {
-  const saved = recoverSaveCandidate<Profile>([localStorage.getItem(slotKey(slot)), slot === 1 ? localStorage.getItem(PROFILE_KEY) : null, localStorage.getItem(slotKey(slot) + "-backup")], (value): value is Profile => !!value && typeof value === "object" && !Array.isArray(value) && !!(value as Profile).market && Number.isFinite((value as Profile).market?.wallet) && (value as Profile).market.wallet >= 0);
+  const saved = recoverSaveCandidate<Profile>([localStorage.getItem(slotKey(slot)), slot === 1 ? localStorage.getItem(PROFILE_KEY) : null, localStorage.getItem(slotKey(slot) + "-backup")], (value): value is Profile => !!value && typeof value === "object" && !Array.isArray(value) && !!(value as Profile).market && Number.isFinite((value as Profile).market?.wallet) && ((value as Profile).market?.wallet ?? -1) >= 0);
   if (!saved) return null;
   const market = migrateMarketState(saved.market);
   const vehicles = saved.fleet?.vehicles?.length ? saved.fleet.vehicles : INITIAL_FLEET.vehicles;
