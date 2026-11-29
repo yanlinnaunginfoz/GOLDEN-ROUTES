@@ -1,0 +1,4 @@
+/* Golden Routes custom SVG scenic asset */
+#world{background-image:url('public/assets/myanmar-river-hero.svg');background-size:cover;background-position:center;background-repeat:no-repeat;background-color:#102e3c}
+.hills,.river{opacity:.24}
+.pagoda{filter:drop-shadow(0 8px 8px #24150b)}
