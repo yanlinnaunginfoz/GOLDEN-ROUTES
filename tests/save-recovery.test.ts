@@ -6,4 +6,6 @@ describe("save candidate recovery", () => {
  it("skips corrupt and invalid sources and recovers later backup",()=>expect(recoverSaveCandidate(["not json",'{"wallet":-1}','{"wallet":25}'],accept)).toEqual({wallet:25}));
  it("returns null when all sources are unavailable or invalid",()=>expect(recoverSaveCandidate([null,"","broken",'{"wallet":"bad"}'],accept)).toBeNull());
  it("rejects non-object and non-finite payloads",()=>expect(recoverSaveCandidate(["null",'{"wallet":null}','{"wallet":1e999}'],accept)).toBeNull());
+ it("skips oversized source strings before parsing and continues to backups",()=>expect(recoverSaveCandidate(['{"wallet":'+ "9".repeat(1_000_001) +'}','{"wallet":25}'],accept)).toEqual({wallet:25}));
+ it("returns null when every source exceeds the safe size limit",()=>expect(recoverSaveCandidate(['{"wallet":'+ "9".repeat(1_000_001) +'}'],accept)).toBeNull());
 });
