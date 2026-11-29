@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "native-android/**"
+      - "tools/**"
       - ".github/workflows/native-android.yml"
 permissions:
   contents: read
@@ -15,6 +16,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Generate original Myanmar NPC 3D models
         run: python tools/generate_npc_glb.py
+      - name: Validate generated GLB models
+        run: python -m unittest tools/test_npc_glb.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
