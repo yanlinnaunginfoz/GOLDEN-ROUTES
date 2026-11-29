@@ -33,6 +33,12 @@ describe("market economy", () => {
     expect(inventoryCostValue(state)).toBe(5 * 125 + 2 * 240);
     expect(inventoryCostValue({ ...state, inventory: { rice: 0 } })).toBe(0);
   });
+  it("updates weighted-average cost basis on purchases and calculates realized profit", () => {
+    const bought = applyPurchaseCostBasis({ ...INITIAL_MARKET, inventory: { rice: 2 }, costBasis: { rice: 100 } }, "rice", 2, 200);
+    expect(bought.costBasis?.rice).toBe(150);
+    expect(saleProfitAtAverageCost(bought, "rice", 2, 400)).toBe(100);
+    expect(saleProfitAtAverageCost(bought, "rice", 1, 150)).toBe(0);
+  });
   it("starts with the intended player funds and stock", () => {
     expect(INITIAL_MARKET.wallet).toBe(10000);
     expect(INITIAL_MARKET.inventory.rice).toBe(5);
