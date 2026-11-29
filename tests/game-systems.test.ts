@@ -566,7 +566,8 @@ describe("average cost accounting and save migration", () => {
     expect(soldOut.costBasis?.rice).toBeUndefined();
     expect(applySaleCostBasis(market, "rice", 3)).toBe(market);
     expect(applySaleCostBasis(market, "rice", 0)).toBe(market);
-  });\n  it("migrates older saves and safely normalizes malformed market values", () => {
+  });
+  it("migrates older saves and safely normalizes malformed market values", () => {
     const migrated = migrateMarketState({ wallet: Number.NaN, inventory: { rice: 3.8, fish: -4, tea: Number.NaN }, transactions: Number.NaN } as any);
     expect(migrated.wallet).toBe(INITIAL_MARKET.wallet);
     expect(migrated.inventory.rice).toBe(3);
