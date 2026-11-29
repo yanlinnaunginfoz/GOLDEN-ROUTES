@@ -544,3 +544,16 @@ describe("city NPC quests and local reputation", () => {
 
 import { cityReputationBuyDiscount, reputationAdjustedPurchasePrice } from "../src/game/cityQuests";
 describe("reputation purchase discount",()=>{it("applies progressive discount capped at ten percent",()=>{expect(cityReputationBuyDiscount(0)).toBe(0);expect(cityReputationBuyDiscount(2)).toBe(0.04);expect(cityReputationBuyDiscount(100)).toBe(0.1);expect(reputationAdjustedPurchasePrice(1000,2)).toBe(960);expect(reputationAdjustedPurchasePrice(1000,20)).toBe(900);});it("sanitizes invalid quotes",()=>{expect(reputationAdjustedPurchasePrice(Number.NaN,3)).toBe(0);expect(reputationAdjustedPurchasePrice(-50,0)).toBe(0);});});
+
+import { campaignRelationshipRewardBonus } from "../src/game/campaign";
+describe("relationship chapter reward bonus",()=>{
+ it("rewards positive relationship trust and caps the bonus at twenty-five percent",()=>{
+  expect(campaignRelationshipRewardBonus(INITIAL_CAMPAIGN,1000)).toBe(0);
+  expect(campaignRelationshipRewardBonus({...INITIAL_CAMPAIGN,relationships:{"U Ba Than":3,"မေသဇင်":2}},1000)).toBe(50);
+  expect(campaignRelationshipRewardBonus({...INITIAL_CAMPAIGN,relationships:{"U Ba Than":10,"မေသဇင်":10,"Captain Aung Kyaw":10,"Ko Zaw Min":10}},1000)).toBe(250);
+ });
+ it("ignores negative trust and malformed reward inputs",()=>{
+  expect(campaignRelationshipRewardBonus({...INITIAL_CAMPAIGN,relationships:{"U Ba Than":-5}},1000)).toBe(0);
+  expect(campaignRelationshipRewardBonus(INITIAL_CAMPAIGN,Number.NaN)).toBe(0);
+ });
+});

@@ -7,7 +7,7 @@ import { GOODS, INITIAL_MARKET, cityPrice, recordMarketTransaction, applyPurchas
 import { TRANSPORTS, journeyQuote, journeyEvent, type TransportMode } from "./game/transport";
 import { INITIAL_FLEET, VEHICLE_CATALOG, cargoUnits, loadCargo, unloadCargo, selectedVehicle, type FleetState } from "./game/fleet";
 import { INITIAL_BUSINESS, BUSINESS_CATALOG, EMPLOYEE_CATALOG, businessDailyIncome, businessDailyExpenses, advanceBusinessDay, type BusinessState, type BusinessType, type EmployeeRole } from "./game/business";
-import { CAMPAIGN_CHAPTERS, INITIAL_CAMPAIGN, campaignComplete, campaignProgress, recordStoryChoice, campaignEnding, completeCampaignChapter, relationshipStatus, type CampaignState, type CampaignStats } from "./game/campaign";
+import { CAMPAIGN_CHAPTERS, INITIAL_CAMPAIGN, campaignComplete, campaignProgress, recordStoryChoice, campaignEnding, completeCampaignChapter, relationshipStatus, campaignRelationshipRewardBonus, type CampaignState, type CampaignStats } from "./game/campaign";
 import { marketEventForDay, marketEventMultiplier } from "./game/marketEvents";
 import { INITIAL_RIVALS, rivalMarketMultiplier, simulateRivalDays, type RivalState } from "./game/rivals";
 import { GAME_CHARACTERS } from "./game/characters";
@@ -351,10 +351,10 @@ export default function App() {
   function claimCampaignReward() {
     if (!activeChapter || !campaignComplete(activeChapter, campaignStats)) return;
     const nextCampaign = completeCampaignChapter(campaign, activeChapter.id);
-    const nextMarket = { ...market, wallet: market.wallet + activeChapter.reward };
+    const bonus = campaignRelationshipRewardBonus(campaign, activeChapter.reward);\n    const totalReward = activeChapter.reward + bonus;\n    const nextMarket = { ...market, wallet: market.wallet + totalReward };
     setCampaign(nextCampaign); setMarket(nextMarket);
     if (profile) { const next = { ...profile, campaign: nextCampaign, market: nextMarket, saveVersion: 10 }; persist(next, activeSlot); setProfile(next); }
-    setNotice("Chapter complete! " + activeChapter.reward.toLocaleString() + " coins awarded.");
+    setNotice("Chapter complete! " + totalReward.toLocaleString() + " coins awarded (" + bonus.toLocaleString() + " relationship bonus).");
   }
 
 
@@ -509,7 +509,7 @@ export default function App() {
           {!dialogueNodeId && <button className="secondary-button" onClick={openChapterDialogue}>TALK TO {activeChapter.mentor.toUpperCase()} · STORY BRIEFING</button>}
           {activeDialogueNode && <div className="dialogue-panel" role="region" aria-label="Campaign character dialogue"><div className="dialogue-character"><span className="dialogue-portrait">{activeDialogueNode.portrait}</span><div><span className="eyebrow">CAMPAIGN CONVERSATION</span><strong>{activeDialogueNode.speaker}</strong></div></div><p className="dialogue-text">{activeDialogueNode.text}</p>{activeDialogueNode.choices ? <div className="dialogue-choices">{activeDialogueNode.choices.map(choice => <button className="secondary-button" key={choice.id} onClick={() => advanceDialogue(choice.next, choice.id)}>{choice.label}</button>)}</div> : <button className="primary-button full-button" onClick={() => advanceDialogue(activeDialogueNode.next)}>{activeDialogueNode.next ? "CONTINUE CONVERSATION →" : "CLOSE CONVERSATION"}</button>}</div>}
           <div className="campaign-objective"><span>CHAPTER {activeChapter.id} OBJECTIVE</span><strong>{activeChapter.objective}</strong><div className="campaign-progress"><span style={{ width: (campaignProgress(activeChapter, campaignStats) * 100) + "%" }} /></div><small>{Math.round(campaignProgress(activeChapter, campaignStats) * 100)}% COMPLETE</small></div>
-          <div className="journey-summary"><span>CHAPTER REWARD</span><strong>🪙 {activeChapter.reward.toLocaleString()}</strong></div>
+          <div className="journey-summary"><span>CHAPTER REWARD</span><strong>🪙 {(activeChapter.reward + campaignRelationshipRewardBonus(campaign, activeChapter.reward)).toLocaleString()}</strong><small>BASE {activeChapter.reward.toLocaleString()} + TRUST BONUS {campaignRelationshipRewardBonus(campaign, activeChapter.reward).toLocaleString()}</small></div>
           <button className="primary-button full-button" disabled={!campaignComplete(activeChapter, campaignStats)} onClick={claimCampaignReward}>CLAIM REWARD & CONTINUE →</button>
         </> : <><p className="campaign-story">You have completed the eight-chapter campaign. Your company is free to trade across all six cities and grow without story restrictions.</p><div className="campaign-objective"><strong>FREE TRADING MODE UNLOCKED</strong><small>All chapters completed</small></div></>}
         <div className="eyebrow garage-subhead">CHAPTER JOURNAL</div>

@@ -62,3 +62,12 @@ export function campaignEnding(state: CampaignState): CampaignEnding {
   if (reputation >= 9) return { title: "A TRUSTED TRADING NETWORK", description: "Your company earns respect across the routes. Your partners stand with you, while Ko Zaw Min accepts you as a worthy competitor." };
   return { title: "A HARD-WON EMPIRE", description: "You built a powerful company through bold decisions. Some relationships remain strained, but your ambition has changed the trading world." };
 }
+
+/** A one-time chapter reward bonus based on earned relationship trust. */
+export function campaignRelationshipRewardBonus(state: CampaignState, baseReward: number): number {
+  const values = Object.values(state.relationships ?? {}).filter(value => Number.isFinite(value));
+  const trust = values.reduce((sum, value) => sum + Math.max(0, Math.min(10, value)), 0);
+  const rate = Math.min(0.25, trust * 0.01);
+  const reward = Number.isFinite(baseReward) ? Math.max(0, baseReward) : 0;
+  return Math.floor(reward * rate);
+}
