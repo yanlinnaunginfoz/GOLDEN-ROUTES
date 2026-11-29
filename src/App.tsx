@@ -351,7 +351,8 @@ export default function App() {
   function claimCampaignReward() {
     if (!activeChapter || !campaignComplete(activeChapter, campaignStats)) return;
     const nextCampaign = completeCampaignChapter(campaign, activeChapter.id);
-    const bonus = campaignRelationshipRewardBonus(campaign, activeChapter.reward);\n    const totalReward = activeChapter.reward + bonus;\n    const nextMarket = { ...market, wallet: market.wallet + totalReward };
+    const bonus = campaignRelationshipRewardBonus(campaign, activeChapter.reward);
+    const totalReward = activeChapter.reward + bonus;\n    const nextMarket = { ...market, wallet: market.wallet + totalReward };
     setCampaign(nextCampaign); setMarket(nextMarket);
     if (profile) { const next = { ...profile, campaign: nextCampaign, market: nextMarket, saveVersion: 10 }; persist(next, activeSlot); setProfile(next); }
     setNotice("Chapter complete! " + totalReward.toLocaleString() + " coins awarded (" + bonus.toLocaleString() + " relationship bonus).");
