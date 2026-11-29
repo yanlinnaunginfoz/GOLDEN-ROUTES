@@ -534,3 +534,10 @@ describe("average cost accounting and save migration", () => {
     expect(migrateMarketState({ inventory: { rice: 1 }, costBasis: { rice: 250 } }).costBasis?.rice).toBe(250);
   });
 });
+
+import { CITY_QUESTS, cityQuestProgress, cityQuestReady, claimCityQuest, cityReputationLevel, INITIAL_CITY_QUEST_STATE } from "../src/game/cityQuests";
+describe("city NPC quests and local reputation", () => {
+ it("provides one distinct quest per city and valid objectives",()=>{expect(CITY_QUESTS).toHaveLength(6);expect(new Set(CITY_QUESTS.map(q=>q.id)).size).toBe(6);expect(CITY_QUESTS.every(q=>q.objective>0&&q.reward>0&&q.reputation>0)).toBe(true);});
+ it("progresses from city stop discovery and only becomes claimable at its objective",()=>{const q=CITY_QUESTS[0];const stops=["yangon-0"];expect(cityQuestProgress(q,stops)).toBe(1);expect(cityQuestReady(q,stops,INITIAL_CITY_QUEST_STATE)).toBe(false);expect(cityQuestReady(q,[...stops,"yangon-1"],INITIAL_CITY_QUEST_STATE)).toBe(true);});
+ it("claims once, awards reputation and safely handles duplicate claims",()=>{const q=CITY_QUESTS[0];const explored=["yangon-0","yangon-1"];const claimed=claimCityQuest(q,INITIAL_CITY_QUEST_STATE,explored);expect(claimed.claimed).toContain(q.id);expect(claimed.reputation.Yangon).toBe(2);expect(claimCityQuest(q,claimed,explored)).toBe(claimed);expect(cityReputationLevel(8)).toBe("Community Champion");expect(cityReputationLevel(0)).toBe("Newcomer");});
+});
