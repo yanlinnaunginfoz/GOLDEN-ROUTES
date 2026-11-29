@@ -309,7 +309,7 @@ describe("daily campaign mission events", () => {
 
 describe("competitive trade contracts", () => {
   it("offers valid goods and allows only one active contract", () => {
-    expect(TRADE_CONTRACTS).toHaveLength(3);
+    expect(TRADE_CONTRACTS).toHaveLength(6);
     expect(TRADE_CONTRACTS.every(contract => GOODS.some(good => good.id === contract.goodId))).toBe(true);
     const accepted = acceptTradeContract(INITIAL_CAMPAIGN, TRADE_CONTRACTS[0].id, 4);
     expect(activeTradeContract(accepted)?.id).toBe(TRADE_CONTRACTS[0].id);
