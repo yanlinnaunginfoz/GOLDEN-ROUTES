@@ -381,6 +381,9 @@ private fun NativeMap(current: Int, onCity:(Int)->Unit) {
             drawCircle(Color(0xFF28564C), size.width*.13f, Offset(size.width*.74f,size.height*.31f))
             drawCircle(Color(0xFF234B48), size.width*.19f, Offset(size.width*.60f,size.height*.77f))
             drawCircle(Color(0xFF355D50), size.width*.12f, Offset(size.width*.10f,size.height*.83f))
+            // River accents enrich the 2D map.
+            val river = listOf(Offset(size.width*.30f,size.height*.05f),Offset(size.width*.25f,size.height*.24f),Offset(size.width*.37f,size.height*.39f),Offset(size.width*.28f,size.height*.55f),Offset(size.width*.40f,size.height*.72f),Offset(size.width*.34f,size.height*.95f))
+            river.zipWithNext().forEach { pair -> drawLine(Color(0xFF287C91),pair.first,pair.second,width=size.width*.035f) }
             // Network of trading routes.
             val routes=listOf(0 to 1, 0 to 3, 0 to 5, 1 to 2, 1 to 4, 2 to 3, 2 to 4, 4 to 5)
             routes.forEach { (a,b) ->
