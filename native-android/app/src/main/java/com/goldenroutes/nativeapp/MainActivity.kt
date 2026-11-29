@@ -68,7 +68,8 @@ private fun NativeGame(context: Context) {
 
     fun persist() {
         val edit = prefs.edit().putLong("wallet", wallet).putInt("city", city).putInt("trades", trades).putLong("realized", realized).putInt("active_mission", activeMission).putBoolean("npc_may_thazin_met", metMayThazin)
-        goods.indices.forEach { edit.putInt("qty_$it", quantities[it]).putLong("basis_$it", bases[it]) }\n        missions.indices.forEach { edit.putBoolean("mission_done_$it", completedMissions[it]) }
+        goods.indices.forEach { edit.putInt("qty_$it", quantities[it]).putLong("basis_$it", bases[it]) }
+        missions.indices.forEach { edit.putBoolean("mission_done_$it", completedMissions[it]) }
         edit.apply()
     }
     fun buy(i: Int) {
