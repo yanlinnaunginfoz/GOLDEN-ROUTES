@@ -4,7 +4,10 @@ import { validateImportedSave } from "../src/game/saveValidation";
 const validSave = () => ({ traderName: "Trader", companyName: "Company", market: { wallet: 10000, totalProfit: 0, transactions: 0, inventory: { rice: 5 }, costBasis: { rice: 120 } }, worldDay: 1, visitedCities: ["Yangon"] });
 
 describe("imported save validation", () => {
-  it("accepts a valid save", () => expect(validateImportedSave(validSave())).toBe(true));
+  it("accepts valid current and legacy saves", () => {
+    expect(validateImportedSave(validSave())).toBe(true);
+    expect(validateImportedSave({ traderName: "Old trader", companyName: "Old company", market: { wallet: 0, inventory: {} } })).toBe(true);
+  });
   it("rejects fractional, negative, or unsafe wallet values", () => {
     for (const wallet of [-1, 1.5, Number.MAX_SAFE_INTEGER + 1, NaN]) expect(validateImportedSave({ ...validSave(), market: { ...validSave().market, wallet } })).toBe(false);
   });

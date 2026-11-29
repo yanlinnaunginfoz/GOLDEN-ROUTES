@@ -1,4 +1,4 @@
-/** Strict validation for externally imported player save files. */
+/** Strict validation for externally imported player save files; preserves compatibility with legacy saves. */
 export function validateImportedSave(value: unknown): boolean {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const save = value as Record<string, unknown>;
@@ -7,7 +7,9 @@ export function validateImportedSave(value: unknown): boolean {
   const market = save.market;
   if (!market || typeof market !== "object" || Array.isArray(market)) return false;
   const data = market as Record<string, unknown>;
-  if (!Number.isSafeInteger(data.wallet) || (data.wallet as number) < 0 || !Number.isFinite(data.totalProfit) || !Number.isSafeInteger(data.transactions) || (data.transactions as number) < 0 || !data.inventory || typeof data.inventory !== "object" || Array.isArray(data.inventory)) return false;
+  if (!Number.isSafeInteger(data.wallet) || (data.wallet as number) < 0 || !data.inventory || typeof data.inventory !== "object" || Array.isArray(data.inventory)) return false;
+  if (data.totalProfit !== undefined && (typeof data.totalProfit !== "number" || !Number.isFinite(data.totalProfit))) return false;
+  if (data.transactions !== undefined && (!Number.isSafeInteger(data.transactions) || (data.transactions as number) < 0)) return false;
   for (const [id, quantity] of Object.entries(data.inventory as Record<string, unknown>)) if (!id || id.length > 100 || typeof quantity !== "number" || !Number.isSafeInteger(quantity) || quantity < 0 || quantity > 1_000_000) return false;
   if (data.costBasis !== undefined) {
     if (!data.costBasis || typeof data.costBasis !== "object" || Array.isArray(data.costBasis)) return false;
