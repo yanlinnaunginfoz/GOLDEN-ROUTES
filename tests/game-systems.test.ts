@@ -416,6 +416,31 @@ describe("recurring logistics routes", () => {
     expect(result.state.routes[0].nextDispatchDay).toBe(5);
     expect(advanceLogisticsOperations(result.state, 2, 500, INITIAL_FLEET, 70).state).toBe(result.state);
   });
+  it("reserves each vehicle for only one shipment in a daily dispatch pass", () => {
+    const second = { ...route, id: "route-tea", goodId: "tea-leaf", quantity: 1 };
+    const state = createRecurringRoute(
+      createRecurringRoute({ ...INITIAL_LOGISTICS, warehouses: { Yangon: { rice: 4, "tea-leaf": 2 } }, routes: [] }, route)!,
+      second
+    )!;
+    const result = advanceLogisticsOperations(state, 2, 500, INITIAL_FLEET, 200);
+    expect(result.dispatched).toEqual(["route-rice"]);
+    expect(result.state.shipments).toHaveLength(1);
+    expect(result.state.routes.find(item => item.id === "route-tea")?.nextDispatchDay).toBe(3);
+    expect(result.state.warehouses.Yangon["tea-leaf"]).toBe(2);
+  });
+  it("does not dispatch recurring loads larger than vehicle capacity or malformed costs", () => {
+    const oversized = { ...route, quantity: 301 };
+    const state = createRecurringRoute({ ...INITIAL_LOGISTICS, warehouses: { Yangon: { rice: 500 } }, routes: [] }, oversized)!;
+    const result = advanceLogisticsOperations(state, 2, 500, INITIAL_FLEET, 500);
+    expect(result.dispatched).toHaveLength(0);
+    expect(result.wallet).toBe(500);
+    expect(result.state.warehouses.Yangon.rice).toBe(500);
+    const malformed = { ...route, operatingCost: Number.NaN };
+    const badState = createRecurringRoute({ ...INITIAL_LOGISTICS, warehouses: { Yangon: { rice: 5 } }, routes: [] }, malformed)!;
+    const badResult = advanceLogisticsOperations(badState, 2, 500, INITIAL_FLEET, 500);
+    expect(badResult.dispatched).toHaveLength(0);
+    expect(Number.isFinite(badResult.wallet)).toBe(true);
+  });
   it("waits for stock or funds and retries on the following day", () => {
     const state = createRecurringRoute({ ...INITIAL_LOGISTICS, warehouses: { Yangon: { rice: 1 } }, routes: [] }, route)!;
     const noStock = advanceLogisticsOperations(state, 2, 500, INITIAL_FLEET, 100);

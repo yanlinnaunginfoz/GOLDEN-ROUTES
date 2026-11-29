@@ -147,12 +147,22 @@ export function advanceLogisticsOperations(
   const dispatched: string[] = [];
   const warehouses = { ...arrived.warehouses };
   const shipments = [...arrived.shipments];
+  // A vehicle can carry only one shipment at a time. Track reservations made
+  // in this same daily pass as well as shipments that were already in transit.
+  const busyVehicleIds = new Set(arrived.shipments
+    .filter(item => item.status !== "delivered")
+    .map(item => item.vehicleId));
   const routes = (arrived.routes ?? []).map(route => {
     if (!route.active || route.nextDispatchDay > day) return route;
     const vehicle = fleet.vehicles.find(item => item.id === route.vehicleId);
-    const alreadyBusy = arrived.shipments.some(item => item.vehicleId === route.vehicleId && item.status !== "delivered");
     const stock = warehouses[route.from]?.[route.goodId] ?? 0;
-    if (!vehicle || vehicle.condition <= 0 || alreadyBusy || stock < route.quantity || nextWallet < route.operatingCost) {
+    const validRoute = Number.isFinite(route.quantity) && Number.isInteger(route.quantity) && route.quantity > 0 &&
+      Number.isFinite(route.durationDays) && Number.isInteger(route.durationDays) && route.durationDays > 0 &&
+      Number.isFinite(route.operatingCost) && route.operatingCost >= 0 &&
+      Number.isFinite(stock) && stock >= route.quantity;
+    if (!vehicle || !Number.isFinite(vehicle.condition) || vehicle.condition <= 0 ||
+        !Number.isFinite(vehicle.capacity) || vehicle.capacity < route.quantity ||
+        !validRoute || busyVehicleIds.has(route.vehicleId) || nextWallet < route.operatingCost) {
       return { ...route, nextDispatchDay: day + 1 };
     }
     const sourceStock = { ...(warehouses[route.from] ?? {}), [route.goodId]: stock - route.quantity };
@@ -163,6 +173,7 @@ export function advanceLogisticsOperations(
       dispatchDay: day, arrivalDay: day + route.durationDays, operatingCost: route.operatingCost,
       status: "in-transit"
     });
+    busyVehicleIds.add(route.vehicleId);
     nextWallet -= route.operatingCost;
     dispatched.push(route.id);
     return { ...route, nextDispatchDay: day + route.intervalDays };
