@@ -222,7 +222,17 @@ private fun NativeGame(context: Context) {
                                 Text("${npc.name} · ${hubs[npc.city]}", color=Color(0xFFFFC857), fontWeight=FontWeight.Bold)
                                 Text(if (index == 0 && metMayThazin) "ပြန်လည်တွေ့ဆုံပါတယ်။ ဆန်ပို့ဆောင်ရေးတာဝန်ကို တာဝန်များစာမျက်နှာမှာ ဆက်လုပ်နိုင်ပါတယ်။" else npc.greeting, color=Color.White)
                                 Text("ယုံကြည်မှု: ${npcTrust[index]}/100", color=Color(0xFF9BD6A8), fontSize=11.sp)
-                                DialogueRules.choices(index, npcTrust[index]).forEach { choice ->
+                                val completedTopics = remember(index) {
+                                    npcs[index].let { npc ->
+                                        listOf("market", "delivery", "prices", "route", "local_goods", "ledger")
+                                            .filter { prefs.getBoolean("npc_topic_${index}_$it", false) }.toSet()
+                                    }
+                                }
+                                val availableChoices = DialogueRules.choices(index, npcTrust[index], completedTopics)
+                                if (availableChoices.isEmpty()) {
+                                    Text("ဒီဇာတ်ကောင်နဲ့ ဆွေးနွေးစရာ အကြောင်းအရာအားလုံး ပြီးဆုံးပါပြီ။", color = Color.LightGray, fontSize = 12.sp)
+                                }
+                                availableChoices.forEach { choice ->
                                     OutlinedButton(
                                         onClick = {
                                             if (city != npc.city) {
@@ -230,8 +240,10 @@ private fun NativeGame(context: Context) {
                                             } else {
                                                 if (index == 0) metMayThazin = true
                                                 npcTrust[index] = (npcTrust[index] + choice.trustChange).coerceIn(0, 100)
+                                                prefs.edit().putBoolean("npc_topic_${index}_${choice.id}", true).apply()
                                                 status = "${npc.name}: ${choice.reply}"
                                                 persist()
+                                                screen = "npc"
                                             }
                                         },
                                         enabled = city == npc.city,
