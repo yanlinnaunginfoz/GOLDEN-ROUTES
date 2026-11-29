@@ -64,6 +64,8 @@ private fun NativeGame(context: Context) {
     val quantities = remember { mutableStateListOf<Int>().apply { goods.indices.forEach { add(SaveMigration.inventory(prefs.getInt("qty_$it", 0), prefs.getLong("basis_$it", 0L)).quantity) } } }
     val bases = remember { mutableStateListOf<Long>().apply { goods.indices.forEach { add(SaveMigration.inventory(prefs.getInt("qty_$it", 0), prefs.getLong("basis_$it", 0L)).costBasis) } } }
     var screen by remember { mutableStateOf("map") }
+    var playerX by remember { mutableFloatStateOf(prefs.getFloat("player_x", .5f).coerceIn(.08f,.92f)) }
+    var playerY by remember { mutableFloatStateOf(prefs.getFloat("player_y", .72f).coerceIn(.12f,.88f)) }
     var tradeQuantity by remember { mutableIntStateOf(1) }
     var dialogueRefresh by remember { mutableIntStateOf(0) }
     var status by remember { mutableStateOf("ကုန်သွယ်ခရီးကို စတင်ပါ။") }
@@ -160,7 +162,7 @@ private fun NativeGame(context: Context) {
             }
             Spacer(Modifier.height(10.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                listOf("map" to "မြို့များ", "market" to "ဈေးကွက်", "bag" to "ကုန်စာရင်း", "missions" to "တာဝန်များ", "npc" to "ဇာတ်ကောင်").forEach { (key,label) ->
+                listOf("map" to "မြို့များ", "town" to "လမ်းလျှောက်", "market" to "ဈေးကွက်", "bag" to "ကုန်စာရင်း", "missions" to "တာဝန်များ", "npc" to "ဇာတ်ကောင်").forEach { (key,label) ->
                     Button(onClick={screen=key}, contentPadding=PaddingValues(horizontal=12.dp)) { Text(label,fontSize=12.sp) }
                 }
             }
@@ -411,4 +413,31 @@ private fun NativeMap(current: Int, onCity:(Int)->Unit) {
             }
         }
     }
+}
+
+@Composable
+private fun TownScene(city:Int, playerX:Float, playerY:Float, onMove:(Float,Float)->Unit, onInteract:(Int)->Unit) {
+ Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+ Text(hubs[city]+" မြို့တွင်း · လမ်းလျှောက်ကစားကွင်း",color=Color(0xFFFFC857),fontWeight=FontWeight.Bold)
+ Canvas(Modifier.fillMaxWidth().height(300.dp).background(Color(0xFF355B46),RoundedCornerShape(18.dp))) {
+ val w=size.width; val h=size.height
+ drawRect(Color(0xFF4D7056))
+ drawLine(Color(0xFFBBA98A),Offset(w*.08f,h*.52f),Offset(w*.92f,h*.52f),strokeWidth=h*.16f)
+ drawLine(Color(0xFFBBA98A),Offset(w*.50f,h*.12f),Offset(w*.50f,h*.90f),strokeWidth=h*.13f)
+ val buildings=listOf(Offset(w*.19f,h*.23f),Offset(w*.79f,h*.24f),Offset(w*.79f,h*.78f))
+ buildings.forEachIndexed { i,p -> drawRoundRect(if(i==0) Color(0xFFB77A43) else if(i==1) Color(0xFF8C6855) else Color(0xFF66879A),topLeft=Offset(p.x-w*.11f,p.y-h*.09f),size=androidx.compose.ui.geometry.Size(w*.22f,h*.18f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(14f)); drawRect(Color(0xFFE4C58A),topLeft=Offset(p.x-w*.12f,p.y-h*.13f),size=androidx.compose.ui.geometry.Size(w*.24f,h*.05f)) }
+ listOf(Offset(w*.09f,h*.17f),Offset(w*.33f,h*.82f),Offset(w*.91f,h*.14f),Offset(w*.12f,h*.88f),Offset(w*.91f,h*.89f)).forEach { drawCircle(Color(0xFF244A37),w*.035f,it); drawCircle(Color(0xFF69965C),w*.024f,it-Offset(2f,2f)) }
+ drawCircle(Color(0xFF202A34),w*.038f,Offset(w*playerX,h*playerY)); drawCircle(Color(0xFFFFC857),w*.029f,Offset(w*playerX,h*playerY)); drawLine(Color.White,Offset(w*playerX,h*playerY-w*.035f),Offset(w*playerX,h*playerY-w*.07f),strokeWidth=3f)
+ }
+ Text("မြေပုံပေါ်တွင် အနီးရှိနေရာကို ရွေးပြီး လမ်းလျှောက်ပါ။",color=Color.LightGray,fontSize=12.sp)
+ Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()) {
+ Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.weight(1f)) {
+ Button(onClick={onMove(0f,-.08f)},modifier=Modifier.fillMaxWidth()){Text("▲")}
+ Row(modifier=Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){Button(onClick={onMove(-.08f,0f)},modifier=Modifier.weight(1f)){Text("◀")};Button(onClick={onMove(.08f,0f)},modifier=Modifier.weight(1f)){Text("▶")}}
+ Button(onClick={onMove(0f,.08f)},modifier=Modifier.fillMaxWidth()){Text("▼")}
+ }
+ Column(modifier=Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)){Button(onClick={onInteract(0)},modifier=Modifier.fillMaxWidth()){Text("ဈေးဆိုင်")};Button(onClick={onInteract(1)},modifier=Modifier.fillMaxWidth()){Text("မြို့ခံ")};Button(onClick={onInteract(2)},modifier=Modifier.fillMaxWidth()){Text("ပို့ဆောင်ရေး")}}
+ }
+ Text("လမ်းလျှောက်ထိန်းချုပ်မှု: ခလုတ်ကိုနှိပ်တိုင်း ခြေလှမ်းရွေ့မည်။",color=Color.LightGray,fontSize=11.sp)
+ }
 }
