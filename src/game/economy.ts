@@ -72,6 +72,20 @@ export function applyPurchaseCostBasis(state: MarketState, goodId: string, quant
   return { ...state, costBasis: { ...(state.costBasis ?? {}), [goodId]: average } };
 }
 
+/** Decrements inventory on sale and removes stale cost basis when stock is exhausted. */
+export function applySaleCostBasis(state: MarketState, goodId: string, quantity: number): MarketState {
+  if (!goodId || !Number.isFinite(quantity) || quantity <= 0) return state;
+  const units = Math.floor(quantity);
+  if (units <= 0) return state;
+  const owned = Math.max(0, Math.floor(state.inventory?.[goodId] ?? 0));
+  if (units > owned) return state;
+  const remaining = owned - units;
+  const inventory = { ...state.inventory, [goodId]: remaining };
+  const costBasis = { ...(state.costBasis ?? {}) };
+  if (remaining === 0) delete costBasis[goodId];
+  return { ...state, inventory, costBasis };
+}
+
 /** Realized profit based on weighted-average acquisition cost rather than catalogue price. */
 export function saleProfitAtAverageCost(state: MarketState, goodId: string, quantity: number, revenue: number): number {
   if (!goodId || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(revenue)) return 0;

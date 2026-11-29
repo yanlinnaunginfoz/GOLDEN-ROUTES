@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GOODS, INITIAL_MARKET, cityPrice, recordMarketTransaction, applyPurchaseCostBasis, saleProfitAtAverageCost, migrateMarketState, formatMMK, inventoryCostValue, summarizeMarketLedger } from "../src/game/economy";
+import { GOODS, INITIAL_MARKET, cityPrice, recordMarketTransaction, applyPurchaseCostBasis, applySaleCostBasis, saleProfitAtAverageCost, migrateMarketState, formatMMK, inventoryCostValue, summarizeMarketLedger } from "../src/game/economy";
 import { INITIAL_FLEET, cargoUnits, loadCargo, unloadCargo } from "../src/game/fleet";
 import { INITIAL_BUSINESS, advanceBusinessDay, businessDailyExpenses, businessDailyIncome } from "../src/game/business";
 import { CAMPAIGN_CHAPTERS, campaignComplete, campaignProgress, campaignEnding, recordStoryChoice, completeCampaignChapter, relationshipStatus, INITIAL_CAMPAIGN } from "../src/game/campaign";
@@ -38,6 +38,13 @@ describe("market economy", () => {
     expect(bought.costBasis?.rice).toBe(150);
     expect(saleProfitAtAverageCost(bought, "rice", 2, 400)).toBe(100);
     expect(saleProfitAtAverageCost(bought, "rice", 1, 150)).toBe(0);
+  });
+  it("reduces sold inventory and clears basis when stock is exhausted", () => {
+    const state = { ...INITIAL_MARKET, inventory: { rice: 2 }, costBasis: { rice: 150 } };
+    expect(applySaleCostBasis(state, "rice", 1)).toMatchObject({ inventory: { rice: 1 }, costBasis: { rice: 150 } });
+    expect(applySaleCostBasis(state, "rice", 2)).toMatchObject({ inventory: { rice: 0 }, costBasis: {} });
+    expect(applySaleCostBasis(state, "rice", 3)).toBe(state);
+    expect(applySaleCostBasis(state, "rice", 0)).toBe(state);
   });
   it("starts with the intended player funds and stock", () => {
     expect(INITIAL_MARKET.wallet).toBe(10000);
