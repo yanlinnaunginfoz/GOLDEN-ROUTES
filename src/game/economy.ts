@@ -105,3 +105,9 @@ export function migrateMarketState(input?: Partial<MarketState> | null): MarketS
     history: Array.isArray(source.history) ? source.history.slice(0, 100) : []
   };
 }
+
+/** Formats game currency consistently as Myanmar kyat without decimals. */
+export function formatMMK(amount: number): string {
+  const safeAmount = Number.isFinite(amount) ? Math.round(amount) : 0;
+  return safeAmount.toLocaleString("en-US") + " ကျပ်";
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GOODS, INITIAL_MARKET, cityPrice, recordMarketTransaction, applyPurchaseCostBasis, saleProfitAtAverageCost, migrateMarketState } from "../src/game/economy";
+import { GOODS, INITIAL_MARKET, cityPrice, recordMarketTransaction, applyPurchaseCostBasis, saleProfitAtAverageCost, migrateMarketState, formatMMK } from "../src/game/economy";
 import { INITIAL_FLEET, cargoUnits, loadCargo, unloadCargo } from "../src/game/fleet";
 import { INITIAL_BUSINESS, advanceBusinessDay, businessDailyExpenses, businessDailyIncome } from "../src/game/business";
 import { CAMPAIGN_CHAPTERS, campaignComplete, campaignProgress, campaignEnding, recordStoryChoice, completeCampaignChapter, relationshipStatus, INITIAL_CAMPAIGN } from "../src/game/campaign";
@@ -23,7 +23,7 @@ describe("market economy", () => {
     expect(cityPrice(rice, "Yangon", 4)).toBeGreaterThan(0);
     expect(cityPrice(rice, "Pathein", 4)).not.toBe(cityPrice(rice, "Yangon", 4));
   });
-  it("starts with the intended player funds and stock", () => {
+  it("formats Myanmar kyat consistently and safely", () => {\n    expect(formatMMK(1234567.6)).toBe("1,234,568 ကျပ်");\n    expect(formatMMK(-2500)).toBe("-2,500 ကျပ်");\n    expect(formatMMK(Number.NaN)).toBe("0 ကျပ်");\n  });\n  it("starts with the intended player funds and stock", () => {
     expect(INITIAL_MARKET.wallet).toBe(10000);
     expect(INITIAL_MARKET.inventory.rice).toBe(5);
   });
