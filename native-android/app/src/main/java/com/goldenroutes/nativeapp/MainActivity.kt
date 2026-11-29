@@ -35,11 +35,6 @@ private val travelFares = arrayOf(
     longArrayOf(18000, 12000, 15000, 21000, 0, 16000),
     longArrayOf(16000, 19000, 17000, 15000, 16000, 0)
 )
-private fun safeAdd(a: Long, b: Long): Long = when {
-    b > 0L && a > Long.MAX_VALUE - b -> Long.MAX_VALUE
-    b < 0L && a < Long.MIN_VALUE - b -> Long.MIN_VALUE
-    else -> a + b
-}
 private data class DeliveryMission(val title: String, val origin: Int, val destination: Int, val good: Int, val amount: Int, val reward: Long)
 private data class Npc(val name: String, val city: Int, val greeting: String, val story: String, val reward: Long)
 private val npcs = listOf(
@@ -110,11 +105,11 @@ private fun NativeGame(context: Context) {
         if (city != mission.destination) { status = "${hubs[mission.destination]} သို့ သွားရောက်ပြီးမှ ပို့ဆောင်နိုင်ပါမည်။"; return }
         val i = mission.good
         if (quantities[i] < mission.amount) { status = "${goods[i]} ${mission.amount} ခု လိုအပ်ပါသည်။"; return }
-        val allocatedCost = (bases[i] * mission.amount.toLong()) / quantities[i].toLong()
+        val allocatedCost = TradingMath.allocateCostBasis(bases[i], quantities[i], mission.amount)
         quantities[i] -= mission.amount
         bases[i] = (bases[i] - allocatedCost).coerceAtLeast(0L)
-        wallet = safeAdd(wallet, mission.reward)
-        realized = safeAdd(realized, mission.reward - allocatedCost)
+        wallet = TradingMath.safeAdd(wallet, mission.reward)
+        realized = TradingMath.safeAdd(realized, mission.reward - allocatedCost)
         completedMissions[activeMission] = true
         val finished = mission.title
         activeMission = -1
@@ -125,12 +120,12 @@ private fun NativeGame(context: Context) {
     fun sell(i: Int) {
         if (quantities[i] <= 0) { status = "ရောင်းရန် ကုန်ပစ္စည်းမရှိပါ။"; return }
         val proceeds = price(i, city)
-        val averageCost = bases[i] / quantities[i]
+        val averageCost = TradingMath.averageUnitCost(bases[i], quantities[i])
         val profit = proceeds - averageCost
-        wallet = safeAdd(wallet, proceeds)
+        wallet = TradingMath.safeAdd(wallet, proceeds)
         bases[i] = (bases[i] - averageCost).coerceAtLeast(0L)
         quantities[i] -= 1
-        realized = safeAdd(realized, profit)
+        realized = TradingMath.safeAdd(realized, profit)
         trades += 1
         status = "${goods[i]} ၁ ခု ရောင်းပြီး — ${fmt(proceeds)}၊ အမြတ်/အရှုံး ${fmt(profit)}"
         persist()
