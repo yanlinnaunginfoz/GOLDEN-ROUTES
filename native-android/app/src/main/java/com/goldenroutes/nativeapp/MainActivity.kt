@@ -61,8 +61,8 @@ private fun NativeGame(context: Context) {
     val prefs = remember { context.getSharedPreferences("golden_routes_native", Context.MODE_PRIVATE) }
     var wallet by remember { mutableLongStateOf(prefs.getLong("wallet", 500000L).coerceAtLeast(0L)) }
     var city by remember { mutableIntStateOf(prefs.getInt("city", 0).coerceIn(0, hubs.lastIndex)) }
-    val quantities = remember { mutableStateListOf<Int>().apply { goods.indices.forEach { add(prefs.getInt("qty_$it", 0).coerceIn(0, 1000000)) } } }
-    val bases = remember { mutableStateListOf<Long>().apply { goods.indices.forEach { add(prefs.getLong("basis_$it", 0L).coerceIn(0L, 1_000_000_000L)) } } }
+    val quantities = remember { mutableStateListOf<Int>().apply { goods.indices.forEach { add(SaveMigration.inventory(prefs.getInt("qty_$it", 0), prefs.getLong("basis_$it", 0L)).quantity) } } }
+    val bases = remember { mutableStateListOf<Long>().apply { goods.indices.forEach { add(SaveMigration.inventory(prefs.getInt("qty_$it", 0), prefs.getLong("basis_$it", 0L)).costBasis) } } }
     var screen by remember { mutableStateOf("map") }
     var status by remember { mutableStateOf("ကုန်သွယ်ခရီးကို စတင်ပါ။") }
     var trades by remember { mutableIntStateOf(prefs.getInt("trades", 0).coerceAtLeast(0)) }
@@ -72,7 +72,7 @@ private fun NativeGame(context: Context) {
     val completedMissions = remember { mutableStateListOf<Boolean>().apply { missions.indices.forEach { add(prefs.getBoolean("mission_done_$it", false)) } } }
 
     fun persist() {
-        val edit = prefs.edit().putLong("wallet", wallet).putInt("city", city).putInt("trades", trades).putLong("realized", realized).putInt("active_mission", activeMission).putBoolean("npc_may_thazin_met", metMayThazin)
+        val edit = prefs.edit().putInt("save_version", SaveMigration.CURRENT_VERSION).putLong("wallet", wallet).putInt("city", city).putInt("trades", trades).putLong("realized", realized).putInt("active_mission", activeMission).putBoolean("npc_may_thazin_met", metMayThazin)
         goods.indices.forEach { edit.putInt("qty_$it", quantities[it]).putLong("basis_$it", bases[it]) }
         missions.indices.forEach { edit.putBoolean("mission_done_$it", completedMissions[it]) }
         edit.apply()
