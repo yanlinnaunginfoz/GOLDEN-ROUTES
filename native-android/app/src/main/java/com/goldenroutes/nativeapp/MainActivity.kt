@@ -26,6 +26,17 @@ private val hubs = listOf("ရန်ကုန်", "မန္တလေး", "ပ
 private val goods = listOf("ဆန်", "လက်ဖက်", "ပဲ", "သစ်", "အထည်", "ဆား")
 private fun price(item: Int, city: Int): Long = 12000L + item * 6500L + city * 1800L
 private fun fmt(v: Long) = "%,d ကျပ်".format(v)
+private fun safeAdd(a: Long, b: Long): Long = when {
+    b > 0L && a > Long.MAX_VALUE - b -> Long.MAX_VALUE
+    b < 0L && a < Long.MIN_VALUE - b -> Long.MIN_VALUE
+    else -> a + b
+}
+private data class DeliveryMission(val title: String, val origin: Int, val destination: Int, val good: Int, val amount: Int, val reward: Long)
+private val missions = listOf(
+    DeliveryMission("ရန်ကုန်မှ မန္တလေးသို့ ဆန်ပို့ဆောင်ရန်", 0, 1, 0, 2, 85000L),
+    DeliveryMission("မန္တလေးမှ ပုဂံသို့ လက်ဖက်ပို့ဆောင်ရန်", 1, 2, 1, 2, 110000L),
+    DeliveryMission("ပုသိမ်မှ ရန်ကုန်သို့ ပဲပို့ဆောင်ရန်", 3, 0, 2, 3, 90000L)
+)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,10 +56,12 @@ private fun NativeGame(context: Context) {
     var status by remember { mutableStateOf("ကုန်သွယ်ခရီးကို စတင်ပါ။") }
     var trades by remember { mutableIntStateOf(prefs.getInt("trades", 0).coerceAtLeast(0)) }
     var realized by remember { mutableLongStateOf(prefs.getLong("realized", 0L)) }
+    var activeMission by remember { mutableIntStateOf(prefs.getInt("active_mission", -1).coerceIn(-1, missions.lastIndex)) }
+    val completedMissions = remember { mutableStateListOf<Boolean>().apply { missions.indices.forEach { add(prefs.getBoolean("mission_done_$it", false)) } } }
 
     fun persist() {
-        val edit = prefs.edit().putLong("wallet", wallet).putInt("city", city).putInt("trades", trades).putLong("realized", realized)
-        goods.indices.forEach { edit.putInt("qty_$it", quantities[it]).putLong("basis_$it", bases[it]) }
+        val edit = prefs.edit().putLong("wallet", wallet).putInt("city", city).putInt("trades", trades).putLong("realized", realized).putInt("active_mission", activeMission)
+        goods.indices.forEach { edit.putInt("qty_$it", quantities[it]).putLong("basis_$it", bases[it]) }\n        missions.indices.forEach { edit.putBoolean("mission_done_$it", completedMissions[it]) }
         edit.apply()
     }
     fun buy(i: Int) {
@@ -65,15 +78,42 @@ private fun NativeGame(context: Context) {
         status = "${goods[i]} ၁ ခု ဝယ်ယူပြီး — ${fmt(p)}"
         persist()
     }
+    fun acceptMission(index: Int) {
+        if (index !in missions.indices || completedMissions[index]) return
+        if (activeMission != -1) { status = "လက်ရှိတာဝန်ကို အရင်ပြီးစီးပါ။"; return }
+        val mission = missions[index]
+        if (city != mission.origin) { status = "${hubs[mission.origin]} မြို့သို့ အရင်သွားပါ။"; return }
+        activeMission = index
+        status = "တာဝန်လက်ခံပြီးပါပြီ။ ${goods[mission.good]} ${mission.amount} ခု ပြင်ဆင်ပါ။"
+        persist()
+    }
+    fun deliverMission() {
+        if (activeMission !in missions.indices) return
+        val mission = missions[activeMission]
+        if (city != mission.destination) { status = "${hubs[mission.destination]} သို့ သွားရောက်ပြီးမှ ပို့ဆောင်နိုင်ပါမည်။"; return }
+        val i = mission.good
+        if (quantities[i] < mission.amount) { status = "${goods[i]} ${mission.amount} ခု လိုအပ်ပါသည်။"; return }
+        val allocatedCost = (bases[i] * mission.amount.toLong()) / quantities[i].toLong()
+        quantities[i] -= mission.amount
+        bases[i] = (bases[i] - allocatedCost).coerceAtLeast(0L)
+        wallet = safeAdd(wallet, mission.reward)
+        realized = safeAdd(realized, mission.reward - allocatedCost)
+        completedMissions[activeMission] = true
+        val finished = mission.title
+        activeMission = -1
+        trades += 1
+        status = "တာဝန်ပြီးမြောက်ပါပြီ — $finished · ဆုကြေး ${fmt(mission.reward)}"
+        persist()
+    }
     fun sell(i: Int) {
         if (quantities[i] <= 0) { status = "ရောင်းရန် ကုန်ပစ္စည်းမရှိပါ။"; return }
         val proceeds = price(i, city)
         val averageCost = bases[i] / quantities[i]
         val profit = proceeds - averageCost
-        wallet = (wallet + proceeds).coerceAtMost(Long.MAX_VALUE)
+        wallet = safeAdd(wallet, proceeds)
         bases[i] = (bases[i] - averageCost).coerceAtLeast(0L)
         quantities[i] -= 1
-        realized += profit
+        realized = safeAdd(realized, profit)
         trades += 1
         status = "${goods[i]} ၁ ခု ရောင်းပြီး — ${fmt(proceeds)}၊ အမြတ်/အရှုံး ${fmt(profit)}"
         persist()
@@ -94,7 +134,7 @@ private fun NativeGame(context: Context) {
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                listOf("map" to "မြို့များ", "market" to "ဈေးကွက်", "bag" to "ကုန်စာရင်း").forEach { (key,label) ->
+                listOf("map" to "မြို့များ", "market" to "ဈေးကွက်", "bag" to "ကုန်စာရင်း", "missions" to "တာဝန်များ").forEach { (key,label) ->
                     Button(onClick={screen=key}, modifier=Modifier.weight(1f), contentPadding=PaddingValues(horizontal=4.dp)) { Text(label,fontSize=12.sp) }
                 }
             }
