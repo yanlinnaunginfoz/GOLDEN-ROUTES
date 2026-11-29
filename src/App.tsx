@@ -14,7 +14,7 @@ import { GAME_CHARACTERS } from "./game/characters";
 import { getChapterDialogue, getDialogueNode } from "./game/dialogue";
 import { CHARACTER_MISSIONS, characterMissionAvailable, characterMissionProgress, claimCharacterMission } from "./game/missions";
 import { missionEventForDay, missionEventProgress, missionEventClaimed, claimMissionEvent, missionEventPriceMultiplier, missionEventJourneyMultiplier } from "./game/missionEvents";
-import { TRADE_CONTRACTS, activeTradeContract, acceptTradeContract, recordContractSale, tradeContractProgress, tradeContractClaimed, claimTradeContract, contractRelationshipBonus } from "./game/contracts";
+import { TRADE_CONTRACTS, activeTradeContract, acceptTradeContract, recordContractSale, tradeContractProgress, tradeContractClaimed, claimTradeContract, contractRelationshipBonus, contractUnlocked } from "./game/contracts";
 import { INITIAL_LOGISTICS, dispatchShipment, advanceLogisticsOperations, totalWarehouseUnits, warehouseCapacity, withdrawWarehouseGoods, createRecurringRoute, setRecurringRouteActive, type LogisticsState } from "./game/logistics";
 
 type Profile = { cityQuestState?: CityQuestState; exploredStops?: string[]; traderName: string; companyName: string; avatar?: string; selectedCity?: string; currentCity?: string; market?: MarketState; fleet?: FleetState; business?: BusinessState; worldDay?: number; visitedCities?: string[]; campaign?: CampaignState; rivals?: RivalState; logistics?: LogisticsState; saveVersion?: number };
@@ -490,7 +490,7 @@ export default function App() {
               <button className="fleet-select" disabled={progress < 1} onClick={claimActiveContract}>{progress >= 1 ? "CLAIM CONTRACT REWARD" : "DELIVER GOODS TO " + contract.city.toUpperCase()}</button>
             </article>;
           })() : <div className="contract-grid">{TRADE_CONTRACTS.filter(contract => !tradeContractClaimed(campaign, contract.id)).map(contract => <article className="mission-card" key={contract.id}>
-            <div className="mission-topline"><span>OPEN BID · {contract.city.toUpperCase()}</span><strong>RIVAL: {contract.rival.toUpperCase()}</strong></div>
+            <div className="mission-topline"><span>{contractUnlocked(campaign, contract) ? "OPEN BID" : "LOCKED CONTRACT"} · {contract.city.toUpperCase()}</span><strong>RIVAL: {contract.rival.toUpperCase()}</strong></div>
             <h3>{contract.title}</h3><p>{contract.description}</p>
             <div className="contract-details"><span>📦 {contract.goodName} × {contract.target}</span><span>📍 Sell in {contract.city}</span></div>
             <div className="mission-reward">🪙 {contract.reward.toLocaleString()} · +1 REPUTATION</div>

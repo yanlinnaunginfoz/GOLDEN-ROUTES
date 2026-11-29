@@ -11,12 +11,16 @@ export type TradeContract = {
   relationship: string;
   rival: string;
   description: string;
+  relationshipRequired?: number;
 };
 
 export const TRADE_CONTRACTS: TradeContract[] = [
   { id: "yangon-rice-relief", title: "Delta Rice Supply", city: "Yangon", goodId: "rice", goodName: "Rice Sack", target: 3, reward: 1800, relationship: "U Ba Than", rival: "Daw Hnin Ei", description: "Supply three units of rice to the Yangon trading hub." },
   { id: "mandalay-tea-order", title: "Highland Tea Order", city: "Mandalay", goodId: "tea-leaf", goodName: "Tea Leaves", target: 3, reward: 2400, relationship: "မေသဇင်", rival: "Min Khant", description: "Deliver three units of tea leaves to Mandalay before the rival network does." },
   { id: "bagan-craft-deal", title: "Bagan Craft Partnership", city: "Bagan", goodId: "lacquer", goodName: "Lacquerware", target: 2, reward: 3200, relationship: "Ko Zaw Min", rival: "Ko Zaw Min", description: "Complete a two-unit lacquerware order in Bagan and beat Ko Zaw Min's offer." }
+  { id: "mandalay-supply-network", title: "Mandalay Supply Network", city: "Mandalay", goodId: "cotton", goodName: "Cotton Bale", target: 4, reward: 4200, relationship: "မေသဇင်", rival: "Min Khant", description: "Build a dependable cotton supply in Mandalay.", relationshipRequired: 3 },
+  { id: "yangon-port-expansion", title: "Port Expansion Shipment", city: "Yangon", goodId: "spice", goodName: "Spices", target: 5, reward: 5000, relationship: "U Ba Than", rival: "Daw Hnin Ei", description: "Secure a large spice order through trusted Yangon contacts.", relationshipRequired: 5 },
+  { id: "bagan-legacy-order", title: "Legacy Artisan Order", city: "Bagan", goodId: "lacquer", goodName: "Lacquerware", target: 4, reward: 6500, relationship: "Ko Zaw Min", rival: "Ko Zaw Min", description: "A respected partnership opens a major artisan shipment.", relationshipRequired: 7 }
 ];
 
 export function activeTradeContract(state: CampaignState): TradeContract | undefined {
@@ -66,3 +70,5 @@ export function contractRelationshipBonus(state: CampaignState, contract: TradeC
   const reward = Math.max(0, Number.isFinite(contract.reward) ? contract.reward : 0);
   return Math.floor(reward * Math.min(0.2, score * 0.02));
 }
+
+export function contractUnlocked(state: CampaignState, contract: TradeContract): boolean { const required = Math.max(0, contract.relationshipRequired ?? 0); const trust = state.relationships?.[contract.relationship] ?? 0; return Number.isFinite(trust) && trust >= required; }

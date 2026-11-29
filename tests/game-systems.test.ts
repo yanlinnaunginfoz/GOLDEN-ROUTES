@@ -9,7 +9,7 @@ import { journeyQuote } from "../src/game/transport";
 import { getChapterDialogue, getDialogueNode } from "../src/game/dialogue";
 import { CHARACTER_MISSIONS, characterMissionAvailable, characterMissionProgress, claimCharacterMission } from "../src/game/missions";
 import { missionEventForDay, missionEventProgress, missionEventClaimed, claimMissionEvent, missionEventPriceMultiplier, missionEventJourneyMultiplier } from "../src/game/missionEvents";
-import { TRADE_CONTRACTS, activeTradeContract, acceptTradeContract, recordContractSale, tradeContractProgress, tradeContractClaimed, claimTradeContract, contractRelationshipBonus } from "../src/game/contracts";
+import { TRADE_CONTRACTS, activeTradeContract, acceptTradeContract, recordContractSale, tradeContractProgress, tradeContractClaimed, claimTradeContract, contractRelationshipBonus, contractUnlocked } from "../src/game/contracts";
 
 describe("market economy", () => {
   it("defines twenty unique goods with positive base prices", () => {
@@ -571,3 +571,5 @@ describe("contract partner reward bonus", () => {
     expect(contractRelationshipBonus(INITIAL_CAMPAIGN, { ...contract, reward: Number.NaN })).toBe(0);
   });
 });
+
+describe("relationship-gated contracts", () => { it("requires partner trust and keeps base contracts open", () => { const c = TRADE_CONTRACTS.find(x => x.relationshipRequired === 3)!; expect(contractUnlocked(INITIAL_CAMPAIGN, c)).toBe(false); expect(contractUnlocked({ ...INITIAL_CAMPAIGN, relationships: { ...INITIAL_CAMPAIGN.relationships, [c.relationship]: 3 } }, c)).toBe(true); expect(contractUnlocked(INITIAL_CAMPAIGN, TRADE_CONTRACTS[0])).toBe(true); }); });
