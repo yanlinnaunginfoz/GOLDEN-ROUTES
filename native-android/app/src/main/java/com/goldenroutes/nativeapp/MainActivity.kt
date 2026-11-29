@@ -32,6 +32,12 @@ private fun safeAdd(a: Long, b: Long): Long = when {
     else -> a + b
 }
 private data class DeliveryMission(val title: String, val origin: Int, val destination: Int, val good: Int, val amount: Int, val reward: Long)
+private data class Npc(val name: String, val city: Int, val greeting: String, val story: String, val reward: Long)
+private val npcs = listOf(
+    Npc("မေသဇင်", 0, "မင်္ဂလာပါ။ ရန်ကုန်ဈေးကွက်မှာ ယုံကြည်စိတ်ချရတဲ့ ကုန်သည်တစ်ယောက် ဖြစ်လာဖို့ ကြိုးစားနေပါတယ်။", "ပထမဆုံးအနေနဲ့ ဆန် ၂ အိတ်ကို ဝယ်ပြီး မန္တလေးကို ပို့ဆောင်ပေးနိုင်မလား။", 15000L),
+    Npc("ကိုအောင်ခန့်", 1, "မန္တလေးက ကုန်စည်လမ်းကြောင်းတွေကို ကျွန်တော် ကောင်းကောင်းသိပါတယ်။", "ကုန်သွယ်မှုကို ဆက်လုပ်ပါ။ ဈေးနှုန်းနှိုင်းယှဉ်ပြီးမှ ရောင်းဝယ်တာ အကျိုးရှိပါတယ်။", 0L),
+    Npc("ဒေါ်ခင်ရီ", 3, "ပုသိမ်ဒေသထွက် ပဲနဲ့ ဆန်တွေကို အရည်အသွေးကောင်းကောင်း ရှာပေးနိုင်ပါတယ်။", "ကုန်ပစ္စည်းကို အရင်းအနှီးနဲ့အတူ စာရင်းသေချာမှတ်ထားပါ။", 0L)
+)
 private val missions = listOf(
     DeliveryMission("ရန်ကုန်မှ မန္တလေးသို့ ဆန်ပို့ဆောင်ရန်", 0, 1, 0, 2, 85000L),
     DeliveryMission("မန္တလေးမှ ပုဂံသို့ လက်ဖက်ပို့ဆောင်ရန်", 1, 2, 1, 2, 110000L),
@@ -56,11 +62,12 @@ private fun NativeGame(context: Context) {
     var status by remember { mutableStateOf("ကုန်သွယ်ခရီးကို စတင်ပါ။") }
     var trades by remember { mutableIntStateOf(prefs.getInt("trades", 0).coerceAtLeast(0)) }
     var realized by remember { mutableLongStateOf(prefs.getLong("realized", 0L)) }
+    var metMayThazin by remember { mutableStateOf(prefs.getBoolean("npc_may_thazin_met", false)) }
     var activeMission by remember { mutableIntStateOf(prefs.getInt("active_mission", -1).coerceIn(-1, missions.lastIndex)) }
     val completedMissions = remember { mutableStateListOf<Boolean>().apply { missions.indices.forEach { add(prefs.getBoolean("mission_done_$it", false)) } } }
 
     fun persist() {
-        val edit = prefs.edit().putLong("wallet", wallet).putInt("city", city).putInt("trades", trades).putLong("realized", realized).putInt("active_mission", activeMission)
+        val edit = prefs.edit().putLong("wallet", wallet).putInt("city", city).putInt("trades", trades).putLong("realized", realized).putInt("active_mission", activeMission).putBoolean("npc_may_thazin_met", metMayThazin)
         goods.indices.forEach { edit.putInt("qty_$it", quantities[it]).putLong("basis_$it", bases[it]) }\n        missions.indices.forEach { edit.putBoolean("mission_done_$it", completedMissions[it]) }
         edit.apply()
     }
@@ -134,7 +141,7 @@ private fun NativeGame(context: Context) {
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                listOf("map" to "မြို့များ", "market" to "ဈေးကွက်", "bag" to "ကုန်စာရင်း", "missions" to "တာဝန်များ").forEach { (key,label) ->
+                listOf("map" to "မြို့များ", "market" to "ဈေးကွက်", "bag" to "ကုန်စာရင်း", "missions" to "တာဝန်များ", "npc" to "ဇာတ်ကောင်").forEach { (key,label) ->
                     Button(onClick={screen=key}, modifier=Modifier.weight(1f), contentPadding=PaddingValues(horizontal=4.dp)) { Text(label,fontSize=12.sp) }
                 }
             }
@@ -150,6 +157,58 @@ private fun NativeGame(context: Context) {
                         }
                     })
                     Text(status,color=Color.White, modifier=Modifier.padding(8.dp))
+                }
+                "missions" -> {
+                    Text("ပို့ဆောင်ရေးတာဝန်များ", color=Color.White, fontSize=19.sp, fontWeight=FontWeight.Bold)
+                    Text("တာဝန်လက်ခံရန် စတင်မြို့တွင် ရှိရမည်။ လိုအပ်သောကုန်ပစ္စည်းကို ယူဆောင်ပြီး ပန်းတိုင်မြို့သို့ ရောက်မှ ပို့ဆောင်နိုင်သည်။", color=Color.LightGray, fontSize=12.sp)
+                    if (activeMission in missions.indices) {
+                        val m = missions[activeMission]
+                        Card(Modifier.fillMaxWidth().padding(vertical=6.dp), colors=CardDefaults.cardColors(containerColor=Color(0xFF315044))) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text("လက်ရှိတာဝန်", color=Color(0xFFFFC857), fontWeight=FontWeight.Bold)
+                                Text(m.title, color=Color.White)
+                                Text("လိုအပ်ချက်: ${goods[m.good]} ${m.amount} ခု · ဆုကြေး ${fmt(m.reward)}", color=Color.White)
+                                Text("လက်ရှိ: ${hubs[city]} · ပစ္စည်းရှိမှု: ${quantities[m.good]} ခု", color=Color.LightGray, fontSize=12.sp)
+                                Button(onClick={deliverMission()}, modifier=Modifier.fillMaxWidth()) { Text("ပစ္စည်းပို့ဆောင်ပြီး တာဝန်ပြီးမြောက်စေမည်") }
+                            }
+                        }
+                    } else {
+                        missions.forEachIndexed { index, m ->
+                            Card(Modifier.fillMaxWidth().padding(vertical=4.dp), colors=CardDefaults.cardColors(containerColor=Color(0xFF233746))) {
+                                Column(Modifier.padding(12.dp)) {
+                                    Text(m.title, color=Color.White, fontWeight=FontWeight.Bold)
+                                    Text("${hubs[m.origin]} → ${hubs[m.destination]}", color=Color(0xFFFFC857))
+                                    Text("လိုအပ်ချက်: ${goods[m.good]} ${m.amount} ခု · ဆုကြေး ${fmt(m.reward)}", color=Color.LightGray, fontSize=12.sp)
+                                    if (completedMissions[index]) Text("ပြီးမြောက်ပြီး", color=Color(0xFF9BD6A8))
+                                    else Button(onClick={acceptMission(index)}, enabled=activeMission == -1 && city == m.origin, modifier=Modifier.fillMaxWidth()) {
+                                        Text(if (city == m.origin) "တာဝန်လက်ခံမည်" else "${hubs[m.origin]} သို့ သွားပါ")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                "npc" -> {
+                    Text("မြို့ခံဇာတ်ကောင်များ", color=Color.White, fontSize=19.sp, fontWeight=FontWeight.Bold)
+                    Text("ဇာတ်ကောင်နှင့် စကားပြောရန် ၎င်းတို့ရှိနေသောမြို့သို့ သွားပါ။", color=Color.LightGray, fontSize=12.sp)
+                    npcs.forEachIndexed { index, npc ->
+                        Card(Modifier.fillMaxWidth().padding(vertical=5.dp), colors=CardDefaults.cardColors(containerColor=Color(0xFF233746))) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text("${npc.name} · ${hubs[npc.city]}", color=Color(0xFFFFC857), fontWeight=FontWeight.Bold)
+                                Text(if (index == 0 && metMayThazin) "ပြန်လည်တွေ့ဆုံပါတယ်။ ဆန်ပို့ဆောင်ရေးတာဝန်ကို တာဝန်များစာမျက်နှာမှာ ဆက်လုပ်နိုင်ပါတယ်။" else npc.greeting, color=Color.White)
+                                Text(npc.story, color=Color.LightGray, fontSize=12.sp)
+                                Button(onClick={
+                                    if (city != npc.city) status="${npc.name} နဲ့ တွေ့ဖို့ ${hubs[npc.city]} ကို သွားပါ။"
+                                    else if (index == 0 && !metMayThazin) {
+                                        metMayThazin=true
+                                        status="မေသဇင်နဲ့ ပထမဆုံးတွေ့ဆုံပြီးပါပြီ။ သူမရဲ့ ပို့ဆောင်ရေးအကြံပြုချက်ကို တာဝန်များတွင် ဆက်လုပ်နိုင်ပါတယ်။"
+                                        persist()
+                                    } else status="${npc.name}: ${npc.story}"
+                                }, enabled=city == npc.city, modifier=Modifier.fillMaxWidth()) { Text(if (city == npc.city) "စကားပြောမည်" else "${hubs[npc.city]} သို့ သွားပါ") }
+                            }
+                        }
+                    }
+                    Text(status, color=Color(0xFFB8D8C0), modifier=Modifier.padding(8.dp))
                 }
                 "market" -> {
                     Text("ကုန်ပစ္စည်း ဝယ်ယူခြင်း", color=Color.White, fontSize=18.sp)
