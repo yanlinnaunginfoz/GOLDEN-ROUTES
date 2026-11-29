@@ -31,5 +31,12 @@ describe("imported save validation", () => {
     expect(validateImportedSave({ ...validSave(), exploredStops: Array(1001).fill("stop") })).toBe(false);
     expect(validateImportedSave({ ...validSave(), market: { ...validSave().market, history: Array(1001).fill({}) } })).toBe(false);
   });
+  it("bounds optional fleet, business and logistics save containers", () => {
+    expect(validateImportedSave({ ...validSave(), fleet: { vehicles: Array(101).fill({}) } })).toBe(false);
+    expect(validateImportedSave({ ...validSave(), business: { employees: Array(201).fill({}) } })).toBe(false);
+    expect(validateImportedSave({ ...validSave(), logistics: { routes: Array(201).fill({}) } })).toBe(false);
+    expect(validateImportedSave({ ...validSave(), logistics: { warehouses: { Yangon: Object.fromEntries(Array.from({length:1001},(_,i)=>["item"+i,1])) } } })).toBe(false);
+    expect(validateImportedSave({ ...validSave(), fleet: { vehicles: [], cargo: {} }, business: { buildings: [], employees: [] }, logistics: { routes: [], shipments: [], warehouses: {} } })).toBe(true);
+  });
   it("accepts fractional weighted-average cost basis", () => expect(validateImportedSave({ ...validSave(), market: { ...validSave().market, costBasis: { rice: 123.45 } } })).toBe(true));
 });
