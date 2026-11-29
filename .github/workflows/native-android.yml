@@ -5,7 +5,6 @@ on:
     branches: [main]
     paths:
       - "native-android/**"
-      - "tools/**"
       - ".github/workflows/native-android.yml"
 permissions:
   contents: read
@@ -14,10 +13,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Generate original Myanmar NPC 3D models
-        run: python tools/generate_npc_glb.py
-      - name: Validate generated GLB models
-        run: python -m unittest tools/test_npc_glb.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -27,10 +22,10 @@ jobs:
           gradle-version: "8.11.1"
       - name: Run native unit tests
         run: gradle -p native-android testDebugUnitTest
-      - name: Assemble native APK
+      - name: Assemble native 2D APK
         run: gradle -p native-android assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: golden-routes-native-android-apk
+          name: golden-routes-native-android-2d-apk
           path: native-android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14

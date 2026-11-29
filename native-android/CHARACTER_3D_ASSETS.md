@@ -1,29 +1,27 @@
-# GOLDEN ROUTES — Native 3D Character Assets
+# GOLDEN ROUTES — Native 2D Game
 
-## Renderer and assets
+GOLDEN ROUTES is moving to a focused native 2D presentation. The Android client uses Kotlin, Jetpack Compose and Material 3. It does not use WebView, SceneView or a 3D rendering dependency.
 
-The Android app uses SceneView 4.18.0 (Filament) inside Jetpack Compose. It is a native Android rendering surface and does not use WebView.
+## 2D character presentation
 
-The reproducible asset generator is `tools/generate_npc_glb.py`. The native Android workflow runs it before Gradle, generating these bundled glTF 2.0 binary models:
+The three Myanmar NPCs are drawn as original vector-style 2D illustrations directly on Compose Canvas. The portraits include distinct clothing and hair palettes, face details, longyi, and subtle idle/breathing motion. This keeps the app lightweight and avoids the black model viewport shown by the earlier experimental 3D stage.
 
-- `app/src/main/assets/models/mae_thazin.glb` — မေသဇင်
-- `app/src/main/assets/models/ko_aung_khant.glb` — ကိုအောင်ခန့်
-- `app/src/main/assets/models/daw_khin_yi.glb` — ဒေါ်ခင်ရီ
+## Existing game systems
 
-The models are original low-poly, static 3D character meshes with distinct Myanmar-inspired clothing palettes and accessories. They are not rigged and do not yet contain skeletal idle/walk animations. The renderer therefore keeps animation playback disabled. They can be replaced by higher-detail, rigged GLB production models later without changing the NPC screen contract.
+- Six Myanmar trading hubs and six tradable goods.
+- Myanmar kyat wallet and city-specific game prices.
+- Weighted average purchase cost basis and realized profit/loss.
+- Inventory value and unrealized profit/loss.
+- Delivery missions, travel costs, NPC dialogue and trust.
+- SharedPreferences save/load and save normalization.
+- Native Android UI; no embedded web page.
 
-## Automated asset checks
+## Next production work
 
-`tools/test_npc_glb.py` validates the generated files as GLB 2.0 containers before Android compilation. It checks chunk headers and lengths, glTF structure, mesh/material presence, buffer bounds, vertex/index consistency, finite coordinates, accessor bounds and distinct NPC palettes. The native workflow runs this check after model generation, and is triggered by changes to either the Android project or the model generator/tests.
+- Add a dedicated 2D gameplay scene with tappable location map, player avatar and visible route progress.
+- Add sprite-sheet character animations for walk, idle, talk and delivery.
+- Add richer market/shop scenes, item illustrations, sound and haptics.
+- Add save migration tests and device-size/accessibility checks.
+- Test the release build and gameplay on physical Android devices.
 
-## Integration and verification
-
-- [x] Native SceneView/Filament dependency on the AGP 8 / Kotlin 2.2 / Java 17 compatible 4.18.0 release.
-- [x] Reproducible Python standard-library GLB generator (no third-party Python dependency).
-- [x] Separate original GLB models for all three Myanmar NPCs.
-- [x] NPC cards load the corresponding GLB in a native SceneView viewport.
-- [x] Automated structural validation of all generated GLB assets in CI.
-- [ ] Verify rendering, camera framing, touch/orbit behavior, memory use and performance on a physical Android device.
-- [ ] Upgrade the static meshes to rigged models with idle and dialogue gestures.
-
-SceneView 4.18.0 is intentionally used with the existing AGP 8 toolchain. Newer SceneView 4.7x releases require a newer Android/Kotlin/JDK toolchain and must not be substituted without upgrading the project toolchain.
+The 2D portraits are native vector illustrations, not imported photographs. Current city prices and travel fares are game-balance values, not live market prices or real transport fares.

@@ -10,8 +10,8 @@ android {
         applicationId = "com.goldenroutes.nativeapp"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1-native"
+        versionCode = 2
+        versionName = "0.2-2d"
     }
     buildTypes { release { isMinifyEnabled = false } }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
@@ -26,6 +26,5 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview:1.7.6")
     implementation("androidx.compose.material3:material3:1.3.1")
     implementation("androidx.compose.foundation:foundation:1.7.6")
-    implementation("io.github.sceneview:sceneview:4.18.0")
     testImplementation("junit:junit:4.13.2")
 }
