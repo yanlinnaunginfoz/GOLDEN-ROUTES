@@ -50,7 +50,11 @@ describe("player transaction history", () => {
     const entries:any[] = [{action:"buy",total:100,quantity:1},{action:"sell",total:150,quantity:1},{action:"sell",total:-5,quantity:2},{action:"buy",total:NaN,quantity:1}];
     expect(summarizeMarketLedger(entries)).toEqual({buyCount:1,sellCount:1,buyValue:100,sellValue:150});
   });
-  it("sanitizes malformed transaction history during save migration", () => {\n    const valid = { id: "1", day: 1, city: "Yangon", goodId: "rice", goodName: "Rice Sack", action: "buy" as const, quantity: 1, unitPrice: 120, total: 120, walletAfter: 9880 };\n    const migrated = migrateMarketState({ ...INITIAL_MARKET, history: [valid, { ...valid, total: -1 }, { ...valid, action: "bad" }, null] as any });\n    expect(migrated.history).toEqual([valid]);\n  });\n  it("records newest trades first and increments the transaction counter", () => {
+  it("sanitizes malformed transaction history during save migration", () => {
+    const valid = { id: "1", day: 1, city: "Yangon", goodId: "rice", goodName: "Rice Sack", action: "buy" as const, quantity: 1, unitPrice: 120, total: 120, walletAfter: 9880 };
+    const migrated = migrateMarketState({ ...INITIAL_MARKET, history: [valid, { ...valid, total: -1 }, { ...valid, action: "bad" }, null] as any });
+    expect(migrated.history).toEqual([valid]);
+  });\n  it("records newest trades first and increments the transaction counter", () => {
     const entry = { id: "1-1-rice-buy", day: 1, city: "Yangon", goodId: "rice", goodName: "Rice Sack", action: "buy" as const, quantity: 1, unitPrice: 120, total: 120, walletAfter: 9880 };
     const next = recordMarketTransaction(INITIAL_MARKET, entry);
     expect(next.transactions).toBe(1);
