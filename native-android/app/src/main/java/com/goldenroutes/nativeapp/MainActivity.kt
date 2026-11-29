@@ -241,7 +241,8 @@ private fun NativeGame(context: Context) {
                                             } else {
                                                 if (index == 0) metMayThazin = true
                                                 npcTrust[index] = (npcTrust[index] + choice.trustChange).coerceIn(0, 100)
-                                                prefs.edit().putBoolean("npc_topic_${index}_${choice.id}", true).apply()\n                                                dialogueRefresh += 1
+                                                prefs.edit().putBoolean("npc_topic_${index}_${choice.id}", true).apply()
+                                                dialogueRefresh += 1
                                                 status = "${npc.name}: ${choice.reply}"
                                                 persist()
                                                 screen = "npc"
