@@ -10,7 +10,7 @@ internal object DialogueRules {
     )
 
     fun choices(npcIndex: Int, trust: Int, completedIds: Set<String> = emptySet()): List<Choice> {
-        val friendly = trust >= 30
+        val friendly = trust >= 10
         val all = when (npcIndex) {
             0 -> listOf(
                 Choice(
@@ -23,7 +23,7 @@ internal object DialogueRules {
                 Choice(
                     "delivery",
                     "ပို့ဆောင်ရေးတာဝန်အကြောင်း မေးမည်",
-                    "ဆန် ၂ ခုကို မန္တလေးအရောက် ပို့ပေးပါ။ တာဝန်စာမျက်နှာမှာ အသေးစိတ်တွေ့နိုင်ပါတယ်။",
+                    if (friendly) "မင်းရဲ့ ကြိုးစားမှုကို ယုံကြည်လာပြီ။ ဆန် ၂ ခုကို မန္တလေးအရောက် ပို့ပေးပါ။"\n                    else "ဆန် ၂ ခုကို မန္တလေးအရောက် ပို့ပေးပါ။ တာဝန်စာမျက်နှာမှာ အသေးစိတ်တွေ့နိုင်ပါတယ်။",
                     15
                 )
             )
