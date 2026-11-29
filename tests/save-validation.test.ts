@@ -14,6 +14,7 @@ describe("imported save validation", () => {
   it("rejects malformed inventory quantities and container types", () => {
     for (const quantity of [-1, 1.5, 1_000_001, Infinity]) expect(validateImportedSave({ ...validSave(), market: { ...validSave().market, inventory: { rice: quantity } } })).toBe(false);
     expect(validateImportedSave({ ...validSave(), market: { ...validSave().market, inventory: [] } })).toBe(false);
+    expect(validateImportedSave({ ...validSave(), market: { ...validSave().market, inventory: Object.fromEntries(Array.from({length:1001},(_,i)=>["item"+i,1])) } })).toBe(false);
   });
   it("rejects invalid profit or transaction counter", () => {
     expect(validateImportedSave({ ...validSave(), market: { ...validSave().market, totalProfit: Infinity } })).toBe(false);
@@ -23,6 +24,7 @@ describe("imported save validation", () => {
   it("rejects malformed cost basis maps and values", () => {
     expect(validateImportedSave({ ...validSave(), market: { ...validSave().market, costBasis: [] } })).toBe(false);
     for (const basis of [-1, Infinity, "120"]) expect(validateImportedSave({ ...validSave(), market: { ...validSave().market, costBasis: { rice: basis } } })).toBe(false);
+    expect(validateImportedSave({ ...validSave(), market: { ...validSave().market, costBasis: Object.fromEntries(Array.from({length:1001},(_,i)=>["item"+i,1])) } })).toBe(false);
   });
   it("rejects malformed or excessively long optional arrays", () => {
     expect(validateImportedSave({ ...validSave(), visitedCities: "Yangon" })).toBe(false);
