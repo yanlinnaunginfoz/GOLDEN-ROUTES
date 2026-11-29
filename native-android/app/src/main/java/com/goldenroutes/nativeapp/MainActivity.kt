@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -26,6 +27,14 @@ private val hubs = listOf("ရန်ကုန်", "မန္တလေး", "ပ
 private val goods = listOf("ဆန်", "လက်ဖက်", "ပဲ", "သစ်", "အထည်", "ဆား")
 private fun price(item: Int, city: Int): Long = 12000L + item * 6500L + city * 1800L
 private fun fmt(v: Long) = "%,d ကျပ်".format(v)
+private val travelFares = arrayOf(
+    longArrayOf(0, 14000, 11000, 9000, 18000, 16000),
+    longArrayOf(14000, 0, 8000, 17000, 12000, 19000),
+    longArrayOf(11000, 8000, 0, 13000, 15000, 17000),
+    longArrayOf(9000, 17000, 13000, 0, 21000, 15000),
+    longArrayOf(18000, 12000, 15000, 21000, 0, 16000),
+    longArrayOf(16000, 19000, 17000, 15000, 16000, 0)
+)
 private fun safeAdd(a: Long, b: Long): Long = when {
     b > 0L && a > Long.MAX_VALUE - b -> Long.MAX_VALUE
     b < 0L && a < Long.MIN_VALUE - b -> Long.MIN_VALUE
@@ -141,9 +150,9 @@ private fun NativeGame(context: Context) {
                 }
             }
             Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                 listOf("map" to "မြို့များ", "market" to "ဈေးကွက်", "bag" to "ကုန်စာရင်း", "missions" to "တာဝန်များ", "npc" to "ဇာတ်ကောင်").forEach { (key,label) ->
-                    Button(onClick={screen=key}, modifier=Modifier.weight(1f), contentPadding=PaddingValues(horizontal=4.dp)) { Text(label,fontSize=12.sp) }
+                    Button(onClick={screen=key}, contentPadding=PaddingValues(horizontal=12.dp)) { Text(label,fontSize=12.sp) }
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -152,7 +161,7 @@ private fun NativeGame(context: Context) {
                     NativeMap(city, onCity={ dest ->
                         if(dest==city) status="ဒီမြို့မှာ ရှိနေပြီးသားပါ။"
                         else {
-                            val fare=5000L + kotlin.math.abs(dest-city)*3000L
+                            val fare=travelFares[city][dest]
                             if(wallet>=fare) { wallet-=fare; city=dest; status="${hubs[dest]} သို့ ခရီးရောက်ပါပြီ။ ခရီးစရိတ် ${fmt(fare)}"; persist() }
                             else status="ခရီးစရိတ် မလုံလောက်ပါ။"
                         }
@@ -258,7 +267,15 @@ private fun NativeGame(context: Context) {
 
 @Composable
 private fun NativeMap(current: Int, onCity:(Int)->Unit) {
-    val positions=listOf(Offset(.16f,.72f),Offset(.63f,.26f),Offset(.45f,.50f),Offset(.12f,.40f),Offset(.80f,.55f),Offset(.75f,.85f))
+    // Stylized relative positions for Myanmar's major trading hubs (not a navigation/GPS map).
+    val positions=listOf(
+        Offset(.38f,.73f), // Yangon
+        Offset(.54f,.27f), // Mandalay
+        Offset(.43f,.45f), // Bagan
+        Offset(.18f,.58f), // Pathein
+        Offset(.78f,.47f), // Taunggyi
+        Offset(.62f,.83f)  // Mawlamyine
+    )
     Box(Modifier.fillMaxWidth().height(300.dp).background(Color(0xFF183542),RoundedCornerShape(18.dp))) {
         Canvas(Modifier.fillMaxSize()) {
             val pts=positions.map { Offset(it.x*size.width,it.y*size.height) }
@@ -267,7 +284,7 @@ private fun NativeMap(current: Int, onCity:(Int)->Unit) {
             pts.forEachIndexed { i,p -> drawCircle(if(i==current) Color(0xFFFFC857) else Color.White,radius=if(i==current)18f else 12f,center=p) }
         }
         Column(Modifier.align(Alignment.BottomCenter).padding(8.dp)) {
-            Text("ခရီးသွားရန် မြို့ကို ရွေးပါ",color=Color.White)
+            Text("ခရီးသွားရန် မြို့ကို ရွေးပါ · ခရီးစရိတ် မြို့အလိုက်ကွာခြားသည်",color=Color.White,fontSize=11.sp)
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(3.dp)) {
                 hubs.forEachIndexed { i,name ->
                     TextButton(onClick={onCity(i)},modifier=Modifier.weight(1f),contentPadding=PaddingValues(horizontal=0.dp)) { Text(name,fontSize=9.sp,color=Color.White) }
