@@ -1,13 +1,14 @@
 package com.goldenroutes.nativeapp
 
 import android.os.Bundle
+import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -20,10 +21,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import android.content.Context
 
 private val hubs = listOf("ရန်ကုန်", "မန္တလေး", "ပုဂံ", "ပုသိမ်", "တောင်ကြီး", "မော်လမြိုင်")
-private val prices = listOf("ဆန်", "လက်ဖက်", "ပဲ", "သစ်", "အထည်", "ဆား")
+private val goods = listOf("ဆန်", "လက်ဖက်", "ပဲ", "သစ်", "အထည်", "ဆား")
+private fun price(item: Int, city: Int): Long = 12000L + item * 6500L + city * 1800L
 private fun fmt(v: Long) = "%,d ကျပ်".format(v)
 
 class MainActivity : ComponentActivity() {
@@ -35,31 +36,66 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun NativeGame(context: Context) {
-    val prefs = context.getSharedPreferences("golden_routes_native", Context.MODE_PRIVATE)
-    var wallet by remember { mutableLongStateOf(prefs.getLong("wallet", 500000L)) }
-    var city by remember { mutableIntStateOf(prefs.getInt("city", 0)) }
-    var goods by remember { mutableStateOf(prices[0]) }
-    var quantity by remember { mutableIntStateOf(1) }
-    var inventory by remember { mutableStateOf(prefs.getString("inventory", "") ?: "") }
+    val prefs = remember { context.getSharedPreferences("golden_routes_native", Context.MODE_PRIVATE) }
+    var wallet by remember { mutableLongStateOf(prefs.getLong("wallet", 500000L).coerceAtLeast(0L)) }
+    var city by remember { mutableIntStateOf(prefs.getInt("city", 0).coerceIn(0, hubs.lastIndex)) }
+    val quantities = remember { mutableStateListOf<Int>().apply { goods.indices.forEach { add(prefs.getInt("qty_$it", 0).coerceIn(0, 1000000)) } } }
+    val bases = remember { mutableStateListOf<Long>().apply { goods.indices.forEach { add(prefs.getLong("basis_$it", 0L).coerceIn(0L, 1_000_000_000L)) } } }
     var screen by remember { mutableStateOf("map") }
     var status by remember { mutableStateOf("ကုန်သွယ်ခရီးကို စတင်ပါ။") }
-    fun persist() { prefs.edit().putLong("wallet", wallet).putInt("city", city).putString("inventory", inventory).apply() }
+    var trades by remember { mutableIntStateOf(prefs.getInt("trades", 0).coerceAtLeast(0)) }
+    var realized by remember { mutableLongStateOf(prefs.getLong("realized", 0L)) }
+
+    fun persist() {
+        val edit = prefs.edit().putLong("wallet", wallet).putInt("city", city).putInt("trades", trades).putLong("realized", realized)
+        goods.indices.forEach { edit.putInt("qty_$it", quantities[it]).putLong("basis_$it", bases[it]) }
+        edit.apply()
+    }
+    fun buy(i: Int) {
+        val p = price(i, city)
+        if (quantities[i] >= 1_000_000) { status = "ကုန်ပစ္စည်းအများဆုံး ပမာဏသို့ ရောက်နေပါပြီ။"; return }
+        if (wallet < p) { status = "ငွေမလုံလောက်ပါ။"; return }
+        val oldCost = bases[i]
+        val newCost = oldCost + p
+        if (newCost < oldCost || newCost > 1_000_000_000L) { status = "ကုန်ကျစရိတ်ကန့်သတ်ချက် ကျော်လွန်နေပါသည်။"; return }
+        wallet -= p
+        quantities[i] += 1
+        bases[i] = newCost
+        trades += 1
+        status = "${goods[i]} ၁ ခု ဝယ်ယူပြီး — ${fmt(p)}"
+        persist()
+    }
+    fun sell(i: Int) {
+        if (quantities[i] <= 0) { status = "ရောင်းရန် ကုန်ပစ္စည်းမရှိပါ။"; return }
+        val proceeds = price(i, city)
+        val averageCost = bases[i] / quantities[i]
+        val profit = proceeds - averageCost
+        wallet = (wallet + proceeds).coerceAtMost(Long.MAX_VALUE)
+        bases[i] = (bases[i] - averageCost).coerceAtLeast(0L)
+        quantities[i] -= 1
+        realized += profit
+        trades += 1
+        status = "${goods[i]} ၁ ခု ရောင်းပြီး — ${fmt(proceeds)}၊ အမြတ်/အရှုံး ${fmt(profit)}"
+        persist()
+    }
+
     MaterialTheme(colorScheme = darkColorScheme(primary=Color(0xFFFFC857), background=Color(0xFF101820), surface=Color(0xFF182632))) {
         Column(Modifier.fillMaxSize().background(Color(0xFF101820)).padding(16.dp)) {
             Text("GOLDEN ROUTES", color=Color(0xFFFFC857), fontSize=24.sp, fontWeight=FontWeight.Bold)
-            Text("THE MYANMAR TRADING ADVENTURE", color=Color.LightGray, fontSize=11.sp)
+            Text("THE MYANMAR TRADING ADVENTURE · NATIVE ANDROID", color=Color.LightGray, fontSize=10.sp)
             Spacer(Modifier.height(12.dp))
             Card(colors=CardDefaults.cardColors(containerColor=Color(0xFF233746)), modifier=Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp)) {
                     Text("ငွေလက်ကျန်", color=Color.LightGray)
                     Text(fmt(wallet), color=Color(0xFFFFC857), fontSize=24.sp, fontWeight=FontWeight.Bold)
                     Text("လက်ရှိမြို့ — ${hubs[city]}", color=Color.White)
+                    Text("စုစုပေါင်း အမြတ်/အရှုံး — ${fmt(realized)} · အရောင်းအဝယ် $trades ကြိမ်", color=Color(0xFFB8D8C0), fontSize=12.sp)
                 }
             }
             Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement=Arrangement.spacedBy(5.dp)) {
                 listOf("map" to "မြို့များ", "market" to "ဈေးကွက်", "bag" to "ကုန်စာရင်း").forEach { (key,label) ->
-                    Button(onClick={screen=key}, modifier=Modifier.weight(1f)) { Text(label,fontSize=12.sp) }
+                    Button(onClick={screen=key}, modifier=Modifier.weight(1f), contentPadding=PaddingValues(horizontal=4.dp)) { Text(label,fontSize=12.sp) }
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -67,7 +103,8 @@ private fun NativeGame(context: Context) {
                 "map" -> {
                     NativeMap(city, onCity={ dest ->
                         if(dest==city) status="ဒီမြို့မှာ ရှိနေပြီးသားပါ။"
-                        else { val fare=5000L+ kotlin.math.abs(dest-city)*3000L
+                        else {
+                            val fare=5000L + kotlin.math.abs(dest-city)*3000L
                             if(wallet>=fare) { wallet-=fare; city=dest; status="${hubs[dest]} သို့ ခရီးရောက်ပါပြီ။ ခရီးစရိတ် ${fmt(fare)}"; persist() }
                             else status="ခရီးစရိတ် မလုံလောက်ပါ။"
                         }
@@ -76,23 +113,45 @@ private fun NativeGame(context: Context) {
                 }
                 "market" -> {
                     Text("ကုန်ပစ္စည်း ဝယ်ယူခြင်း", color=Color.White, fontSize=18.sp)
-                    prices.forEachIndexed { i,item ->
-                        val p= (12000L + i*6500L + city*1800L)
-                        Card(Modifier.fillMaxWidth().padding(vertical=4.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF233746))) {
-                            Row(Modifier.padding(10.dp),verticalAlignment=Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)){ Text(item,color=Color.White,fontWeight=FontWeight.Bold); Text(fmt(p),color=Color(0xFFFFC857)) }
-                                Button(onClick={if(wallet>=p){wallet-=p; inventory += "$item ×1၊ "; status="$item ဝယ်ယူပြီး";persist()}else status="ငွေမလုံလောက်ပါ"},enabled=wallet>=p){Text("ဝယ်")}
+                    LazyColumn {
+                        itemsIndexed(goods) { i,item ->
+                            val p=price(i,city)
+                            Card(Modifier.fillMaxWidth().padding(vertical=4.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF233746))) {
+                                Row(Modifier.padding(10.dp),verticalAlignment=Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)){ Text(item,color=Color.White,fontWeight=FontWeight.Bold); Text(fmt(p),color=Color(0xFFFFC857)); Text("ပိုင်ဆိုင်မှု: ${quantities[i]} ခု",color=Color.LightGray,fontSize=11.sp) }
+                                    Button(onClick={buy(i)},enabled=wallet>=p && quantities[i]<1_000_000){Text("ဝယ်")}
+                                }
                             }
                         }
                     }
-                    Text(status,color=Color.White)
                 }
                 else -> {
-                    Text("ကုန်စာရင်း",color=Color.White,fontSize=20.sp)
-                    Text(if(inventory.isBlank()) "ကုန်ပစ္စည်း မရှိသေးပါ။" else inventory,color=Color.White)
-                    Button(onClick={inventory="";persist()}){Text("စာရင်းရှင်း")}
+                    Text("ကုန်စာရင်း / ရောင်းချခြင်း",color=Color.White,fontSize=20.sp)
+                    LazyColumn {
+                        itemsIndexed(goods) { i,item ->
+                            if (quantities[i] > 0) {
+                                val average = bases[i] / quantities[i]
+                                val current = price(i,city)
+                                Card(Modifier.fillMaxWidth().padding(vertical=4.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF233746))) {
+                                    Row(Modifier.padding(10.dp),verticalAlignment=Alignment.CenterVertically) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text("$item · ${quantities[i]} ခု",color=Color.White,fontWeight=FontWeight.Bold)
+                                            Text("ပျမ်းမျှဝယ်ဈေး ${fmt(average)}",color=Color.LightGray,fontSize=11.sp)
+                                            Text("ယခုရောင်းဈေး ${fmt(current)}",color=Color(0xFFFFC857),fontSize=12.sp)
+                                        }
+                                        Button(onClick={sell(i)}){Text("၁ ခုရောင်း")}
+                                    }
+                                }
+                            }
+                        }
+                        item {
+                            if (quantities.all { it == 0 }) Text("ကုန်ပစ္စည်း မရှိသေးပါ။ ဈေးကွက်မှ ဝယ်ယူပါ။",color=Color.White)
+                        }
+                    }
                 }
             }
+            Spacer(Modifier.height(8.dp))
+            Text(status,color=Color(0xFFB8D8C0),fontSize=12.sp)
         }
     }
 }
@@ -111,7 +170,7 @@ private fun NativeMap(current: Int, onCity:(Int)->Unit) {
             Text("ခရီးသွားရန် မြို့ကို ရွေးပါ",color=Color.White)
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(3.dp)) {
                 hubs.forEachIndexed { i,name ->
-                    TextButton(onClick={onCity(i)},modifier=Modifier.weight(1f)) { Text(name,fontSize=9.sp,color=Color.White) }
+                    TextButton(onClick={onCity(i)},modifier=Modifier.weight(1f),contentPadding=PaddingValues(horizontal=0.dp)) { Text(name,fontSize=9.sp,color=Color.White) }
                 }
             }
         }
