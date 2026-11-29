@@ -59,8 +59,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun NativeGame(context: Context) {
     val prefs = remember { context.getSharedPreferences("golden_routes_native", Context.MODE_PRIVATE) }
-    var wallet by remember { mutableLongStateOf(prefs.getLong("wallet", 500000L).coerceAtLeast(0L)) }
-    var city by remember { mutableIntStateOf(prefs.getInt("city", 0).coerceIn(0, hubs.lastIndex)) }
+    var wallet by remember { mutableLongStateOf(SaveMigration.wallet(prefs.getLong("wallet", 500000L))) }
+    var city by remember { mutableIntStateOf(SaveMigration.city(prefs.getInt("city", 0), hubs.size)) }
     val quantities = remember { mutableStateListOf<Int>().apply { goods.indices.forEach { add(SaveMigration.inventory(prefs.getInt("qty_$it", 0), prefs.getLong("basis_$it", 0L)).quantity) } } }
     val bases = remember { mutableStateListOf<Long>().apply { goods.indices.forEach { add(SaveMigration.inventory(prefs.getInt("qty_$it", 0), prefs.getLong("basis_$it", 0L)).costBasis) } } }
     var screen by remember { mutableStateOf("map") }
