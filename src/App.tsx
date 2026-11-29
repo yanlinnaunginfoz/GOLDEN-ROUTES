@@ -32,7 +32,8 @@ const cities = [
 ];
 function readProfile(slot = 1): Profile | null {
   try {
-    const raw = localStorage.getItem(slotKey(slot)) ?? (slot === 1 ? localStorage.getItem(PROFILE_KEY) : null);
+    const primary = localStorage.getItem(slotKey(slot)) ?? (slot === 1 ? localStorage.getItem(PROFILE_KEY) : null);
+    const raw = primary ?? localStorage.getItem(slotKey(slot) + "-backup");
     if (!raw) return null;
     const saved = JSON.parse(raw) as Profile;
     const vehicles = saved.fleet?.vehicles?.length ? saved.fleet.vehicles : INITIAL_FLEET.vehicles;
@@ -40,7 +41,20 @@ function readProfile(slot = 1): Profile | null {
     return { ...saved, logistics: { ...INITIAL_LOGISTICS, ...(saved.logistics ?? {}), routes: saved.logistics?.routes ?? [], shipments: saved.logistics?.shipments ?? [], warehouses: saved.logistics?.warehouses ?? {} }, saveVersion: 10, business: { ...INITIAL_BUSINESS, ...(saved.business ?? {}), buildings: saved.business?.buildings ?? [], employees: saved.business?.employees ?? [] }, worldDay: saved.worldDay ?? 1, visitedCities: saved.visitedCities?.length ? saved.visitedCities : [saved.currentCity ?? "Yangon"], campaign: { ...INITIAL_CAMPAIGN, ...(saved.campaign ?? {}), completed: saved.campaign?.completed ?? [] }, rivals: { ...INITIAL_RIVALS, ...(saved.rivals ?? {}), traders: (saved.rivals?.traders ?? INITIAL_RIVALS.traders).map(trader => ({ ...trader, inventory: trader.inventory ?? {}, goodsBought: trader.goodsBought ?? 0, goodsSold: trader.goodsSold ?? 0, lastTrade: trader.lastTrade ?? "No recent trade" })) }, fleet: { ...INITIAL_FLEET, ...(saved.fleet ?? {}), vehicles: vehicles.map(vehicle => ({ ...vehicle, level: vehicle.level ?? 1 })), selectedVehicleId, cargo: { ...INITIAL_FLEET.cargo, ...(saved.fleet?.cargo ?? {}) } }, market: migrateMarketState(saved.market) };
   } catch { return null; }
 }
-function persist(profile: Profile, slot = 1) { localStorage.setItem(slotKey(slot), JSON.stringify({ ...profile, saveVersion: 10 })); }
+function persist(profile: Profile, slot = 1) {
+  const key = slotKey(slot);
+  const serialized = JSON.stringify({ ...profile, saveVersion: 10 });
+  try {
+    const previous = localStorage.getItem(key);
+    if (previous) localStorage.setItem(key + "-backup", previous);
+    localStorage.setItem(key, serialized);
+    if (slot === 1) localStorage.setItem(PROFILE_KEY, serialized);
+  } catch (error) {
+    // Restore the previous known-good save if the primary write was interrupted.
+    if (!localStorage.getItem(key) && localStorage.getItem(key + "-backup")) localStorage.setItem(key, localStorage.getItem(key + "-backup")!);
+    throw error;
+  }
+}
 
 export default function App() {
   const [screen, setScreen] = useState<"menu" | "new-game" | "map" | "market" | "journey" | "garage" | "business" | "campaign" | "travel" | "rivals" | "codex" | "explore">("menu");
