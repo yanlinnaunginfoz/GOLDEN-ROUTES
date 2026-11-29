@@ -373,15 +373,34 @@ private fun NativeMap(current: Int, onCity:(Int)->Unit) {
         Offset(.78f,.47f), // Taunggyi
         Offset(.62f,.83f)  // Mawlamyine
     )
-    Box(Modifier.fillMaxWidth().height(300.dp).background(Color(0xFF183542),RoundedCornerShape(18.dp))) {
+    Box(Modifier.fillMaxWidth().height(340.dp).background(Color(0xFF183542),RoundedCornerShape(18.dp))) {
         Canvas(Modifier.fillMaxSize()) {
             val pts=positions.map { Offset(it.x*size.width,it.y*size.height) }
-            val path=Path().apply { moveTo(pts[0].x,pts[0].y); lineTo(pts[1].x,pts[1].y); lineTo(pts[2].x,pts[2].y); lineTo(pts[3].x,pts[3].y); lineTo(pts[4].x,pts[4].y); lineTo(pts[5].x,pts[5].y) }
-            drawPath(path,Color(0xFF608C9C),style=Stroke(width=4f))
-            pts.forEachIndexed { i,p -> drawCircle(if(i==current) Color(0xFFFFC857) else Color.White,radius=if(i==current)18f else 12f,center=p) }
+            // Decorative terrain patches make the map feel like a playable illustrated world.
+            drawCircle(Color(0xFF244C48), size.width*.17f, Offset(size.width*.22f,size.height*.23f))
+            drawCircle(Color(0xFF28564C), size.width*.13f, Offset(size.width*.74f,size.height*.31f))
+            drawCircle(Color(0xFF234B48), size.width*.19f, Offset(size.width*.60f,size.height*.77f))
+            drawCircle(Color(0xFF355D50), size.width*.12f, Offset(size.width*.10f,size.height*.83f))
+            // Network of trading routes.
+            val routes=listOf(0 to 1, 0 to 3, 0 to 5, 1 to 2, 1 to 4, 2 to 3, 2 to 4, 4 to 5)
+            routes.forEach { (a,b) ->
+                drawLine(Color(0xFF9AB6A1),pts[a],pts[b],width=3f)
+                drawLine(Color(0xFF426B70),pts[a],pts[b],width=1.5f)
+            }
+            pts.forEachIndexed { i,p ->
+                drawCircle(Color(0xFF183542),radius=22f,center=p)
+                drawCircle(if(i==current) Color(0xFFFFC857) else Color(0xFFB6D5C4),radius=16f,center=p)
+                drawCircle(Color(0xFF183542),radius=6f,center=p)
+                if(i==current) {
+                    drawCircle(Color(0xFFFFE5A2),radius=23f,center=p,style=Stroke(width=3f))
+                    // A little player marker flag at the current hub.
+                    drawLine(Color(0xFFFFC857),Offset(p.x,p.y-26f),Offset(p.x,p.y-45f),width=3f)
+                    drawCircle(Color(0xFFFFC857),radius=5f,center=Offset(p.x+7f,p.y-42f))
+                }
+            }
         }
         Column(Modifier.align(Alignment.BottomCenter).padding(8.dp)) {
-            Text("ခရီးသွားရန် မြို့ကို ရွေးပါ · ခရီးစရိတ် မြို့အလိုက်ကွာခြားသည်",color=Color.White,fontSize=11.sp)
+            Text("လက်ရှိမြို့: ${hubs[current]} · ခရီးသွားရန် မြို့ရွေးပါ",color=Color.White,fontSize=12.sp)
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(3.dp)) {
                 hubs.forEachIndexed { i,name ->
                     TextButton(onClick={onCity(i)},modifier=Modifier.weight(1f),contentPadding=PaddingValues(horizontal=0.dp)) { Text(name,fontSize=9.sp,color=Color.White) }
