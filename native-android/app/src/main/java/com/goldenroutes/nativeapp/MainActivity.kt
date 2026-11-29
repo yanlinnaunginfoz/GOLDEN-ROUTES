@@ -389,8 +389,8 @@ private fun NativeMap(current: Int, onCity:(Int)->Unit) {
             // Network of trading routes.
             val routes=listOf(0 to 1, 0 to 3, 0 to 5, 1 to 2, 1 to 4, 2 to 3, 2 to 4, 4 to 5)
             routes.forEach { (a,b) ->
-                drawLine(Color(0xFF9AB6A1),pts[a],pts[b],width=3f)
-                drawLine(Color(0xFF426B70),pts[a],pts[b],width=1.5f)
+                drawLine(Color(0xFF9AB6A1),pts[a],pts[b],strokeWidth=3f)
+                drawLine(Color(0xFF426B70),pts[a],pts[b],strokeWidth=1.5f)
             }
             pts.forEachIndexed { i,p ->
                 drawCircle(Color(0xFF183542),radius=22f,center=p)
@@ -399,7 +399,7 @@ private fun NativeMap(current: Int, onCity:(Int)->Unit) {
                 if(i==current) {
                     drawCircle(Color(0xFFFFE5A2),radius=23f,center=p,style=Stroke(width=3f))
                     // A little player marker flag at the current hub.
-                    drawLine(Color(0xFFFFC857),Offset(p.x,p.y-26f),Offset(p.x,p.y-45f),width=3f)
+                    drawLine(Color(0xFFFFC857),Offset(p.x,p.y-26f),Offset(p.x,p.y-45f),strokeWidth=3f)
                     drawCircle(Color(0xFFFFC857),radius=5f,center=Offset(p.x+7f,p.y-42f))
                 }
             }
