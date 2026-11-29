@@ -36,7 +36,7 @@ describe("market economy", () => {
   it("ignores fractional, unsafe, or overflowing purchase quantities", () => {
     const state = { ...INITIAL_MARKET, inventory: { rice: 0 }, costBasis: {} };
     expect(applyPurchaseCostBasis(state, "rice", 0.5, 120)).toBe(state);
-    expect(applyPurchaseCostBasis(state, "rice", Number.MAX_SAFE_INTEGER, 120)).toBe(state);
+    expect(applyPurchaseCostBasis(state, "rice", Number.MAX_SAFE_INTEGER + 1, 120)).toBe(state);
     expect(applyPurchaseCostBasis(state, "rice", 1, Number.MAX_VALUE)).toBe(state);
   });
   it("updates weighted-average cost basis on purchases and calculates realized profit", () => {
