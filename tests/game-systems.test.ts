@@ -436,7 +436,7 @@ describe("recurring logistics routes", () => {
     expect(result.wallet).toBe(500);
     expect(result.state.warehouses.Yangon.rice).toBe(500);
     const malformed = { ...route, operatingCost: Number.NaN };
-    const badState = createRecurringRoute({ ...INITIAL_LOGISTICS, warehouses: { Yangon: { rice: 5 } }, routes: [] }, malformed)!;
+    const badState = { ...INITIAL_LOGISTICS, warehouses: { Yangon: { rice: 5 } }, routes: [malformed] };
     const badResult = advanceLogisticsOperations(badState, 2, 500, INITIAL_FLEET, 500);
     expect(badResult.dispatched).toHaveLength(0);
     expect(Number.isFinite(badResult.wallet)).toBe(true);
