@@ -102,7 +102,7 @@ export function migrateMarketState(input?: Partial<MarketState> | null): MarketS
     transactions: Number.isFinite(source.transactions) ? Math.max(0, Math.floor(source.transactions as number)) : 0,
     inventory,
     costBasis,
-    history: Array.isArray(source.history) ? source.history.slice(0, 100) : []
+    history: Array.isArray(source.history) ? source.history.filter((entry): entry is MarketTransaction => !!entry && typeof entry.id === "string" && Number.isFinite(entry.day) && typeof entry.city === "string" && typeof entry.goodId === "string" && typeof entry.goodName === "string" && (entry.action === "buy" || entry.action === "sell") && Number.isFinite(entry.quantity) && entry.quantity > 0 && Number.isFinite(entry.unitPrice) && entry.unitPrice >= 0 && Number.isFinite(entry.total) && entry.total >= 0 && Number.isFinite(entry.walletAfter) && entry.walletAfter >= 0).slice(0, 100) : []
   };
 }
 
