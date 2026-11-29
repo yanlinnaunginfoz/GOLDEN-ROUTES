@@ -2,7 +2,7 @@ import { useEffect, useState, type ChangeEvent } from "react";
 import PhaserWorldMap from "./game/PhaserWorldMap";
 import CityScene from "./game/CityScene";
 import { stopsForCity } from "./game/cityExplore";
-import { cityQuestsFor, cityQuestProgress, cityQuestReady, claimCityQuest, cityReputationLevel, INITIAL_CITY_QUEST_STATE, type CityQuestState } from "./game/cityQuests";
+import { cityQuestsFor, cityQuestProgress, cityQuestReady, claimCityQuest, cityReputationLevel, cityReputationBuyDiscount, reputationAdjustedPurchasePrice, INITIAL_CITY_QUEST_STATE, type CityQuestState } from "./game/cityQuests";
 import { GOODS, INITIAL_MARKET, cityPrice, recordMarketTransaction, applyPurchaseCostBasis, saleProfitAtAverageCost, migrateMarketState, type MarketState } from "./game/economy";
 import { TRANSPORTS, journeyQuote, journeyEvent, type TransportMode } from "./game/transport";
 import { INITIAL_FLEET, VEHICLE_CATALOG, cargoUnits, loadCargo, unloadCargo, selectedVehicle, type FleetState } from "./game/fleet";
@@ -281,7 +281,8 @@ export default function App() {
   function trade(goodId: string, action: "buy" | "sell") {
     const good = GOODS.find(item => item.id === goodId);
     if (!good || !selectedCity) return;
-    const price = marketPrice(good, selectedCity);
+    const quote = marketPrice(good, selectedCity);
+    const price = action === "buy" ? reputationAdjustedPurchasePrice(quote, cityQuestState.reputation[selectedCity] ?? 0) : quote;
     const owned = market.inventory[goodId] ?? 0;
     if (action === "buy") {
       if (market.wallet < price) { setNotice("Not enough coins for this purchase."); return; }
@@ -533,7 +534,7 @@ export default function App() {
       </section>}
       {screen === "market" && <section className="market-panel">
         <button className="back-button" onClick={() => setScreen("map")}>← WORLD MAP</button>
-        <div className="eyebrow">LOCAL TRADING EXCHANGE</div><h2>{selectedCity} Market</h2><p className="market-footnote">WORLD DAY {worldDay} • PRICES UPDATE EACH DAY</p><div className="market-event-banner"><span>TODAY'S MARKET EVENT • {currentMarketEvent.title.toUpperCase()}</span><p>{currentMarketEvent.description}</p>{currentMarketEvent.multiplier > 1 && <small>DEMAND BONUS: +{Math.round((currentMarketEvent.multiplier - 1) * 100)}% in {currentMarketEvent.city} for {currentMarketEvent.category}</small>}</div><p className="intro market-intro">Buy goods at local prices. Carry them to another city and sell for a different price.</p>
+        <div className="eyebrow">LOCAL TRADING EXCHANGE</div><h2>{selectedCity} Market</h2><p className="market-footnote">WORLD DAY {worldDay} • PRICES UPDATE EACH DAY</p><div className="market-event-banner"><span>TODAY'S MARKET EVENT • {currentMarketEvent.title.toUpperCase()}</span><p>{currentMarketEvent.description}</p>{currentMarketEvent.multiplier > 1 && <small>DEMAND BONUS: +{Math.round((currentMarketEvent.multiplier - 1) * 100)}% in {currentMarketEvent.city} for {currentMarketEvent.category}</small>}{(cityQuestState.reputation[selectedCity ?? currentCity] ?? 0)>0 && <small className="reputation-market-bonus">LOCAL TRUST: {Math.round(cityReputationBuyDiscount(cityQuestState.reputation[selectedCity ?? currentCity] ?? 0)*100)}% BUYING DISCOUNT</small>}</div><p className="intro market-intro">Buy goods at local prices. Carry them to another city and sell for a different price.</p>
         <div className="economy-strip"><div><span>AVAILABLE COINS</span><strong>🪙 {market.wallet.toLocaleString()}</strong></div><div><span>INVENTORY</span><strong>{totalItems} units</strong></div><div><span>REALIZED PROFIT*</span><strong>{market.totalProfit.toLocaleString()}</strong></div></div>
         <div className="market-notice">{notice}</div>
         <div className="goods-grid">{GOODS.map(good => { const price = marketPrice(good, selectedCity ?? "Yangon"); const pressure = rivalMarketMultiplier(rivals, good.id, selectedCity ?? "Yangon", worldDay); const owned = market.inventory[good.id] ?? 0; return <article className="good-card" key={good.id}>

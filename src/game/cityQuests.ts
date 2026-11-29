@@ -14,3 +14,6 @@ export function cityQuestProgress(quest:CityQuest,explored:string[]){return Math
 export function cityQuestReady(quest:CityQuest,explored:string[],state:CityQuestState){return !state.claimed.includes(quest.id)&&cityQuestProgress(quest,explored)>=quest.objective}
 export function claimCityQuest(quest:CityQuest,state:CityQuestState,explored:string[]):CityQuestState{if(!cityQuestReady(quest,explored,state))return state;return {claimed:[...state.claimed,quest.id],reputation:{...state.reputation,[quest.city]:Math.max(0,state.reputation[quest.city]??0)+quest.reputation}}}
 export function cityReputationLevel(score:number){if(score>=8)return "Community Champion";if(score>=4)return "Trusted Visitor";if(score>=1)return "Friendly";return "Newcomer"}
+
+export function cityReputationBuyDiscount(score:number){return Math.min(0.1,Math.max(0,Math.floor(score))*0.02)}
+export function reputationAdjustedPurchasePrice(price:number,score:number){if(!Number.isFinite(price)||price<0)return 0;return Math.max(1,Math.round(price*(1-cityReputationBuyDiscount(score))))}
