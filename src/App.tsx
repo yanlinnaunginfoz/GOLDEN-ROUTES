@@ -65,7 +65,7 @@ export default function App() {
       const nextVisited = Array.from(new Set([...visitedCities, travelReport.to]));
       setCurrentCity(travelReport.to); setSelectedCity(travelReport.to); setVisitedCities(nextVisited);
       if (profile) {
-        const next = { ...profile, currentCity: travelReport.to, selectedCity: travelReport.to, visitedCities: nextVisited, market, fleet, logistics, saveVersion: 9 };
+        const next = { ...profile, currentCity: travelReport.to, selectedCity: travelReport.to, visitedCities: nextVisited, market, fleet, logistics, saveVersion: 10 };
         persist(next, activeSlot); setProfile(next);
       }
       setNotice(travelReport.eventTitle + ": " + travelReport.eventDescription + " Journey complete — " + travelReport.hours + " game hours, " + travelReport.fare.toLocaleString() + " coins.");
@@ -76,18 +76,18 @@ export default function App() {
   function updateSave(nextMarket: MarketState, city = selectedCity ?? "Yangon", currentProfile = profile, currentRivals = rivals) {
     setMarket(nextMarket); setRivals(currentRivals);
     if (currentProfile) {
-      const next = { ...currentProfile, selectedCity: city, market: nextMarket, fleet, business, worldDay, visitedCities, campaign, rivals: currentRivals, logistics, saveVersion: 9 };
+      const next = { ...currentProfile, selectedCity: city, market: nextMarket, fleet, business, worldDay, visitedCities, campaign, rivals: currentRivals, logistics, saveVersion: 10 };
       persist(next, activeSlot); setProfile(next);
     }
   }
   function beginAdventure() {
     if (!traderName.trim() || !companyName.trim()) return;
-    const next: Profile = { traderName: traderName.trim(), companyName: companyName.trim(), avatar, selectedCity: "Yangon", currentCity: "Yangon", market: INITIAL_MARKET, fleet: INITIAL_FLEET, business: INITIAL_BUSINESS, worldDay: 1, visitedCities: ["Yangon"], campaign: INITIAL_CAMPAIGN, rivals: INITIAL_RIVALS, logistics: INITIAL_LOGISTICS, saveVersion: 9 };
+    const next: Profile = { traderName: traderName.trim(), companyName: companyName.trim(), avatar, selectedCity: "Yangon", currentCity: "Yangon", market: INITIAL_MARKET, fleet: INITIAL_FLEET, business: INITIAL_BUSINESS, worldDay: 1, visitedCities: ["Yangon"], campaign: INITIAL_CAMPAIGN, rivals: INITIAL_RIVALS, logistics: INITIAL_LOGISTICS, saveVersion: 10 };
     persist(next, activeSlot); setProfile(next); setMarket(INITIAL_MARKET); setFleet(INITIAL_FLEET); setBusiness(INITIAL_BUSINESS); setWorldDay(1); setVisitedCities(["Yangon"]); setCampaign(INITIAL_CAMPAIGN); setRivals(INITIAL_RIVALS); setLogistics(INITIAL_LOGISTICS); setSelectedCity("Yangon"); setCurrentCity("Yangon"); setNotice("Welcome! Your first stock is ready to trade."); setScreen("map");
   }
   function exportSave() {
     if (!profile) { setNotice("There is no save data in this slot yet."); return; }
-    const blob = new Blob([JSON.stringify({ ...profile, saveVersion: 9 }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ ...profile, saveVersion: 10 }, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url; anchor.download = "golden-routes-slot-" + activeSlot + ".json";
@@ -126,7 +126,7 @@ export default function App() {
   }
   function chooseCity(city: string) {
     setSelectedCity(city);
-    if (profile) { const next = { ...profile, selectedCity: city, market, fleet, saveVersion: 9 }; persist(next, activeSlot); setProfile(next); }
+    if (profile) { const next = { ...profile, selectedCity: city, market, fleet, saveVersion: 10 }; persist(next, activeSlot); setProfile(next); }
   }
   function startJourney() {
     if (!selectedCity || selectedCity === currentCity) { setNotice("You are already in this city."); setScreen("map"); return; }
@@ -141,7 +141,7 @@ export default function App() {
     const nextFleet = { ...fleet, vehicles: fleet.vehicles.map(item => item.id === vehicle.id ? { ...item, condition: Math.max(0, item.condition - 1) } : item) };
     setMarket(nextMarket); setFleet(nextFleet);
     if (profile) {
-      const next = { ...profile, market: nextMarket, fleet: nextFleet, saveVersion: 9 };
+      const next = { ...profile, market: nextMarket, fleet: nextFleet, saveVersion: 10 };
       persist(next, activeSlot); setProfile(next);
     }
     setTravelReport({ from: currentCity, to: selectedCity, mode: vehicle.mode, hours: quote.hours, fare: finalFare, eventTitle: event.title, eventDescription: event.description });
@@ -162,7 +162,7 @@ export default function App() {
     const nextMarket = { ...market, inventory: result.inventory, wallet: result.wallet };
     const nextFleet = { ...fleet, vehicles: fleet.vehicles.map(item => item.id === vehicle.id ? { ...item, condition: Math.max(0, item.condition - 1) } : item) };
     setLogistics(result.state); setMarket(nextMarket); setFleet(nextFleet);
-    if (profile) { const next = { ...profile, logistics: result.state, market: nextMarket, fleet: nextFleet, saveVersion: 9 }; persist(next, activeSlot); setProfile(next); }
+    if (profile) { const next = { ...profile, logistics: result.state, market: nextMarket, fleet: nextFleet, saveVersion: 10 }; persist(next, activeSlot); setProfile(next); }
     setNotice("Shipment dispatched to " + selectedCity + ". Operating cost: " + cost.toLocaleString() + " coins.");
   }
   function createLogisticsRoute(from: string, goodId: string) {
@@ -181,20 +181,20 @@ export default function App() {
     const next = createRecurringRoute({ ...logistics, routes: logistics.routes ?? [] }, route);
     if (!next) { setNotice("Could not create this recurring route."); return; }
     setLogistics(next);
-    if (profile) { const saved = { ...profile, logistics: next, saveVersion: 9 }; persist(saved, activeSlot); setProfile(saved); }
+    if (profile) { const saved = { ...profile, logistics: next, saveVersion: 10 }; persist(saved, activeSlot); setProfile(saved); }
     setNotice("Recurring route created: " + from + " → " + selectedCity + ", one unit every 3 days.");
   }
   function toggleLogisticsRoute(id: string, active: boolean) {
     const next = setRecurringRouteActive(logistics, id, active);
     setLogistics(next);
-    if (profile) { const saved = { ...profile, logistics: next, saveVersion: 9 }; persist(saved, activeSlot); setProfile(saved); }
+    if (profile) { const saved = { ...profile, logistics: next, saveVersion: 10 }; persist(saved, activeSlot); setProfile(saved); }
   }
   function withdrawLogistics(city: string, goodId: string) {
     const result = withdrawWarehouseGoods(logistics, city, goodId, 999999);
     if (!result) return;
     const nextMarket = { ...market, inventory: { ...market.inventory, [goodId]: (market.inventory[goodId] ?? 0) + result.quantity } };
     setLogistics(result.state); setMarket(nextMarket);
-    if (profile) { const next = { ...profile, logistics: result.state, market: nextMarket, saveVersion: 9 }; persist(next, activeSlot); setProfile(next); }
+    if (profile) { const next = { ...profile, logistics: result.state, market: nextMarket, saveVersion: 10 }; persist(next, activeSlot); setProfile(next); }
     setNotice("Transferred " + result.quantity + " units of " + (GOODS.find(g => g.id === goodId)?.name ?? goodId) + " from " + city + " warehouse to your inventory.");
   }
   function upgradeVehicle(id: string) {
@@ -205,7 +205,7 @@ export default function App() {
     const nextFleet = { ...fleet, vehicles: fleet.vehicles.map(item => item.id === id ? { ...item, level: item.level + 1, capacity: item.capacity + 100 } : item) };
     const nextMarket = { ...market, wallet: market.wallet - cost };
     setFleet(nextFleet); setMarket(nextMarket);
-    if (profile) { const next = { ...profile, fleet: nextFleet, market: nextMarket, saveVersion: 9 }; persist(next, activeSlot); setProfile(next); }
+    if (profile) { const next = { ...profile, fleet: nextFleet, market: nextMarket, saveVersion: 10 }; persist(next, activeSlot); setProfile(next); }
     setNotice(vehicle.name + " upgraded to level " + (vehicle.level + 1) + ".");
   }
   function saveBusiness(nextBusiness: BusinessState, nextWallet = market.wallet, nextDay = worldDay, nextRivals = rivals, nextLogistics = logistics) {
@@ -213,7 +213,7 @@ export default function App() {
     const nextMarket = { ...market, wallet: nextWallet };
     setMarket(nextMarket);
     if (profile) {
-      const next = { ...profile, business: nextBusiness, rivals: nextRivals, logistics: nextLogistics, market: nextMarket, worldDay: nextDay, saveVersion: 9 };
+      const next = { ...profile, business: nextBusiness, rivals: nextRivals, logistics: nextLogistics, market: nextMarket, worldDay: nextDay, saveVersion: 10 };
       persist(next, activeSlot); setProfile(next);
     }
   }
@@ -250,7 +250,7 @@ export default function App() {
     const nextMarket = { ...market, wallet: market.wallet + amount };
     setBusiness(nextBusiness); setMarket(nextMarket);
     if (profile) {
-      const next = { ...profile, business: nextBusiness, market: nextMarket, saveVersion: 9 };
+      const next = { ...profile, business: nextBusiness, market: nextMarket, saveVersion: 10 };
       persist(next, activeSlot); setProfile(next);
     }
     setNotice("Transferred " + amount.toLocaleString() + " coins from company treasury to your wallet.");
@@ -291,7 +291,7 @@ export default function App() {
       const nextWallet = market.wallet + revenue;
       const entry = { id: `${worldDay}-${market.transactions + 1}-${goodId}-sell`, day: worldDay, city: selectedCity, goodId, goodName: good.name, action: "sell" as const, quantity: 1, unitPrice: revenue, total: revenue, walletAfter: nextWallet };
       const next = recordMarketTransaction({ ...market, wallet: nextWallet, inventory: { ...market.inventory, [goodId]: owned - 1 }, totalProfit: market.totalProfit + saleProfitAtAverageCost(market, goodId, 1, revenue) }, entry);
-      const nextRivals = { ...rivals, activity: [...(rivals.activity ?? []), { day: worldDay, city: selectedCity, goodId, action: "sell" as const, quantity: 1 }].filter(entry => entry.day > worldDay - 7).slice(-300) }; const nextCampaign = recordContractSale(campaign, selectedCity, goodId, 1); setCampaign(nextCampaign); if (profile && nextCampaign !== campaign) { const saved = { ...profile, campaign: nextCampaign, market: next, selectedCity, rivals: nextRivals, saveVersion: 9 }; persist(saved, activeSlot); setProfile(saved); } else updateSave(next, selectedCity, profile, nextRivals); setNotice(`Sold 1 ${good.name} for ${revenue.toLocaleString()} coins.` + (nextCampaign !== campaign ? " Contract delivery progress updated." : ""));
+      const nextRivals = { ...rivals, activity: [...(rivals.activity ?? []), { day: worldDay, city: selectedCity, goodId, action: "sell" as const, quantity: 1 }].filter(entry => entry.day > worldDay - 7).slice(-300) }; const nextCampaign = recordContractSale(campaign, selectedCity, goodId, 1); setCampaign(nextCampaign); if (profile && nextCampaign !== campaign) { const saved = { ...profile, campaign: nextCampaign, market: next, selectedCity, rivals: nextRivals, saveVersion: 10 }; persist(saved, activeSlot); setProfile(saved); } else updateSave(next, selectedCity, profile, nextRivals); setNotice(`Sold 1 ${good.name} for ${revenue.toLocaleString()} coins.` + (nextCampaign !== campaign ? " Contract delivery progress updated." : ""));
     }
   }
   const destination = cities.find(city => city.name === selectedCity);
@@ -305,7 +305,7 @@ export default function App() {
     if (choiceId && activeChapter) {
       const nextCampaign = recordStoryChoice(campaign, activeChapter.id, choiceId);
       setCampaign(nextCampaign);
-      if (profile) { const next = { ...profile, campaign: nextCampaign, saveVersion: 9 }; persist(next, activeSlot); setProfile(next); }
+      if (profile) { const next = { ...profile, campaign: nextCampaign, saveVersion: 10 }; persist(next, activeSlot); setProfile(next); }
     }
     if (nextId) setDialogueNodeId(nextId); else setDialogueNodeId(null);
   }
@@ -315,7 +315,7 @@ export default function App() {
     const nextCampaign = claimCharacterMission(campaign, mission);
     const nextMarket = { ...market, wallet: market.wallet + mission.reward };
     setCampaign(nextCampaign); setMarket(nextMarket);
-    if (profile) { const next = { ...profile, campaign: nextCampaign, market: nextMarket, saveVersion: 9 }; persist(next, activeSlot); setProfile(next); }
+    if (profile) { const next = { ...profile, campaign: nextCampaign, market: nextMarket, saveVersion: 10 }; persist(next, activeSlot); setProfile(next); }
     setNotice(`Mission complete: ${mission.title}. ${mission.reward.toLocaleString()} coins and relationship improved.`);
   }
   function claimDailyMissionEvent() {
@@ -323,14 +323,14 @@ export default function App() {
     const nextCampaign = claimMissionEvent(campaign, currentMissionEvent, campaignStats);
     const nextMarket = { ...market, wallet: market.wallet + currentMissionEvent.reward };
     setCampaign(nextCampaign); setMarket(nextMarket);
-    if (profile) { const next = { ...profile, campaign: nextCampaign, market: nextMarket, saveVersion: 9 }; persist(next, activeSlot); setProfile(next); }
+    if (profile) { const next = { ...profile, campaign: nextCampaign, market: nextMarket, saveVersion: 10 }; persist(next, activeSlot); setProfile(next); }
     setNotice(currentMissionEvent.title + " completed! " + currentMissionEvent.reward.toLocaleString() + " coins and relationship improved.");
   }
   function acceptContract(contractId: string) {
     const nextCampaign = acceptTradeContract(campaign, contractId, worldDay);
     if (nextCampaign === campaign) return;
     setCampaign(nextCampaign);
-    if (profile) { const next = { ...profile, campaign: nextCampaign, saveVersion: 9 }; persist(next, activeSlot); setProfile(next); }
+    if (profile) { const next = { ...profile, campaign: nextCampaign, saveVersion: 10 }; persist(next, activeSlot); setProfile(next); }
     const contract = TRADE_CONTRACTS.find(item => item.id === contractId);
     setNotice(contract ? "Contract accepted: " + contract.title + ". Sell the requested goods in " + contract.city + "." : "Contract accepted.");
   }
@@ -340,7 +340,7 @@ export default function App() {
     const nextCampaign = claimTradeContract(campaign);
     const nextMarket = { ...market, wallet: market.wallet + contract.reward };
     setCampaign(nextCampaign); setMarket(nextMarket);
-    if (profile) { const next = { ...profile, campaign: nextCampaign, market: nextMarket, saveVersion: 9 }; persist(next, activeSlot); setProfile(next); }
+    if (profile) { const next = { ...profile, campaign: nextCampaign, market: nextMarket, saveVersion: 10 }; persist(next, activeSlot); setProfile(next); }
     setNotice("Contract completed: " + contract.title + ". " + contract.reward.toLocaleString() + " coins, reputation and relationship earned.");
   }
   function claimCampaignReward() {
@@ -348,7 +348,7 @@ export default function App() {
     const nextCampaign = completeCampaignChapter(campaign, activeChapter.id);
     const nextMarket = { ...market, wallet: market.wallet + activeChapter.reward };
     setCampaign(nextCampaign); setMarket(nextMarket);
-    if (profile) { const next = { ...profile, campaign: nextCampaign, market: nextMarket, saveVersion: 9 }; persist(next, activeSlot); setProfile(next); }
+    if (profile) { const next = { ...profile, campaign: nextCampaign, market: nextMarket, saveVersion: 10 }; persist(next, activeSlot); setProfile(next); }
     setNotice("Chapter complete! " + activeChapter.reward.toLocaleString() + " coins awarded.");
   }
 
@@ -381,7 +381,7 @@ export default function App() {
         <button className="back-button" onClick={() => setScreen("map")}>← WORLD MAP</button>
         <div className="eyebrow">TRANSPORT DISPATCH</div><h2>{currentCity} → {selectedCity}</h2>
         <p className="intro market-intro">Your active vehicle determines route capacity and operating cost. These route figures are game-balance estimates.</p>
-        <div className="transport-grid">{TRANSPORTS.filter(option => fleet.vehicles.some(vehicle => vehicle.mode === option.id)).map(option => { const quote = journeyQuote(currentCity,selectedCity,option.id); return <button key={option.id} className={selectedVehicle(fleet).mode === option.id ? "transport-card selected" : "transport-card"} onClick={() => { const found = fleet.vehicles.find(vehicle => vehicle.mode === option.id); if (found) { const nextFleet = { ...fleet, selectedVehicleId: found.id }; setFleet(nextFleet); if (profile) { const next = { ...profile, fleet: nextFleet, saveVersion: 9 }; persist(next, activeSlot); setProfile(next); } } }}>
+        <div className="transport-grid">{TRANSPORTS.filter(option => fleet.vehicles.some(vehicle => vehicle.mode === option.id)).map(option => { const quote = journeyQuote(currentCity,selectedCity,option.id); return <button key={option.id} className={selectedVehicle(fleet).mode === option.id ? "transport-card selected" : "transport-card"} onClick={() => { const found = fleet.vehicles.find(vehicle => vehicle.mode === option.id); if (found) { const nextFleet = { ...fleet, selectedVehicleId: found.id }; setFleet(nextFleet); if (profile) { const next = { ...profile, fleet: nextFleet, saveVersion: 10 }; persist(next, activeSlot); setProfile(next); } } }}>
           <span className="transport-icon">{option.icon}</span><strong>{option.name}</strong><small>{option.label}</small><span className="transport-stat">{quote.hours} game hrs • {quote.km} km</span><b>{quote.fare.toLocaleString()} coins</b><small>Capacity: {fleet.vehicles.find(vehicle => vehicle.mode === option.id)?.capacity ?? option.capacity} units</small>
         </button>; })}</div>
         <div className="journey-summary"><span>AVAILABLE WALLET</span><strong>🪙 {market.wallet.toLocaleString()}</strong></div>
@@ -396,9 +396,9 @@ export default function App() {
         <div className="goods-grid">{fleet.vehicles.map(vehicle => <article className="good-card" key={vehicle.id}>
           <div className="good-top"><span className="good-icon">{TRANSPORTS.find(x => x.id === vehicle.mode)?.icon}</span><span className="good-category">{vehicle.mode.toUpperCase()}</span></div>
           <strong className="good-name">{vehicle.name}</strong><div className="good-price">Capacity: {vehicle.capacity} units</div><div className="good-owned">LEVEL {vehicle.level}/5 • CONDITION: {vehicle.condition}%</div>
-          <button className="fleet-select" disabled={fleet.selectedVehicleId === vehicle.id || cargoUnits(fleet.cargo) > vehicle.capacity} onClick={() => { const nextFleet = { ...fleet, selectedVehicleId: vehicle.id }; setFleet(nextFleet); if (profile) { const next = { ...profile, fleet: nextFleet, saveVersion: 9 }; persist(next, activeSlot); setProfile(next); } }}> {fleet.selectedVehicleId === vehicle.id ? "ACTIVE VEHICLE" : cargoUnits(fleet.cargo) > vehicle.capacity ? "CARGO TOO HEAVY" : "SELECT VEHICLE"} </button>
+          <button className="fleet-select" disabled={fleet.selectedVehicleId === vehicle.id || cargoUnits(fleet.cargo) > vehicle.capacity} onClick={() => { const nextFleet = { ...fleet, selectedVehicleId: vehicle.id }; setFleet(nextFleet); if (profile) { const next = { ...profile, fleet: nextFleet, saveVersion: 10 }; persist(next, activeSlot); setProfile(next); } }}> {fleet.selectedVehicleId === vehicle.id ? "ACTIVE VEHICLE" : cargoUnits(fleet.cargo) > vehicle.capacity ? "CARGO TOO HEAVY" : "SELECT VEHICLE"} </button>
           <button className="fleet-select" style={{ marginTop: 7 }} disabled={vehicle.level >= 5 || market.wallet < 2500 * vehicle.level} onClick={() => upgradeVehicle(vehicle.id)}>{vehicle.level >= 5 ? "MAX LEVEL" : "UPGRADE • " + (2500 * vehicle.level).toLocaleString() + " COINS"}</button>
-          <button className="fleet-select" style={{ marginTop: 7 }} disabled={vehicle.condition >= 100 || market.wallet < (100 - vehicle.condition) * 20} onClick={() => { const cost = (100 - vehicle.condition) * 20; const nextFleet = { ...fleet, vehicles: fleet.vehicles.map(v => v.id === vehicle.id ? { ...v, condition: 100 } : v) }; const nextMarket = { ...market, wallet: market.wallet - cost }; setFleet(nextFleet); setMarket(nextMarket); if (profile) { const next = { ...profile, fleet: nextFleet, market: nextMarket, saveVersion: 9 }; persist(next, activeSlot); setProfile(next); } setNotice(vehicle.name + " repaired for " + cost.toLocaleString() + " coins."); }}> {vehicle.condition >= 100 ? "FULL CONDITION" : "REPAIR • " + ((100 - vehicle.condition) * 20).toLocaleString() + " COINS"} </button>
+          <button className="fleet-select" style={{ marginTop: 7 }} disabled={vehicle.condition >= 100 || market.wallet < (100 - vehicle.condition) * 20} onClick={() => { const cost = (100 - vehicle.condition) * 20; const nextFleet = { ...fleet, vehicles: fleet.vehicles.map(v => v.id === vehicle.id ? { ...v, condition: 100 } : v) }; const nextMarket = { ...market, wallet: market.wallet - cost }; setFleet(nextFleet); setMarket(nextMarket); if (profile) { const next = { ...profile, fleet: nextFleet, market: nextMarket, saveVersion: 10 }; persist(next, activeSlot); setProfile(next); } setNotice(vehicle.name + " repaired for " + cost.toLocaleString() + " coins."); }}> {vehicle.condition >= 100 ? "FULL CONDITION" : "REPAIR • " + ((100 - vehicle.condition) * 20).toLocaleString() + " COINS"} </button>
         </article>)}</div>
         <div className="eyebrow garage-subhead">WAREHOUSE & AUTOMATED LOGISTICS</div>
         <p className="market-footnote">Dispatch one unit of any stock item from {currentCity} to {selectedCity && selectedCity !== currentCity ? selectedCity : "a destination selected on the world map"}. Your active vehicle carries it automatically; arrival waits for the next world-day advance. A Warehouse building provides 500 storage units per level.</p>
@@ -411,13 +411,13 @@ export default function App() {
         <div className="eyebrow garage-subhead">PURCHASE VEHICLES</div>
         <div className="goods-grid">{(["boat","truck","train"] as TransportMode[]).map(mode => { const item = VEHICLE_CATALOG[mode]; const owned = fleet.vehicles.some(v => v.mode === mode); return <article className="good-card" key={mode}>
           <strong className="good-name">{item.name}</strong><div className="good-price">{item.price.toLocaleString()} coins</div><div className="good-owned">CAPACITY: {item.capacity}</div>
-          <button className="fleet-select" disabled={owned || market.wallet < item.price} onClick={() => { const nextFleet = { ...fleet, vehicles: [...fleet.vehicles, { id: mode + "-" + Date.now(), mode, name: item.name, purchasePrice: item.price, capacity: item.capacity, condition: 100, level: 1 }] }; const nextMarket = { ...market, wallet: market.wallet - item.price }; setFleet(nextFleet); setMarket(nextMarket); if (profile) { const next = { ...profile, fleet: nextFleet, market: nextMarket, saveVersion: 9 }; persist(next, activeSlot); setProfile(next); } setNotice("Purchased " + item.name + "."); }}>{owned ? "ALREADY OWNED" : "BUY VEHICLE"}</button>
+          <button className="fleet-select" disabled={owned || market.wallet < item.price} onClick={() => { const nextFleet = { ...fleet, vehicles: [...fleet.vehicles, { id: mode + "-" + Date.now(), mode, name: item.name, purchasePrice: item.price, capacity: item.capacity, condition: 100, level: 1 }] }; const nextMarket = { ...market, wallet: market.wallet - item.price }; setFleet(nextFleet); setMarket(nextMarket); if (profile) { const next = { ...profile, fleet: nextFleet, market: nextMarket, saveVersion: 10 }; persist(next, activeSlot); setProfile(next); } setNotice("Purchased " + item.name + "."); }}>{owned ? "ALREADY OWNED" : "BUY VEHICLE"}</button>
         </article>; })}</div>
         <div className="eyebrow garage-subhead">CARGO LOADING BAY</div>
         <p className="market-footnote">Load or unload goods from your shared inventory. Capacity is measured in units; each good currently occupies one unit.</p>
         <div className="goods-grid">{GOODS.map(good => { const stock = market.inventory[good.id] ?? 0; const carried = fleet.cargo[good.id] ?? 0; return <article className="good-card" key={good.id}>
           <div className="good-top"><span className="good-icon">{good.icon}</span><span className="good-category">{good.category}</span></div><strong className="good-name">{good.name}</strong><div className="good-owned">WAREHOUSE: {stock} • ON VEHICLE: {carried}</div>
-          <div className="trade-actions"><button disabled={stock < 1 || cargoUnits(fleet.cargo) >= selectedVehicle(fleet).capacity} onClick={() => { const result = loadCargo(fleet, market.inventory, good.id, 1); if (!result) return; setFleet(result.fleet); const nextMarket = { ...market, inventory: result.inventory }; setMarket(nextMarket); if (profile) { const next = { ...profile, fleet: result.fleet, market: nextMarket, saveVersion: 9 }; persist(next, activeSlot); setProfile(next); } }}>LOAD 1</button><button disabled={carried < 1} onClick={() => { const result = unloadCargo(fleet, market.inventory, good.id, 1); if (!result) return; setFleet(result.fleet); const nextMarket = { ...market, inventory: result.inventory }; setMarket(nextMarket); if (profile) { const next = { ...profile, fleet: result.fleet, market: nextMarket, saveVersion: 9 }; persist(next, activeSlot); setProfile(next); } }}>UNLOAD 1</button></div>
+          <div className="trade-actions"><button disabled={stock < 1 || cargoUnits(fleet.cargo) >= selectedVehicle(fleet).capacity} onClick={() => { const result = loadCargo(fleet, market.inventory, good.id, 1); if (!result) return; setFleet(result.fleet); const nextMarket = { ...market, inventory: result.inventory }; setMarket(nextMarket); if (profile) { const next = { ...profile, fleet: result.fleet, market: nextMarket, saveVersion: 10 }; persist(next, activeSlot); setProfile(next); } }}>LOAD 1</button><button disabled={carried < 1} onClick={() => { const result = unloadCargo(fleet, market.inventory, good.id, 1); if (!result) return; setFleet(result.fleet); const nextMarket = { ...market, inventory: result.inventory }; setMarket(nextMarket); if (profile) { const next = { ...profile, fleet: result.fleet, market: nextMarket, saveVersion: 10 }; persist(next, activeSlot); setProfile(next); } }}>UNLOAD 1</button></div>
         </article>; })}</div>
         <button className="secondary-button" onClick={() => setScreen("map")}>RETURN TO WORLD MAP</button>
       </section>}
