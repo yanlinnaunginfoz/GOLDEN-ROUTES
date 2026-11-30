@@ -27,7 +27,7 @@ ctx.strokeStyle='#7fc4d5';ctx.lineWidth=Math.max(5,W*.006);ctx.beginPath();ctx.m
 // title
 ctx.fillStyle='#ffe4a0';ctx.textAlign='center';ctx.font='bold '+Math.max(15,Math.min(30,W*.028))+'px Georgia';ctx.fillText('မြန်မာနိုင်ငံ · ကုန်သွယ်ရေးလမ်းကြောင်း',W*.5,H*.07);
 cityData.forEach((c,i)=>{let x=c.x*W,y=c.y*H;ctx.fillStyle=i===city?'#ffdf68':'#fff0be';ctx.strokeStyle='#462a16';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,Math.max(12,Math.min(W,H)*.023),0,Math.PI*2);ctx.fill();ctx.stroke();ctx.font='bold '+Math.max(12,Math.min(20,W*.022))+'px Georgia';ctx.textAlign='center';ctx.fillStyle='#fff5d0';ctx.shadowColor='#15251b';ctx.shadowBlur=5;ctx.fillText(c.icon+' '+c.name,x,y-Math.max(17,Math.min(W,H)*.03));ctx.shadowBlur=0});
-if(routeTo>=0){let a=cityData[routeFrom],b=cityData[routeTo];ctx.strokeStyle='#ffd84e';ctx.lineWidth=5;ctx.setLineDash([8,5]);ctx.beginPath();ctx.moveTo(a.x*W,a.y*H);ctx.lineTo(b.x*W,b.y*H);ctx.stroke();ctx.setLineDash[];drawVehicle((a.x+(b.x-a.x)*travelTick)*W,(a.y+(b.y-a.y)*travelTick)*H,vehicle)}
+if(routeTo>=0){let a=cityData[routeFrom],b=cityData[routeTo];ctx.strokeStyle='#ffd84e';ctx.lineWidth=5;ctx.setLineDash([8,5]);ctx.beginPath();ctx.moveTo(a.x*W,a.y*H);ctx.lineTo(b.x*W,b.y*H);ctx.stroke();ctx.setLineDash([]);drawVehicle((a.x+(b.x-a.x)*travelTick)*W,(a.y+(b.y-a.y)*travelTick)*H,vehicle)}
 drawMapLegend()}
 function drawVehicle(x,y,v){ctx.font='bold 30px sans-serif';ctx.textAlign='center';ctx.fillStyle='#fff';ctx.shadowColor='#000';ctx.shadowBlur=6;ctx.fillText(v==='ကား'?'🚚':v==='သင်္ဘော'?'🚢':'✈️',x,y);ctx.shadowBlur=0}
 function drawMapLegend(){ctx.textAlign='left';ctx.font='bold 12px Georgia';ctx.fillStyle='#ffe9ad';ctx.fillText('⚓ ဆိပ်ကမ်းမြို့     ◆ ကုန်းတွင်းမြို့',12,H-14)}
@@ -93,6 +93,6 @@ document.getElementById('travelConfirm').onclick=()=>{if(routeTo===routeFrom){do
 document.getElementById('travelCancel').onclick=()=>document.getElementById('travel-choice').style.display='none';
 document.getElementById('mapBack').onclick=()=>{view='world';document.getElementById('city-actions').style.display='none';document.getElementById('map-panel').style.display='block';draw()};
 document.getElementById('exitCity').onclick=()=>{view='world';document.getElementById('city-actions').style.display='none';document.getElementById('map-panel').style.display='block';draw()};
-document.querySelectorAll('.city-actions button[data-building]').forEach(b=>b.onclick=()=>{let nm=b.dataset.building;if(nm==='ကုန်ဈေး')market();else if(nm==='ဘဏ်')bank();else if(nm==='ယာဉ်စခန်း')dealer();else if(nm==='ပေါင်နှံ')modal('ချေးငွေ / ပေါင်နှံ','<p>ချေးငွေ၊ အပေါင်ပစ္စည်းစနစ်ကို နောက်အဆင့်တွင် ချိတ်ဆက်မည်။</p>');else modal('ဂိုဒေါင်','<p>'+goods.map((g,i)=>g+': '+inv[i]).join('<br>')+'</p>')});
+
 load();resize();
 </script></body></html>
