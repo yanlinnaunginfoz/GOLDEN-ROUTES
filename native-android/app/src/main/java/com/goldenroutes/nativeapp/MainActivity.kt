@@ -366,7 +366,8 @@ private fun TradeQuantityPicker(quantity: Int, onChange: (Int) -> Unit) {
 
 @Composable
 private fun NativeMap(current: Int, onCity:(Int)->Unit) {
-    // Stylized relative positions for Myanmar's major trading hubs (not a navigation/GPS map).
+    // Original, schematic Myanmar trading network map. All decorative scale values
+    // use map height so the illustration stays proportional on wide landscape devices.
     val positions=listOf(
         Offset(.38f,.73f), // Yangon
         Offset(.54f,.27f), // Mandalay
@@ -375,46 +376,45 @@ private fun NativeMap(current: Int, onCity:(Int)->Unit) {
         Offset(.78f,.47f), // Taunggyi
         Offset(.62f,.83f)  // Mawlamyine
     )
-    Box(Modifier.fillMaxWidth().height(340.dp).background(Color(0xFF183542),RoundedCornerShape(18.dp))) {
+    Box(Modifier.fillMaxWidth().height(260.dp).background(Color(0xFF183542),RoundedCornerShape(18.dp))) {
         Canvas(Modifier.fillMaxSize()) {
-            val pts=positions.map { Offset(it.x*size.width,it.y*size.height) }
-            // Decorative terrain patches make the map feel like a playable illustrated world.
-            drawCircle(Color(0xFF244C48), size.width*.17f, Offset(size.width*.22f,size.height*.23f))
-            drawCircle(Color(0xFF28564C), size.width*.13f, Offset(size.width*.74f,size.height*.31f))
-            drawCircle(Color(0xFF234B48), size.width*.19f, Offset(size.width*.60f,size.height*.77f))
-            drawCircle(Color(0xFF355D50), size.width*.12f, Offset(size.width*.10f,size.height*.83f))
-            // River accents enrich the 2D map.
-            val river = listOf(Offset(size.width*.30f,size.height*.05f),Offset(size.width*.25f,size.height*.24f),Offset(size.width*.37f,size.height*.39f),Offset(size.width*.28f,size.height*.55f),Offset(size.width*.40f,size.height*.72f),Offset(size.width*.34f,size.height*.95f))
-            river.zipWithNext().forEach { pair -> drawLine(Color(0xFF287C91),pair.first,pair.second,strokeWidth=size.width*.035f) }
-            // Network of trading routes.
+            val h=size.height
+            val pts=positions.map { Offset(it.x*size.width,it.y*h) }
+            // Soft terrain accents, deliberately sized against height (not width).
+            drawCircle(Color(0xFF244C48), h*.22f, Offset(size.width*.22f,h*.23f))
+            drawCircle(Color(0xFF28564C), h*.18f, Offset(size.width*.74f,h*.31f))
+            drawCircle(Color(0xFF234B48), h*.24f, Offset(size.width*.60f,h*.77f))
+            drawCircle(Color(0xFF355D50), h*.16f, Offset(size.width*.10f,h*.83f))
+            // River: stroke width is height-relative so it never becomes a large blob.
+            val river = listOf(Offset(size.width*.30f,h*.05f),Offset(size.width*.25f,h*.24f),Offset(size.width*.37f,h*.39f),Offset(size.width*.28f,h*.55f),Offset(size.width*.40f,h*.72f),Offset(size.width*.34f,h*.95f))
+            river.zipWithNext().forEach { pair -> drawLine(Color(0xFF287C91),pair.first,pair.second,strokeWidth=h*.025f) }
+            // Trade route lines and nodes.
             val routes=listOf(0 to 1, 0 to 3, 0 to 5, 1 to 2, 1 to 4, 2 to 3, 2 to 4, 4 to 5)
             routes.forEach { (a,b) ->
-                drawLine(Color(0xFF9AB6A1),pts[a],pts[b],strokeWidth=3f)
-                drawLine(Color(0xFF426B70),pts[a],pts[b],strokeWidth=1.5f)
+                drawLine(Color(0xFF416B70),pts[a],pts[b],strokeWidth=h*.009f)
+                drawLine(Color(0xFF9AB6A1),pts[a],pts[b],strokeWidth=h*.004f)
             }
             pts.forEachIndexed { i,p ->
-                drawCircle(Color(0xFF183542),radius=22f,center=p)
-                drawCircle(if(i==current) Color(0xFFFFC857) else Color(0xFFB6D5C4),radius=16f,center=p)
-                drawCircle(Color(0xFF183542),radius=6f,center=p)
+                drawCircle(Color(0xFF183542),radius=h*.055f,center=p)
+                drawCircle(if(i==current) Color(0xFFFFC857) else Color(0xFFB6D5C4),radius=h*.040f,center=p)
+                drawCircle(Color(0xFF183542),radius=h*.015f,center=p)
                 if(i==current) {
-                    drawCircle(Color(0xFFFFE5A2),radius=23f,center=p,style=Stroke(width=3f))
-                    // A little player marker flag at the current hub.
-                    drawLine(Color(0xFFFFC857),Offset(p.x,p.y-26f),Offset(p.x,p.y-45f),strokeWidth=3f)
-                    drawCircle(Color(0xFFFFC857),radius=5f,center=Offset(p.x+7f,p.y-42f))
+                    drawCircle(Color(0xFFFFE5A2),radius=h*.060f,center=p,style=Stroke(width=h*.008f))
+                    drawLine(Color(0xFFFFC857),Offset(p.x,p.y-h*.065f),Offset(p.x,p.y-h*.105f),strokeWidth=h*.008f)
+                    drawCircle(Color(0xFFFFC857),radius=h*.014f,center=Offset(p.x+h*.018f,p.y-h*.098f))
                 }
             }
         }
-        Column(Modifier.align(Alignment.BottomCenter).padding(8.dp)) {
+        Column(Modifier.align(Alignment.BottomCenter).padding(horizontal=8.dp,vertical=6.dp)) {
             Text("လက်ရှိမြို့: ${hubs[current]} · ခရီးသွားရန် မြို့ရွေးပါ",color=Color.White,fontSize=12.sp)
             Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(3.dp)) {
                 hubs.forEachIndexed { i,name ->
-                    TextButton(onClick={onCity(i)},modifier=Modifier.weight(1f),contentPadding=PaddingValues(horizontal=0.dp)) { Text(name,fontSize=9.sp,color=Color.White) }
+                    TextButton(onClick={onCity(i)},modifier=Modifier.weight(1f),contentPadding=PaddingValues(horizontal=1.dp)) { Text(name,fontSize=10.sp,color=Color.White) }
                 }
             }
         }
     }
 }
-
 @Composable
 private fun TownScene(city:Int, playerX:Float, playerY:Float, onMove:(Float,Float)->Unit, onInteract:(Int)->Unit) {
  Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
