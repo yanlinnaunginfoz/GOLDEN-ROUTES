@@ -167,7 +167,7 @@ private fun NativeGame(context: Context) {
             }
             Spacer(Modifier.height(10.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement=Arrangement.spacedBy(5.dp)) {
-                listOf("map" to "မြို့များ", "town" to "လမ်းလျှောက်", "market" to "ဈေးကွက်", "bag" to "ကုန်စာရင်း", "missions" to "တာဝန်များ", "npc" to "ဇာတ်ကောင်").forEach { (key,label) ->
+                listOf("map" to "မြို့များ", "cityhub" to "လက်ရှိမြို့", "market" to "ဈေးကွက်", "bag" to "ကုန်စာရင်း", "missions" to "တာဝန်များ", "npc" to "ဇာတ်ကောင်").forEach { (key,label) ->
                     Button(onClick={screen=key}, contentPadding=PaddingValues(horizontal=12.dp)) { Text(label,fontSize=12.sp) }
                 }
             }
@@ -205,16 +205,23 @@ private fun NativeGame(context: Context) {
                             val savedName=prefs.getString("slot_${selectedSlot}_name","") ?: ""
                             if(savedName.isNotBlank()) {
                                 characterName=savedName; startCity=prefs.getInt("slot_${selectedSlot}_city",0)
-                                screen="town"; status="${savedName} · သိမ်းထားသော Slot ကို ဖွင့်ပါ။"
+                                screen="cityhub"; status="${savedName} · သိမ်းထားသော Slot ကို ဖွင့်ပါ။"
                             } else {
                                 prefs.edit().putString("slot_${selectedSlot}_name",characterName.trim()).putInt("slot_${selectedSlot}_city",startCity).apply()
-                                city=startCity;playerX=.5f;playerY=.72f;wallet=500000L;screen="town";slotRefresh++;status="${characterName.trim()} · ${hubs[startCity]} မှ ခရီးစတင်ပါပြီ။";persist()
+                                city=startCity;wallet=500000L;screen="cityhub";slotRefresh++;status="${characterName.trim()} · ${hubs[startCity]} မှ ခရီးစတင်ပါပြီ။";persist()
                             }
                         } else status="ဇာတ်ကောင်အမည် ဖြည့်ပါ။"
                     },modifier=Modifier.fillMaxWidth()){Text(if(selectedSlot>=0 && (prefs.getString("slot_${selectedSlot}_name","") ?: "").isNotBlank()) "သိမ်းထားသော Game ကို ဖွင့်မည်" else "Profile အတည်ပြုပြီး ဂိမ်းစတင်")}
                     Button(onClick={screen="slots"},modifier=Modifier.fillMaxWidth()){Text("Slot များသို့ပြန်")}
                 }
-                "town" -> { TownScene(city, playerX, playerY, onMap={screen="map"}, onMove={dx,dy -> playerX=(playerX+dx).coerceIn(.08f,.92f); playerY=(playerY+dy).coerceIn(.12f,.88f); prefs.edit().putFloat("player_x",playerX).putFloat("player_y",playerY).apply()}, onInteract={action -> status=when(action){0->"ဈေးဆိုင်ဖွင့်ပါ — ဈေးကွက်ကို သွားရန် အပေါ်ခလုတ်ကိုနှိပ်ပါ။";1->"မြို့ခံများနှင့် စကားပြောရန် ဇာတ်ကောင်စာမျက်နှာကို ဖွင့်ပါ။";else->"ပို့ဆောင်ရေးတာဝန်များကို စစ်ဆေးပါ။"}; screen=when(action){0->"market";1->"npc";else->"missions"} }) }
+                "cityhub" -> {
+                    Text("${hubs[city]} မြို့",color=Color(0xFFFFC857),fontSize=22.sp,fontWeight=FontWeight.Bold)
+                    Text("မြို့အတွင်း လမ်းလျှောက်ရန်မလိုပါ။ အောက်ပါနေရာများကို Menu မှတိုက်ရိုက်ဝင်နိုင်ပါသည်။",color=Color.White)
+                    listOf("map" to "အခြားမြို့သို့ ခရီးသွားရန်","market" to "ကုန်ပစ္စည်း ဝယ်ယူရန်","bag" to "ကုန်စာရင်း / ရောင်းချရန်","npc" to "မြို့ခံများနှင့် ဆွေးနွေးရန်","missions" to "ပို့ဆောင်ရေးတာဝန်များ").forEach { (target,label) ->
+                        Button(onClick={screen=target},modifier=Modifier.fillMaxWidth()){Text(label)}
+                    }
+                }
+
                 "settings" -> { Column(verticalArrangement=Arrangement.spacedBy(12.dp)) { Text("ဂိမ်းဆက်တင်များ",color=Color(0xFFFFC857),fontSize=20.sp,fontWeight=FontWeight.Bold); Text("GOLDEN ROUTES ကို Landscape အနေဖြင့် ကစားရန် ပြင်ဆင်ထားသည်။ Save data သည် ဖုန်းအတွင်း သိမ်းဆည်းထားသည်။",color=Color.White); Button(onClick={screen="home"},modifier=Modifier.fillMaxWidth()){Text("ပင်မ Menu သို့ ပြန်") } } }
                 "help" -> { Column(verticalArrangement=Arrangement.spacedBy(12.dp)) { Text("ကစားနည်း",color=Color(0xFFFFC857),fontSize=20.sp,fontWeight=FontWeight.Bold); Text("မြို့များမှ ကုန်ဝယ်ပါ။ Map တွင် အခြားမြို့ကို ရွေး၍ ခရီးစရိတ်ပေးပြီး သွားပါ။ ကုန်စာရင်းတွင် ရောင်းပါ။ NPC နှင့် Missions မှ ပို့ဆောင်ရေးတာဝန်များကို လုပ်ဆောင်နိုင်သည်။",color=Color.White); Button(onClick={screen="home"},modifier=Modifier.fillMaxWidth()){Text("ပင်မ Menu သို့ ပြန်") } } }
                 "map" -> {
