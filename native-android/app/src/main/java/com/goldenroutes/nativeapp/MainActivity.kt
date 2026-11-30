@@ -212,12 +212,18 @@ private fun NativeGame(context: Context) {
                     Text("ဂိမ်းသိမ်းဆည်းရာ Slot ရွေးပါ",color=Color(0xFFFFC857),fontSize=20.sp,fontWeight=FontWeight.Bold)
                     (0..2).forEach { slot ->
                         val savedName=prefs.getString("slot_${slot}_name","") ?: ""
-                        val savedCity=prefs.getInt("slot_${slot}_city",0)
+                        val savedCity=prefs.getInt("slot_${slot}_city",0).coerceIn(0,hubs.lastIndex)
                         Card(Modifier.fillMaxWidth().padding(vertical=5.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF233746))) {
                             Column(Modifier.padding(12.dp)) {
                                 Text("Slot ${slot+1}",color=Color(0xFFFFC857),fontWeight=FontWeight.Bold)
                                 Text(if(savedName.isBlank()) "အသစ် · Empty Slot" else "ဇာတ်ကောင်: $savedName · ${hubs[savedCity]}",color=Color.White)
-                                Button(onClick={selectedSlot=slot;characterName=savedName;startCity=savedCity;screen="profile"},modifier=Modifier.fillMaxWidth()){Text(if(savedName.isBlank()) "Slot အသစ်စတင်မည်" else "Slot ကိုရွေးမည်")}
+                                Button(onClick={selectedSlot=slot;characterName=savedName;startCity=savedCity.coerceIn(0,hubs.lastIndex);screen="profile"},modifier=Modifier.fillMaxWidth()){Text(if(savedName.isBlank()) "Slot အသစ်စတင်မည်" else "Slot ကိုရွေးမည်")}
+                                if(savedName.isNotBlank()) Button(onClick={
+                                    val prefix="slot_"+slot+"_"
+                                    prefs.all.keys.filter { it.startsWith(prefix) }.forEach { prefs.edit().remove(it).apply() }
+                                    slotRefresh++
+                                    status="Slot "+(slot+1)+" ကို ရှင်းလင်းပြီးပါပြီ။"
+                                },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF8B3434))){Text("Slot ကို ဖျက်မည်")}
                             }
                         }
                     }
