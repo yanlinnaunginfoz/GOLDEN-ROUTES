@@ -299,7 +299,7 @@ private fun NativeGame(context: Context) {
                                     modifier=Modifier.fillMaxWidth(),
                                     color=Color(0xFF9BD6A8)
                                 )
-                                Text(if(city==m.destination) "ပန်းတိုင်မြို့သို့ ရောက်ရှိနေပါပြီ" else "${hubs[m.destination]} သို့ ခရီးသွားရန် လိုအပ်ပါသည်}", color=if(city==m.destination) Color(0xFF9BD6A8) else Color.LightGray, fontSize=12.sp)
+                                Text(if(city==m.destination) "ပန်းတိုင်မြို့သို့ ရောက်ရှိနေပါပြီ" else "${hubs[m.destination]} သို့ ခရီးသွားရန် လိုအပ်ပါသည်", color=if(city==m.destination) Color(0xFF9BD6A8) else Color.LightGray, fontSize=12.sp)
                                 Button(onClick={deliverMission()}, enabled=city==m.destination && quantities[m.good]>=m.amount, modifier=Modifier.fillMaxWidth()) { Text("ပစ္စည်းပို့ဆောင်ပြီး တာဝန်ပြီးမြောက်စေမည်") }
                                 OutlinedButton(onClick={pendingCancelMission=true}, modifier=Modifier.fillMaxWidth()) { Text("တာဝန်ကို ဖျက်သိမ်းမည်") }
                             }
