@@ -16,7 +16,7 @@ import { getChapterDialogue, getDialogueNode } from "./game/dialogue";
 import { CHARACTER_MISSIONS, characterMissionAvailable, characterMissionProgress, claimCharacterMission } from "./game/missions";
 import { missionEventForDay, missionEventProgress, missionEventClaimed, claimMissionEvent, missionEventPriceMultiplier, missionEventJourneyMultiplier } from "./game/missionEvents";
 import { TRADE_CONTRACTS, activeTradeContract, acceptTradeContract, recordContractSale, tradeContractProgress, tradeContractClaimed, claimTradeContract, contractRelationshipBonus, contractUnlocked } from "./game/contracts";
-import { INITIAL_LOGISTICS, dispatchShipment, advanceLogisticsOperations, totalWarehouseUnits, warehouseCapacity, warehouseUnits, withdrawWarehouseGoods, createRecurringRoute, setRecurringRouteActive, type LogisticsState } from "./game/logistics";
+import { INITIAL_LOGISTICS, dispatchShipment, advanceLogisticsOperations, totalWarehouseUnits, warehouseCapacity, withdrawWarehouseGoods, createRecurringRoute, setRecurringRouteActive, type LogisticsState } from "./game/logistics";
 import { validateImportedSave } from "./game/saveValidation";
 
 type Profile = { cityQuestState?: CityQuestState; exploredStops?: string[]; traderName: string; companyName: string; avatar?: string; selectedCity?: string; currentCity?: string; market?: MarketState; fleet?: FleetState; business?: BusinessState; worldDay?: number; visitedCities?: string[]; campaign?: CampaignState; rivals?: RivalState; logistics?: LogisticsState; saveVersion?: number };
