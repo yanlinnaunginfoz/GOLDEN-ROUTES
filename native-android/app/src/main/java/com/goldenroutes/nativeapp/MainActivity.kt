@@ -380,14 +380,27 @@ private fun NativeMap(current: Int, onCity:(Int)->Unit) {
         Canvas(Modifier.fillMaxSize()) {
             val h=size.height
             val pts=positions.map { Offset(it.x*size.width,it.y*h) }
-            // Soft terrain accents, deliberately sized against height (not width).
-            drawCircle(Color(0xFF244C48), h*.22f, Offset(size.width*.22f,h*.23f))
-            drawCircle(Color(0xFF28564C), h*.18f, Offset(size.width*.74f,h*.31f))
-            drawCircle(Color(0xFF234B48), h*.24f, Offset(size.width*.60f,h*.77f))
-            drawCircle(Color(0xFF355D50), h*.16f, Offset(size.width*.10f,h*.83f))
-            // River: stroke width is height-relative so it never becomes a large blob.
-            val river = listOf(Offset(size.width*.30f,h*.05f),Offset(size.width*.25f,h*.24f),Offset(size.width*.37f,h*.39f),Offset(size.width*.28f,h*.55f),Offset(size.width*.40f,h*.72f),Offset(size.width*.34f,h*.95f))
-            river.zipWithNext().forEach { pair -> drawLine(Color(0xFF287C91),pair.first,pair.second,strokeWidth=h*.025f) }
+            // Stylized map landforms inspired by classic trading-map games (original shapes).
+            drawRect(Color(0xFF287EAA))
+            fun land(points:List<Offset>,color:Color) {
+                val path=Path().apply {
+                    moveTo(points.first().x*size.width,points.first().y*h)
+                    points.drop(1).forEach { lineTo(it.x*size.width,it.y*h) }
+                    close()
+                }
+                drawPath(path,color)
+                drawPath(path,Color(0xFFB6C78A),style=Stroke(width=h*.008f))
+            }
+            val landColor=Color(0xFF658B58)
+            land(listOf(Offset(0f,0f),Offset(.48f,0f),Offset(.44f,.12f),Offset(.39f,.22f),Offset(.46f,.34f),Offset(.40f,.46f),Offset(.32f,.53f),Offset(.36f,.65f),Offset(.28f,.76f),Offset(.30f,.90f),Offset(.22f,1f),Offset(0f,1f)),landColor)
+            land(listOf(Offset(.62f,0f),Offset(.84f,0f),Offset(.79f,.16f),Offset(.91f,.27f),Offset(.83f,.39f),Offset(.70f,.46f),Offset(.64f,.35f),Offset(.57f,.23f)),Color(0xFF76985D))
+            land(listOf(Offset(.54f,.53f),Offset(.66f,.56f),Offset(.72f,.72f),Offset(.67f,.88f),Offset(.55f,1f),Offset(.49f,.86f),Offset(.50f,.68f)),Color(0xFF547D51))
+            // Small island and river delta details.
+            listOf(Offset(.86f,.67f),Offset(.92f,.73f),Offset(.76f,.85f),Offset(.47f,.88f)).forEach { p ->
+                drawOval(Color(0xFF8BA96C),topLeft=Offset(p.x*size.width-h*.025f,p.y*h-h*.012f),size=androidx.compose.ui.geometry.Size(h*.05f,h*.024f))
+            }
+            val river=listOf(Offset(.31f,.06f),Offset(.29f,.20f),Offset(.36f,.32f),Offset(.30f,.43f),Offset(.35f,.57f),Offset(.32f,.70f),Offset(.38f,.86f),Offset(.35f,.99f))
+            river.zipWithNext().forEach { pair -> drawLine(Color(0xFF46A6C5),Offset(pair.first.x*size.width,pair.first.y*h),Offset(pair.second.x*size.width,pair.second.y*h),strokeWidth=h*.018f) }
             // Trade route lines and nodes.
             val routes=listOf(0 to 1, 0 to 3, 0 to 5, 1 to 2, 1 to 4, 2 to 3, 2 to 4, 4 to 5)
             routes.forEach { (a,b) ->
