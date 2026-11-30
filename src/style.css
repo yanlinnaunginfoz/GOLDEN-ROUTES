@@ -299,3 +299,10 @@ input:focus{border-color:#e7c879}.full-button{width:100%;margin-top:16px}
 .city-prop img{width:100%;height:calc(100% - 20px);object-fit:contain;object-position:center bottom}
 .city-prop span{font-size:7px;letter-spacing:1.3px;color:#f4dfad;background:#07151caa;border:1px solid #d7b66a55;padding:3px 5px;white-space:nowrap}
 @media(max-width:620px){.city-scene-props{bottom:19%;height:38%;gap:3px}.city-prop span{font-size:6px;padding:2px 3px}}
+
+/* City scene NPC character placeholders, replaceable by custom sprites or 3D */
+.city-scene-npcs{position:absolute;left:12%;right:12%;bottom:8%;height:43%;display:flex;align-items:end;justify-content:space-between;pointer-events:none}
+.city-scene-npc{height:100%;width:15%;display:flex;flex-direction:column;align-items:center;justify-content:end;filter:drop-shadow(0 4px 6px #07131a88)}
+.city-scene-npc img{height:calc(100% - 17px);width:100%;object-fit:contain;object-position:center bottom}
+.city-scene-npc span{font-size:6px;letter-spacing:1px;color:#f4dfad;text-shadow:0 2px 4px #000;background:#07151caa;padding:2px 4px}
+@media(max-width:620px){.city-scene-npcs{bottom:6%;height:38%;left:9%;right:9%}}
