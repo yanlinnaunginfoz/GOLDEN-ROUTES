@@ -10,10 +10,9 @@ export const CITY_QUESTS:CityQuest[]=[
 export type CityQuestState={claimed:string[]; reputation:Record<string,number>};
 export const INITIAL_CITY_QUEST_STATE:CityQuestState={claimed:[],reputation:{}};
 export function cityQuestsFor(city:string){return CITY_QUESTS.filter(q=>q.city===city)}
-export function cityQuestProgress(quest:CityQuest,explored:string[]){return Math.min(quest.objective,explored.filter(id=>id.startsWith(quest.city.toLowerCase()+"-")).length)}
+export function cityQuestProgress(quest:CityQuest,explored:string[]){const cityPrefix=quest.city.toLowerCase()+"-";return Math.min(quest.objective,new Set(explored.filter(id=>id.startsWith(cityPrefix))).size)}
 export function cityQuestReady(quest:CityQuest,explored:string[],state:CityQuestState){return !state.claimed.includes(quest.id)&&cityQuestProgress(quest,explored)>=quest.objective}
 export function claimCityQuest(quest:CityQuest,state:CityQuestState,explored:string[]):CityQuestState{if(!cityQuestReady(quest,explored,state))return state;return {claimed:[...state.claimed,quest.id],reputation:{...state.reputation,[quest.city]:Math.max(0,state.reputation[quest.city]??0)+quest.reputation}}}
-export function cityReputationLevel(score:number){if(score>=8)return "Community Champion";if(score>=4)return "Trusted Visitor";if(score>=1)return "Friendly";return "Newcomer"}
-
-export function cityReputationBuyDiscount(score:number){return Math.min(0.1,Math.max(0,Math.floor(score))*0.02)}
-export function reputationAdjustedPurchasePrice(price:number,score:number){if(!Number.isFinite(price)||price<0)return 0;return Math.max(1,Math.round(price*(1-cityReputationBuyDiscount(score))))}
+export function cityReputationLevel(score:number){const safeScore=Number.isFinite(score)?Math.max(0,score):0;if(safeScore>=8)return "Community Champion";if(safeScore>=4)return "Trusted Visitor";if(safeScore>=1)return "Friendly";return "Newcomer"}
+export function cityReputationBuyDiscount(score:number){const safeScore=Number.isFinite(score)?Math.max(0,Math.floor(score)):0;return Math.min(0.1,safeScore*0.02)}
+export function reputationAdjustedPurchasePrice(price:number,score:number){if(!Number.isFinite(price)||price<=0)return 0;return Math.max(1,Math.round(price*(1-cityReputationBuyDiscount(score)))}
