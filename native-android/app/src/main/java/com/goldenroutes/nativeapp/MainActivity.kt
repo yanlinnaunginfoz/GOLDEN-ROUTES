@@ -493,7 +493,7 @@ private fun GoldenHome(onNewGame:()->Unit,onContinue:()->Unit,onSettings:()->Uni
   Text("THE MYANMAR TRADING ADVENTURE",color=Color(0xFFFFE4A0),fontSize=12.sp,fontWeight=FontWeight.Bold)
   listOf("New Game","Continue","Game Settings","Achievements","Help & Guide","Exit").forEachIndexed { i,label ->
    val action=when(i){0->onNewGame;1->onContinue;2->onSettings;3->onAchievements;4->onHelp;else->onExit}
-   Button(onClick=action,modifier=Modifier.fillMaxWidth(.86f).height(48.dp),colors=ButtonDefaults.buttonColors(containerColor=if(i==0) Color(0xFFFFC857) else Color(0xFF4B260F)),shape=RoundedCornerShape(12.dp),border=androidx.compose.foundation.BorderStroke(2.dp,Color(0xFFFFD56A))) {
+   Button(onClick=action,modifier=Modifier.fillMaxWidth(.86f).height(42.dp),colors=ButtonDefaults.buttonColors(containerColor=if(i==0) Color(0xFFFFC857) else Color(0xFF4B260F)),shape=RoundedCornerShape(12.dp),border=androidx.compose.foundation.BorderStroke(2.dp,Color(0xFFFFD56A))) {
     Text(label,color=if(i==0) Color(0xFF241508) else Color(0xFFFFF1D2),fontSize=16.sp,fontWeight=FontWeight.Bold)
    }
   }
