@@ -496,7 +496,8 @@ private fun TownScene(city:Int, playerX:Float, playerY:Float, onMap:()->Unit, on
  Row(modifier=Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){Button(onClick={onMove(-.08f,0f)},modifier=Modifier.weight(1f)){Text("◀")};Button(onClick={onMove(.08f,0f)},modifier=Modifier.weight(1f)){Text("▶")}}
  Button(onClick={onMove(0f,.08f)},modifier=Modifier.fillMaxWidth()){Text("▼")}
  }
- Column(modifier=Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)){\n Button(onClick=onMap,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFB77B21))){Text("မြေပုံ / Map",fontWeight=FontWeight.Bold)}
+ Column(modifier=Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)){
+ Button(onClick=onMap,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFB77B21))){Text("မြေပုံ / Map",fontWeight=FontWeight.Bold)}
  targets.indices.forEach { i ->
  Button(onClick={onInteract(i)},enabled=nearby[i],modifier=Modifier.fillMaxWidth()){
  Text(if(nearby[i]) "အနီးရောက် · ${labels[i]}" else "${labels[i]} · ${(distance[i]*100).toInt()}%")
