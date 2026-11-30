@@ -65,6 +65,10 @@ private fun NativeGame(context: Context) {
     val quantities = remember { mutableStateListOf<Int>().apply { goods.indices.forEach { add(SaveMigration.inventory(prefs.getInt("qty_$it", 0), prefs.getLong("basis_$it", 0L)).quantity) } } }
     val bases = remember { mutableStateListOf<Long>().apply { goods.indices.forEach { add(SaveMigration.inventory(prefs.getInt("qty_$it", 0), prefs.getLong("basis_$it", 0L)).costBasis) } } }
     var screen by remember { mutableStateOf("home") }
+    var selectedSlot by remember { mutableIntStateOf(-1) }
+    var characterName by remember { mutableStateOf("") }
+    var startCity by remember { mutableIntStateOf(0) }
+    var slotRefresh by remember { mutableIntStateOf(0) }
     var playerX by remember { mutableFloatStateOf(prefs.getFloat("player_x", .5f).coerceIn(.08f,.92f)) }
     var playerY by remember { mutableFloatStateOf(prefs.getFloat("player_y", .72f).coerceIn(.12f,.88f)) }
     var tradeQuantity by remember { mutableIntStateOf(1) }
@@ -169,7 +173,41 @@ private fun NativeGame(context: Context) {
             }
             Spacer(Modifier.height(8.dp))
             when(screen) {
-                "home" -> { GoldenHome(onNewGame={screen="town"; status="ခရီးစဉ်အသစ် စတင်ပါပြီ။"}, onContinue={screen="bag"}, onSettings={screen="settings"}, onAchievements={screen="missions"}, onHelp={screen="help"}, onExit={status="ဂိမ်းမှထွက်ရန် Android Back ကို အသုံးပြုပါ။"}) }
+                "home" -> { GoldenHome(onNewGame={screen="slots"}, onContinue={screen="bag"}, onSettings={screen="settings"}, onAchievements={screen="missions"}, onHelp={screen="help"}, onExit={status="ဂိမ်းမှထွက်ရန် Android Back ကို အသုံးပြုပါ။"}) }
+                "slots" -> {
+                    Text("ဂိမ်းသိမ်းဆည်းရာ Slot ရွေးပါ",color=Color(0xFFFFC857),fontSize=20.sp,fontWeight=FontWeight.Bold)
+                    (0..2).forEach { slot ->
+                        val savedName=prefs.getString("slot_${slot}_name","") ?: ""
+                        val savedCity=prefs.getInt("slot_${slot}_city",0)
+                        Card(Modifier.fillMaxWidth().padding(vertical=5.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF233746))) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text("Slot ${slot+1}",color=Color(0xFFFFC857),fontWeight=FontWeight.Bold)
+                                Text(if(savedName.isBlank()) "အသစ် · Empty Slot" else "ဇာတ်ကောင်: $savedName · ${hubs[savedCity]}",color=Color.White)
+                                Button(onClick={selectedSlot=slot;characterName=savedName;startCity=savedCity;screen="profile"},modifier=Modifier.fillMaxWidth()){Text(if(savedName.isBlank()) "Slot အသစ်စတင်မည်" else "Slot ကိုရွေးမည်")}
+                            }
+                        }
+                    }
+                    Button(onClick={screen="home"},modifier=Modifier.fillMaxWidth()){Text("ပင်မ Menu သို့ပြန်")}
+                }
+                "profile" -> {
+                    Text("Character Profile",color=Color(0xFFFFC857),fontSize=20.sp,fontWeight=FontWeight.Bold)
+                    Text("Slot ${selectedSlot+1} · ဇာတ်ကောင်အချက်အလက်",color=Color.White)
+                    OutlinedTextField(value=characterName,onValueChange={characterName=it},label={Text("ဇာတ်ကောင်အမည်")},modifier=Modifier.fillMaxWidth(),singleLine=true)
+                    Text("စတင်မည့်မြို့ရွေးပါ",color=Color.White)
+                    hubs.forEachIndexed { index,hub ->
+                        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                            RadioButton(selected=startCity==index,onClick={startCity=index})
+                            Text(hub,color=Color.White)
+                        }
+                    }
+                    Button(onClick={
+                        if(selectedSlot>=0 && characterName.trim().isNotEmpty()){
+                            prefs.edit().putString("slot_${selectedSlot}_name",characterName.trim()).putInt("slot_${selectedSlot}_city",startCity).apply()
+                            city=startCity;playerX=.5f;playerY=.72f;wallet=500000L;screen="town";slotRefresh++;status="${characterName.trim()} · ${hubs[startCity]} မှ ခရီးစတင်ပါပြီ။";persist()
+                        } else status="ဇာတ်ကောင်အမည် ဖြည့်ပါ။"
+                    },modifier=Modifier.fillMaxWidth()){Text("Profile အတည်ပြုပြီး ဂိမ်းစတင်")}
+                    Button(onClick={screen="slots"},modifier=Modifier.fillMaxWidth()){Text("Slot များသို့ပြန်")}
+                }
                 "town" -> { TownScene(city, playerX, playerY, onMove={dx,dy -> playerX=(playerX+dx).coerceIn(.08f,.92f); playerY=(playerY+dy).coerceIn(.12f,.88f); prefs.edit().putFloat("player_x",playerX).putFloat("player_y",playerY).apply()}, onInteract={action -> status=when(action){0->"ဈေးဆိုင်ဖွင့်ပါ — ဈေးကွက်ကို သွားရန် အပေါ်ခလုတ်ကိုနှိပ်ပါ။";1->"မြို့ခံများနှင့် စကားပြောရန် ဇာတ်ကောင်စာမျက်နှာကို ဖွင့်ပါ။";else->"ပို့ဆောင်ရေးတာဝန်များကို စစ်ဆေးပါ။"}; screen=when(action){0->"market";1->"npc";else->"missions"} }) }
                 "settings" -> { Column(verticalArrangement=Arrangement.spacedBy(12.dp)) { Text("ဂိမ်းဆက်တင်များ",color=Color(0xFFFFC857),fontSize=20.sp,fontWeight=FontWeight.Bold); Text("GOLDEN ROUTES ကို Landscape အနေဖြင့် ကစားရန် ပြင်ဆင်ထားသည်။ Save data သည် ဖုန်းအတွင်း သိမ်းဆည်းထားသည်။",color=Color.White); Button(onClick={screen="home"},modifier=Modifier.fillMaxWidth()){Text("ပင်မ Menu သို့ ပြန်") } } }
                 "help" -> { Column(verticalArrangement=Arrangement.spacedBy(12.dp)) { Text("ကစားနည်း",color=Color(0xFFFFC857),fontSize=20.sp,fontWeight=FontWeight.Bold); Text("မြို့များမှ ကုန်ဝယ်ပါ။ Map တွင် အခြားမြို့ကို ရွေး၍ ခရီးစရိတ်ပေးပြီး သွားပါ။ ကုန်စာရင်းတွင် ရောင်းပါ။ NPC နှင့် Missions မှ ပို့ဆောင်ရေးတာဝန်များကို လုပ်ဆောင်နိုင်သည်။",color=Color.White); Button(onClick={screen="home"},modifier=Modifier.fillMaxWidth()){Text("ပင်မ Menu သို့ ပြန်") } } }
