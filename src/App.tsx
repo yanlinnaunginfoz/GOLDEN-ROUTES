@@ -194,6 +194,7 @@ export default function App() {
       from, to: selectedCity, goodId, quantity: 1, vehicleId: vehicle.id,
       intervalDays: 3, durationDays: Math.max(1, Math.ceil(quote.hours / 24)),
       operatingCost: Math.max(25, Math.round(quote.fare * 0.18)),
+      unitCostBasis: logistics.warehouseCostBasis?.[from]?.[goodId] ?? GOODS.find(g => g.id === goodId)?.basePrice ?? 0,
       nextDispatchDay: worldDay + 1, active: true
     };
     const next = createRecurringRoute({ ...logistics, routes: logistics.routes ?? [] }, route);

@@ -25,6 +25,8 @@ export type RecurringLogisticsRoute = {
   intervalDays: number;
   durationDays: number;
   operatingCost: number;
+  /** Unit acquisition basis captured when this recurring route is configured. */
+  unitCostBasis?: number;
   nextDispatchDay: number;
   active: boolean;
 };
@@ -96,7 +98,7 @@ export function advanceLogisticsDay(state: LogisticsState, day: number, capacity
       cityStock[shipment.goodId] = (cityStock[shipment.goodId] ?? 0) + available;
       warehouses[shipment.to] = cityStock;
       const basisCity = { ...(warehouseCostBasis[shipment.to] ?? {}) };
-      const oldQty = (state.warehouses[shipment.to]?.[shipment.goodId] ?? 0);
+      const oldQty = (warehouses[shipment.to]?.[shipment.goodId] ?? 0) - available;
       const oldBasis = basisCity[shipment.goodId] ?? 0;
       const incomingBasis = shipment.unitCostBasis ?? 0;
       basisCity[shipment.goodId] = oldQty > 0 ? ((oldQty * oldBasis) + (available * incomingBasis)) / (oldQty + available) : incomingBasis;
@@ -182,7 +184,7 @@ export function advanceLogisticsOperations(
       id: route.id + "-day-" + day, from: route.from, to: route.to, goodId: route.goodId,
       quantity: route.quantity, remaining: route.quantity, vehicleId: route.vehicleId,
       dispatchDay: day, arrivalDay: day + route.durationDays, operatingCost: route.operatingCost,
-      status: "in-transit"
+      unitCostBasis: route.unitCostBasis ?? 0, status: "in-transit"
     });
     busyVehicleIds.add(route.vehicleId);
     nextWallet -= route.operatingCost;
