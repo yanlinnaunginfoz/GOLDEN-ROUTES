@@ -148,7 +148,7 @@ private fun NativeGame(context: Context) {
     }
 
     MaterialTheme(colorScheme = darkColorScheme(primary=Color(0xFFFFC857), background=Color(0xFF101820), surface=Color(0xFF182632))) {
-        Column(Modifier.fillMaxSize().background(Color(0xFF101820)).padding(16.dp)) {
+        Column(Modifier.fillMaxSize().background(Color(0xFF101820)).verticalScroll(rememberScrollState()).padding(12.dp)) {
             Text("GOLDEN ROUTES", color=Color(0xFFFFC857), fontSize=24.sp, fontWeight=FontWeight.Bold)
             Text("THE MYANMAR TRADING ADVENTURE · NATIVE ANDROID", color=Color.LightGray, fontSize=10.sp)
             Spacer(Modifier.height(12.dp))
@@ -436,7 +436,7 @@ private fun NativeMap(current: Int, onCity:(Int)->Unit) {
 private fun TownScene(city:Int, playerX:Float, playerY:Float, onMove:(Float,Float)->Unit, onInteract:(Int)->Unit) {
  Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
  Text(hubs[city]+" မြို့တွင်း · လမ်းလျှောက်ကစားကွင်း",color=Color(0xFFFFC857),fontWeight=FontWeight.Bold)
- Canvas(Modifier.fillMaxWidth().height(300.dp).background(Color(0xFF355B46),RoundedCornerShape(18.dp))) {
+ Canvas(Modifier.fillMaxWidth().height(220.dp).background(Color(0xFF355B46),RoundedCornerShape(18.dp))) {
  val w=size.width; val h=size.height
  drawRect(Color(0xFF4D7056))
  drawLine(Color(0xFFBBA98A),Offset(w*.08f,h*.52f),Offset(w*.92f,h*.52f),strokeWidth=h*.16f)
