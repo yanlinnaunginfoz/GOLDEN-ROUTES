@@ -16,7 +16,7 @@ import { getChapterDialogue, getDialogueNode } from "./game/dialogue";
 import { CHARACTER_MISSIONS, characterMissionAvailable, characterMissionProgress, claimCharacterMission } from "./game/missions";
 import { missionEventForDay, missionEventProgress, missionEventClaimed, claimMissionEvent, missionEventPriceMultiplier, missionEventJourneyMultiplier } from "./game/missionEvents";
 import { TRADE_CONTRACTS, activeTradeContract, acceptTradeContract, recordContractSale, tradeContractProgress, tradeContractClaimed, claimTradeContract, contractRelationshipBonus, contractUnlocked } from "./game/contracts";
-import { INITIAL_LOGISTICS, dispatchShipment, advanceLogisticsOperations, totalWarehouseUnits, warehouseCapacity, withdrawWarehouseGoods, createRecurringRoute, setRecurringRouteActive, type LogisticsState } from "./game/logistics";
+import { INITIAL_LOGISTICS, dispatchShipment, advanceLogisticsOperations, totalWarehouseUnits, warehouseCapacity, warehouseUnits, withdrawWarehouseGoods, createRecurringRoute, setRecurringRouteActive, type LogisticsState } from "./game/logistics";
 import { validateImportedSave } from "./game/saveValidation";
 
 type Profile = { cityQuestState?: CityQuestState; exploredStops?: string[]; traderName: string; companyName: string; avatar?: string; selectedCity?: string; currentCity?: string; market?: MarketState; fleet?: FleetState; business?: BusinessState; worldDay?: number; visitedCities?: string[]; campaign?: CampaignState; rivals?: RivalState; logistics?: LogisticsState; saveVersion?: number };
@@ -206,6 +206,21 @@ export default function App() {
     const next = setRecurringRouteActive(logistics, id, active);
     setLogistics(next);
     if (profile) { const saved = { ...profile, logistics: next, saveVersion: 10 }; persist(saved, activeSlot); setProfile(saved); }
+  }
+  function storeLogistics(city: string, goodId: string) {
+    const level = business.buildings.find(item => item.type === "warehouse")?.level ?? 0;
+    const capacity = warehouseCapacity(level);
+    const total = totalWarehouseUnits(logistics);
+    const stock = market.inventory[goodId] ?? 0;
+    if (level < 1) { setNotice("Establish a Warehouse business first to unlock storage."); return; }
+    if (stock < 1) { setNotice("No inventory stock to store."); return; }
+    if (total >= capacity) { setNotice("Warehouse storage is full. Upgrade your Warehouse to expand capacity."); return; }
+    const cityStock = { ...(logistics.warehouses[city] ?? {}), [goodId]: (logistics.warehouses[city]?.[goodId] ?? 0) + 1 };
+    const nextLogistics = { ...logistics, warehouses: { ...logistics.warehouses, [city]: cityStock } };
+    const nextMarket = { ...market, inventory: { ...market.inventory, [goodId]: stock - 1 } };
+    setLogistics(nextLogistics); setMarket(nextMarket);
+    if (profile) { const saved = { ...profile, logistics: nextLogistics, market: nextMarket, saveVersion: 10 }; persist(saved, activeSlot); setProfile(saved); }
+    setNotice("Stored 1 unit of " + (GOODS.find(g => g.id === goodId)?.name ?? goodId) + " in " + city + " warehouse.");
   }
   function withdrawLogistics(city: string, goodId: string) {
     const result = withdrawWarehouseGoods(logistics, city, goodId, 999999);
@@ -437,6 +452,9 @@ export default function App() {
           <strong className="good-name">{item.name}</strong><div className="good-price">{item.price.toLocaleString()} ကျပ်</div><div className="good-owned">CAPACITY: {item.capacity}</div>
           <button className="fleet-select" disabled={owned || market.wallet < item.price} onClick={() => { const nextFleet = { ...fleet, vehicles: [...fleet.vehicles, { id: mode + "-" + Date.now(), mode, name: item.name, purchasePrice: item.price, capacity: item.capacity, condition: 100, level: 1 }] }; const nextMarket = { ...market, wallet: market.wallet - item.price }; setFleet(nextFleet); setMarket(nextMarket); if (profile) { const next = { ...profile, fleet: nextFleet, market: nextMarket, saveVersion: 10 }; persist(next, activeSlot); setProfile(next); } setNotice("Purchased " + item.name + "."); }}>{owned ? "ALREADY OWNED" : "BUY VEHICLE"}</button>
         </article>; })}</div>
+        <div className="eyebrow garage-subhead">WAREHOUSE STORAGE TRANSFER</div>
+        <p className="market-footnote">Store one unit from your market inventory at your current city. Storage is shared across city warehouses and grows by 500 units per Warehouse level.</p>
+        <div className="goods-grid">{GOODS.map(good => { const stock = market.inventory[good.id] ?? 0; const cityStock = logistics.warehouses[currentCity]?.[good.id] ?? 0; return <article className="good-card" key={"storage-"+good.id}><div className="good-top"><span className="good-icon">{good.icon}</span><span className="good-category">{good.category}</span></div><strong className="good-name">{good.name}</strong><div className="good-owned">BAG: {stock} • STORED HERE: {cityStock}</div><button className="fleet-select" disabled={stock < 1 || totalWarehouseUnits(logistics) >= warehouseCapacity(business.buildings.find(item => item.type === "warehouse")?.level ?? 0)} onClick={() => storeLogistics(currentCity, good.id)}>STORE 1 UNIT</button></article>; })}</div>
         <div className="eyebrow garage-subhead">CARGO LOADING BAY</div>
         <p className="market-footnote">Load or unload goods from your shared inventory. Capacity is measured in units; each good currently occupies one unit.</p>
         <div className="goods-grid">{GOODS.map(good => { const stock = market.inventory[good.id] ?? 0; const carried = fleet.cargo[good.id] ?? 0; return <article className="good-card" key={good.id}>
