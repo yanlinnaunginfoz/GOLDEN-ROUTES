@@ -93,7 +93,7 @@ export default function App() {
   function updateSave(nextMarket: MarketState, city = selectedCity ?? "Yangon", currentProfile = profile, currentRivals = rivals) {
     setMarket(nextMarket); setRivals(currentRivals);
     if (currentProfile) {
-      const next = { ...currentProfile, selectedCity: city, market: nextMarket, fleet, business, worldDay, visitedCities, campaign, rivals: currentRivals, logistics, saveVersion: 10 };
+      const next = { ...currentProfile, selectedCity: city, market: nextMarket, fleet, business, worldDay, visitedCities, campaign, rivals: currentRivals, logistics, cityQuestState, saveVersion: 10 };
       persist(next, activeSlot); setProfile(next);
     }
   }
