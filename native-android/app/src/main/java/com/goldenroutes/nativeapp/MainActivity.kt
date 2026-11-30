@@ -173,7 +173,7 @@ private fun NativeGame(context: Context) {
             }
             Spacer(Modifier.height(8.dp))
             when(screen) {
-                "home" -> { GoldenHome(onNewGame={screen="slots"}, onContinue={screen="bag"}, onSettings={screen="settings"}, onAchievements={screen="missions"}, onHelp={screen="help"}, onExit={status="ဂိမ်းမှထွက်ရန် Android Back ကို အသုံးပြုပါ။"}) }
+                "home" -> { GoldenHome(onNewGame={screen="slots"}, onContinue={screen="slots"}, onSettings={screen="settings"}, onAchievements={screen="missions"}, onHelp={screen="help"}, onExit={status="ဂိမ်းမှထွက်ရန် Android Back ကို အသုံးပြုပါ။"}) }
                 "slots" -> {
                     Text("ဂိမ်းသိမ်းဆည်းရာ Slot ရွေးပါ",color=Color(0xFFFFC857),fontSize=20.sp,fontWeight=FontWeight.Bold)
                     (0..2).forEach { slot ->
@@ -202,10 +202,16 @@ private fun NativeGame(context: Context) {
                     }
                     Button(onClick={
                         if(selectedSlot>=0 && characterName.trim().isNotEmpty()){
-                            prefs.edit().putString("slot_${selectedSlot}_name",characterName.trim()).putInt("slot_${selectedSlot}_city",startCity).apply()
-                            city=startCity;playerX=.5f;playerY=.72f;wallet=500000L;screen="town";slotRefresh++;status="${characterName.trim()} · ${hubs[startCity]} မှ ခရီးစတင်ပါပြီ။";persist()
+                            val savedName=prefs.getString("slot_${selectedSlot}_name","") ?: ""
+                            if(savedName.isNotBlank()) {
+                                characterName=savedName; startCity=prefs.getInt("slot_${selectedSlot}_city",0)
+                                screen="town"; status="${savedName} · သိမ်းထားသော Slot ကို ဖွင့်ပါ။"
+                            } else {
+                                prefs.edit().putString("slot_${selectedSlot}_name",characterName.trim()).putInt("slot_${selectedSlot}_city",startCity).apply()
+                                city=startCity;playerX=.5f;playerY=.72f;wallet=500000L;screen="town";slotRefresh++;status="${characterName.trim()} · ${hubs[startCity]} မှ ခရီးစတင်ပါပြီ။";persist()
+                            }
                         } else status="ဇာတ်ကောင်အမည် ဖြည့်ပါ။"
-                    },modifier=Modifier.fillMaxWidth()){Text("Profile အတည်ပြုပြီး ဂိမ်းစတင်")}
+                    },modifier=Modifier.fillMaxWidth()){Text(if(selectedSlot>=0 && (prefs.getString("slot_${selectedSlot}_name","") ?: "").isNotBlank()) "သိမ်းထားသော Game ကို ဖွင့်မည်" else "Profile အတည်ပြုပြီး ဂိမ်းစတင်")}
                     Button(onClick={screen="slots"},modifier=Modifier.fillMaxWidth()){Text("Slot များသို့ပြန်")}
                 }
                 "town" -> { TownScene(city, playerX, playerY, onMap={screen="map"}, onMove={dx,dy -> playerX=(playerX+dx).coerceIn(.08f,.92f); playerY=(playerY+dy).coerceIn(.12f,.88f); prefs.edit().putFloat("player_x",playerX).putFloat("player_y",playerY).apply()}, onInteract={action -> status=when(action){0->"ဈေးဆိုင်ဖွင့်ပါ — ဈေးကွက်ကို သွားရန် အပေါ်ခလုတ်ကိုနှိပ်ပါ။";1->"မြို့ခံများနှင့် စကားပြောရန် ဇာတ်ကောင်စာမျက်နှာကို ဖွင့်ပါ။";else->"ပို့ဆောင်ရေးတာဝန်များကို စစ်ဆေးပါ။"}; screen=when(action){0->"market";1->"npc";else->"missions"} }) }
