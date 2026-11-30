@@ -69,8 +69,6 @@ private fun NativeGame(context: Context) {
     var characterName by remember { mutableStateOf("") }
     var startCity by remember { mutableIntStateOf(0) }
     var slotRefresh by remember { mutableIntStateOf(0) }
-    var playerX by remember { mutableFloatStateOf(prefs.getFloat("player_x", .5f).coerceIn(.08f,.92f)) }
-    var playerY by remember { mutableFloatStateOf(prefs.getFloat("player_y", .72f).coerceIn(.12f,.88f)) }
     var tradeQuantity by remember { mutableIntStateOf(1) }
     var dialogueRefresh by remember { mutableIntStateOf(0) }
     var status by remember { mutableStateOf("ကုန်သွယ်ခရီးကို စတင်ပါ။") }
@@ -484,44 +482,6 @@ private fun NativeMap(current: Int, onCity:(Int)->Unit) {
         }
     }
 }
-@Composable
-private fun TownScene(city:Int, playerX:Float, playerY:Float, onMap:()->Unit, onMove:(Float,Float)->Unit, onInteract:(Int)->Unit) {
- Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
- Text(hubs[city]+" မြို့တွင်း · လမ်းလျှောက်ကစားကွင်း",color=Color(0xFFFFC857),fontWeight=FontWeight.Bold)
- Canvas(Modifier.fillMaxWidth().height(220.dp).background(Color(0xFF355B46),RoundedCornerShape(18.dp))) {
- val w=size.width; val h=size.height
- drawRect(listOf(Color(0xFF4D7056),Color(0xFF77684C),Color(0xFF8C7A54),Color(0xFF52775B),Color(0xFF647C56),Color(0xFF4C7168))[city.coerceIn(0,5)])
- drawLine(Color(0xFFBBA98A),Offset(w*.08f,h*.52f),Offset(w*.92f,h*.52f),strokeWidth=h*.16f)
- drawLine(Color(0xFFBBA98A),Offset(w*.50f,h*.12f),Offset(w*.50f,h*.90f),strokeWidth=h*.13f)
- val buildings=listOf(Offset(w*.19f,h*.23f),Offset(w*.79f,h*.24f),Offset(w*.79f,h*.78f))
- buildings.forEachIndexed { i,p -> drawRoundRect(if(i==0) Color(0xFFB77A43) else if(i==1) Color(0xFF8C6855) else Color(0xFF66879A),topLeft=Offset(p.x-w*.11f,p.y-h*.09f),size=androidx.compose.ui.geometry.Size(w*.22f,h*.18f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(14f)); drawRect(Color(0xFFE4C58A),topLeft=Offset(p.x-w*.12f,p.y-h*.13f),size=androidx.compose.ui.geometry.Size(w*.24f,h*.05f)) }
- listOf(Offset(w*.09f,h*.17f),Offset(w*.33f,h*.82f),Offset(w*.91f,h*.14f),Offset(w*.12f,h*.88f),Offset(w*.91f,h*.89f)).forEach { drawCircle(Color(0xFF244A37),w*.035f,it); drawCircle(Color(0xFF69965C),w*.024f,it-Offset(2f,2f)) }
- drawCircle(Color(0xFF202A34),w*.038f,Offset(w*playerX,h*playerY)); drawCircle(Color(0xFFFFC857),w*.029f,Offset(w*playerX,h*playerY)); drawLine(Color.White,Offset(w*playerX,h*playerY-w*.035f),Offset(w*playerX,h*playerY-w*.07f),strokeWidth=3f)
- }
- val targets=listOf(Offset(.19f,.23f),Offset(.79f,.24f),Offset(.79f,.78f))
- val labels=listOf("ဈေးဆိုင်","မြို့ခံ","ပို့ဆောင်ရေး")
- val distance=targets.map { target -> kotlin.math.sqrt((playerX-target.x)*(playerX-target.x)+(playerY-target.y)*(playerY-target.y)) }
- val nearby=distance.map { it<=.18f }
- Text("အဆောက်အဦးများထံ လမ်းလျှောက်၍ အနီးရောက်မှ အပြန်အလှန်လုပ်ဆောင်နိုင်သည်။",color=Color.LightGray,fontSize=12.sp)
- Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()) {
- Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.weight(1f)) {
- Button(onClick={onMove(0f,-.08f)},modifier=Modifier.fillMaxWidth()){Text("▲")}
- Row(modifier=Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){Button(onClick={onMove(-.08f,0f)},modifier=Modifier.weight(1f)){Text("◀")};Button(onClick={onMove(.08f,0f)},modifier=Modifier.weight(1f)){Text("▶")}}
- Button(onClick={onMove(0f,.08f)},modifier=Modifier.fillMaxWidth()){Text("▼")}
- }
- Column(modifier=Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)){
- Button(onClick=onMap,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFB77B21))){Text("မြေပုံ / Map",fontWeight=FontWeight.Bold)}
- targets.indices.forEach { i ->
- Button(onClick={onInteract(i)},enabled=nearby[i],modifier=Modifier.fillMaxWidth()){
- Text(if(nearby[i]) "အနီးရောက် · ${labels[i]}" else "${labels[i]} · ${(distance[i]*100).toInt()}%")
- }
- }
- }
- }
- Text("အနီးရောက်ရန် အဆောက်အဦးကို မြေပုံပေါ်တွင် ရှာ၍ D-pad ဖြင့် သွားပါ။",color=Color.LightGray,fontSize=11.sp)
- }
-}
-
 @Composable
 private fun GoldenHome(onNewGame:()->Unit,onContinue:()->Unit,onSettings:()->Unit,onAchievements:()->Unit,onHelp:()->Unit,onExit:()->Unit) {
  Column(Modifier.fillMaxWidth().padding(vertical=4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)) {
