@@ -10,8 +10,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -68,7 +66,6 @@ private fun NativeGame(context: Context) {
     var selectedSlot by remember { mutableIntStateOf(-1) }
     var characterName by remember { mutableStateOf("") }
     var startCity by remember { mutableIntStateOf(0) }
-    var slotRefresh by remember { mutableIntStateOf(0) }
     var tradeQuantity by remember { mutableIntStateOf(1) }
     var dialogueRefresh by remember { mutableIntStateOf(0) }
     var status by remember { mutableStateOf("ကုန်သွယ်ခရီးကို စတင်ပါ။") }
@@ -221,7 +218,6 @@ private fun NativeGame(context: Context) {
                                 if(savedName.isNotBlank()) Button(onClick={
                                     val prefix="slot_"+slot+"_"
                                     prefs.all.keys.filter { it.startsWith(prefix) }.forEach { prefs.edit().remove(it).apply() }
-                                    slotRefresh++
                                     status="Slot "+(slot+1)+" ကို ရှင်းလင်းပြီးပါပြီ။"
                                 },modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF8B3434))){Text("Slot ကို ဖျက်မည်")}
                             }
@@ -249,7 +245,7 @@ private fun NativeGame(context: Context) {
                                 screen="cityhub"; status="${savedName} · သိမ်းထားသော Slot ကို ဖွင့်ပါ။"
                             } else {
                                 prefs.edit().putString("slot_${selectedSlot}_name",characterName.trim()).putInt("slot_${selectedSlot}_city",startCity).apply()
-                                resetSlot(selectedSlot,startCity);screen="cityhub";slotRefresh++;status="${characterName.trim()} · ${hubs[startCity]} မှ ခရီးစတင်ပါပြီ။"
+                                resetSlot(selectedSlot,startCity);screen="cityhub";status="${characterName.trim()} · ${hubs[startCity]} မှ ခရီးစတင်ပါပြီ။"
                             }
                         } else status="ဇာတ်ကောင်အမည် ဖြည့်ပါ။"
                     },modifier=Modifier.fillMaxWidth()){Text(if(selectedSlot>=0 && (prefs.getString("slot_${selectedSlot}_name","") ?: "").isNotBlank()) "သိမ်းထားသော Game ကို ဖွင့်မည်" else "Profile အတည်ပြုပြီး ဂိမ်းစတင်")}
