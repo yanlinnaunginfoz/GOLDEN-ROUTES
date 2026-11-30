@@ -6,6 +6,14 @@
 /* city interface: tap buildings directly, no avatar-walking controls */
 #pad,.actions,#interact,#bagbtn,#city-actions{display:none!important}body.playing #pad,body.playing .actions,body.playing #city-actions{display:none!important}
 
+
+/* FIX: restore city access, map hit-testing, touch pan and overlays */
+#city-actions{display:flex!important;z-index:12;pointer-events:auto}
+body.playing #city-actions{display:flex!important;pointer-events:auto}
+#map-panel{z-index:10;pointer-events:auto}
+#travel-choice,#modal{z-index:30;pointer-events:auto}
+#scene{touch-action:none;pointer-events:auto}
+.city-actions button,#map-panel button{touch-action:manipulation;pointer-events:auto}
 /* Touch reliability and landscape presentation fix */
 #start.overlay{isolation:isolate;z-index:20}
 #start .panel.intro{position:relative;z-index:5;pointer-events:auto;touch-action:pan-y}
@@ -94,7 +102,14 @@ document.getElementById('quicksettings').onclick=()=>modal('Game Settings','<p>C
 document.getElementById('achievements').onclick=()=>modal('Achievements','<p>'+(achievements.includes('firstTrade')?'✅':'🔒')+' ပထမဆုံးကုန်ဝယ်ယူမှု — ဈေးဆိုင်တွင် ကုန်ဝယ်ပါ</p><p>'+(achievements.includes('delivery')?'✅':'🔒')+' ပထမဆုံးပို့ဆောင်မှု — Delivery တာဝန်ပြီးမြောက်ပါ</p><p>'+(city>0?'✅':'🔒')+' ကုန်သည်ခရီးသွား — မြို့သစ်သို့ ရောက်ရှိပါ</p>');
 document.getElementById('help').onclick=()=>modal('Help & Guide','<p>Arrow / WASD ခလုတ်များဖြင့် လှုပ်ရှားပါ။ ဈေးဆိုင်၊ NPC သို့မဟုတ် ပို့ဆောင်ရေးအနီးရောက်လျှင် အသုံးပြုခလုတ်ကို နှိပ်ပါ။ ကုန်ကို ဝယ်ယူ/ရောင်းချ၍ တာဝန်များ ပြီးမြောက်ပါ။</p>');
 document.getElementById('exit').onclick=()=>toast('ဂိမ်းကို Browser ထဲမှာ ဖွင့်ထားနိုင်ပါတယ်။ ပြန်ကစားရန် New Game သို့ Continue ကိုရွေးပါ။');
-let mapPointer=null;cv.addEventListener('pointerdown',e=>{if(!active)return;mapPointer={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:false};cv.setPointerCapture?.(e.pointerId)});cv.addEventListener('pointermove',e=>{if(!mapPointer||view!=='world')return;let dx=e.clientX-mapPointer.lastX,dy=e.clientY-mapPointer.lastY;if(Math.hypot(e.clientX-mapPointer.x,e.clientY-mapPointer.y)>5)mapPointer.moved=true;if(mapPointer.moved){mapPanX+=dx;mapPanY+=dy;draw()}mapPointer.lastX=e.clientX;mapPointer.lastY=e.clientY});cv.addEventListener('pointerup',e=>{if(!active||!mapPointer)return;let r=cv.getBoundingClientRect(),x=(e.clientX-r.left-mapPanX)/mapZoom/W,y=(e.clientY-r.top-mapPanY)/mapZoom/H;if(view==='world'&&!mapPointer.moved){let hit=cityData.map((c,i)=>({i,d:Math.hypot(x-c.x,y-c.y)})).sort((a,b)=>a.d-b.d)[0];if(hit.d<.09){selectedCity=hit.i;document.getElementById('travel-title').textContent=cityData[selectedCity].name+' · '+cityData[selectedCity].type;document.getElementById('travel-desc').textContent='မြို့ထဲဝင်ရန် သို့မဟုတ် ခရီးသွားရန်';document.getElementById('map-panel').style.display='block';document.getElementById('cityEnter').onclick=()=>enterCity(selectedCity);document.getElementById('travelBtn').onclick=()=>openTravel(selectedCity)}}else if(view==='city'&&!mapPointer.moved){let hit=buildings.find(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h);if(hit){let action={'ကုန်ဈေး':market,'ဂိုဒေါင်':bag,'လက်ဖက်ရည်ဆိုင်':dialogue};action[hit.label]?.();}}mapPointer=null});cv.addEventListener('wheel',e=>{if(view!=='world')return;e.preventDefault();mapZoom=Math.max(.85,Math.min(1.8,mapZoom+(e.deltaY<0?.08:-.08)));draw()},{passive:false});
+let mapPointer=null;
+cv.addEventListener('pointerdown',e=>{if(!active||view!=='world')return;const r=cv.getBoundingClientRect();mapPointer={x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,moved:false};try{cv.setPointerCapture(e.pointerId)}catch{}},{passive:false});
+cv.addEventListener('pointermove',e=>{if(!mapPointer||view!=='world')return;const dx=e.clientX-mapPointer.lastX,dy=e.clientY-mapPointer.lastY;if(Math.hypot(e.clientX-mapPointer.x,e.clientY-mapPointer.y)>6)mapPointer.moved=true;if(mapPointer.moved){mapPanX+=dx;mapPanY+=dy;const limitX=W*.65,limitY=H*.65;mapPanX=Math.max(-limitX,Math.min(limitX,mapPanX));mapPanY=Math.max(-limitY,Math.min(limitY,mapPanY));draw()}mapPointer.lastX=e.clientX;mapPointer.lastY=e.clientY});
+cv.addEventListener('pointerup',e=>{if(!active||!mapPointer)return;const wasMoved=mapPointer.moved;mapPointer=null;if(view!=='world'||wasMoved)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left-mapPanX)/(mapZoom*W),y=(e.clientY-r.top-mapPanY)/(mapZoom*H);const hit=cityData.map((c,i)=>({i,d:Math.hypot(x-c.x,y-c.y)})).sort((a,b)=>a.d-b.d)[0];if(hit&&hit.d<.13){selectedCity=hit.i;document.getElementById('map-panel').style.display='block';document.getElementById('travel-title').textContent=cityData[selectedCity].name+' · '+cityData[selectedCity].type;document.getElementById('travel-desc').textContent='မြို့ထဲဝင်ရန် သို့မဟုတ် ခရီးသွားရန်';draw()}});
+cv.addEventListener('pointercancel',()=>mapPointer=null);
+document.getElementById('cityEnter').onclick=()=>enterCity(selectedCity);
+document.getElementById('travelBtn').onclick=()=>openTravel(selectedCity);
+cv.addEventListener('wheel',e=>{if(view!=='world')return;e.preventDefault();mapZoom=Math.max(.8,Math.min(2.1,mapZoom+(e.deltaY<0?.1:-.1)));draw()},{passive:false});
 function continueMap(){view='world';closeModal();draw()}
 function enterCity(i){city=i;view='city';document.getElementById('map-panel').style.display='none';document.getElementById('city-actions').style.display='none';refresh();draw();toast(cityData[i].landmark+' · မြို့တွင်း');}
 function openTravel(i){routeFrom=city;routeTo=i;vehicle='ကား';let km=Math.round(Math.hypot(cityData[i].x-cityData[city].x,cityData[i].y-cityData[city].y)*1800);document.getElementById('travel-choice').style.display='flex';document.getElementById('travel-title').textContent=cityData[i].name+' သို့ ခရီး';document.getElementById('travel-desc').textContent='ခန့်မှန်းအကွာအဝေး '+km+' km · ယာဉ်ရွေးချယ်ပါ';}
