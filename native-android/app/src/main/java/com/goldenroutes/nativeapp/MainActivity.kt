@@ -295,6 +295,10 @@ private fun NativeGame(context: Context) {
                             val completedCount = completedMissions.count { it }
                             val traderRank = when { completedCount >= 3 -> "ကုန်သွယ်ရေး မဟာသူဌေး"; completedCount >= 2 -> "အဆင့်မြင့် ကုန်သည်"; completedCount >= 1 -> "ကုန်သည်"; trades >= 10 -> "အတွေ့အကြုံရှိ ကုန်သည်"; else -> "အစပြု ကုန်သည်" }
                             Text("ကုန်သည်အဆင့်: $traderRank", color=Color(0xFFFFC857), fontWeight=FontWeight.Bold)
+                            val rankProgress = if (completedCount >= 3) 1f else completedCount.toFloat() / 3f
+                            Text("အဆင့်တိုးရန် ပို့ဆောင်ရေးတာဝန် ${completedCount}/3 ပြီးမြောက်ရန် လိုအပ်သည်", color=Color.LightGray, fontSize=11.sp)
+                            LinearProgressIndicator(progress = { rankProgress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = Color(0xFFFFC857))
+                            Text(if (completedCount >= 3) "အမြင့်ဆုံး Mission Rank ရရှိထားပါပြီ။" else "နောက်တစ်ဆင့်အတွက် ${3 - completedCount} တာဝန်ကျန်ပါသည်။", color=Color(0xFF9BD6A8), fontSize=11.sp)
                         }
                     }
                     if (activeMission in missions.indices) {
