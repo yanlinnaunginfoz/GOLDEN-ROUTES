@@ -78,6 +78,7 @@ private fun NativeGame(context: Context) {
     var tradeQuantity by remember { mutableIntStateOf(1) }
     var dialogueRefresh by remember { mutableIntStateOf(0) }
     var status by remember { mutableStateOf("ကုန်သွယ်ခရီးကို စတင်ပါ။") }
+    var pendingTravelCity by remember { mutableIntStateOf(-1) }
     var trades by remember { mutableIntStateOf(prefs.getInt("trades", 0).coerceAtLeast(0)) }
     var realized by remember { mutableLongStateOf(prefs.getLong("realized", 0L)) }
     var metMayThazin by remember { mutableStateOf(prefs.getBoolean("npc_may_thazin_met", false)) }
@@ -273,11 +274,7 @@ private fun NativeGame(context: Context) {
                 "map" -> {
                     NativeMap(city, onCity={ dest ->
                         if(dest==city) status="ဒီမြို့မှာ ရှိနေပြီးသားပါ။"
-                        else {
-                            val fare=travelFares[city][dest]
-                            if(wallet>=fare) { wallet-=fare; city=dest; status="${hubs[dest]} သို့ ခရီးရောက်ပါပြီ။ ခရီးစရိတ် ${fmt(fare)}"; persist() }
-                            else status="ခရီးစရိတ် မလုံလောက်ပါ။"
-                        }
+                        else pendingTravelCity=dest
                     })
                     Text(status,color=Color.White, modifier=Modifier.padding(8.dp))
                 }
@@ -473,6 +470,29 @@ private fun NativeGame(context: Context) {
                         if (quantities.all { it == 0 }) Text("ကုန်ပစ္စည်း မရှိသေးပါ။ ဈေးကွက်မှ ဝယ်ယူပါ။",color=Color.White)
                     }
                 }
+            }
+            if (pendingTravelCity in hubs.indices) {
+                val target = pendingTravelCity
+                val fare = travelFares[city][target]
+                AlertDialog(
+                    onDismissRequest = { pendingTravelCity = -1 },
+                    title = { Text("ခရီးသွားရန် အတည်ပြုပါ") },
+                    text = { Text("${hubs[city]} မှ ${hubs[target]} သို့ သွားမည်။ ခရီးစရိတ် ${fmt(fare)} ဖြစ်ပါသည်။\\nလက်ကျန်ငွေ: ${fmt(wallet)}") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            if (wallet >= fare) {
+                                wallet -= fare
+                                city = target
+                                status = "${hubs[target]} သို့ ခရီးရောက်ပါပြီ။ ခရီးစရိတ် ${fmt(fare)}"
+                                persist()
+                            } else status = "ခရီးစရိတ် မလုံလောက်ပါ။"
+                            pendingTravelCity = -1
+                        }) { Text("ခရီးသွားမည်") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { pendingTravelCity = -1 }) { Text("မသွားတော့ပါ") }
+                    }
+                )
             }
             Spacer(Modifier.height(8.dp))
             Text(status,color=Color(0xFFB8D8C0),fontSize=12.sp)
