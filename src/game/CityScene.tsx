@@ -9,16 +9,17 @@ const motifs: Record<string, SceneMotif> = {
   Mawlamyine: { icon: "🌊", title: "COASTAL EXCHANGE", detail: "Fishing boats, seafood stalls and coastal cargo", caption: "The southern coast", asset: "/assets/cities/city-mawlamyine.svg", props: ["road","warehouse","house","shop"] },
 };
 const propLabels: Record<string,string> = { road: "ROAD", house: "HOME", shop: "MARKET", warehouse: "WAREHOUSE" };
+const npcs = [{id:"merchant",label:"MERCHANT"},{id:"worker",label:"WORKER"},{id:"traveler",label:"TRAVELER"}];
 export default function CityScene({ city, specialty, region }: CitySceneProps) {
   const scene = motifs[city] ?? motifs.Yangon;
   return <section className="city-scene" aria-label={city + " city scenery"}>
     <img className="city-scene-art" src={scene.asset} alt={city + " city scene artwork"} loading="lazy" />
     <div className="city-scene-shade" aria-hidden="true" />
     <div className="city-scene-props" aria-label="Replaceable scene props">
-      {scene.props.map((prop) => <div className="city-prop" key={prop}>
-        <img src={"/assets/props/" + prop + ".svg"} alt="" loading="lazy" />
-        <span>{propLabels[prop]}</span>
-      </div>)}
+      {scene.props.map((prop) => <div className="city-prop" key={prop}><img src={"/assets/props/" + prop + ".svg"} alt="" loading="lazy"/><span>{propLabels[prop]}</span></div>)}
+    </div>
+    <div className="city-scene-npcs" aria-label="Local city characters">
+      {npcs.map((npc) => <div className="city-scene-npc" key={npc.id}><img src={"/assets/characters/npc-" + npc.id + ".svg"} alt={npc.label.toLowerCase()} loading="lazy"/><span>{npc.label}</span></div>)}
     </div>
     <div className="scene-feature"><span>{scene.icon}</span><strong>{scene.title}</strong><small>{scene.detail}</small></div>
     <div className="scene-caption"><strong>{city}</strong><small>{region} · {scene.caption}</small></div>
