@@ -289,8 +289,18 @@ private fun NativeGame(context: Context) {
                                 Text("လက်ရှိတာဝန်", color=Color(0xFFFFC857), fontWeight=FontWeight.Bold)
                                 Text(m.title, color=Color.White)
                                 Text("လိုအပ်ချက်: ${goods[m.good]} ${m.amount} ခု · ဆုကြေး ${fmt(m.reward)}", color=Color.White)
-                                Text("လက်ရှိ: ${hubs[city]} · ပစ္စည်းရှိမှု: ${quantities[m.good]} ခု", color=Color.LightGray, fontSize=12.sp)
-                                Button(onClick={deliverMission()}, modifier=Modifier.fillMaxWidth()) { Text("ပစ္စည်းပို့ဆောင်ပြီး တာဝန်ပြီးမြောက်စေမည်") }
+                                Text("လက်ရှိမြို့: ${hubs[city]} · ပန်းတိုင်: ${hubs[m.destination]}", color=Color.LightGray, fontSize=12.sp)
+                                Row(verticalAlignment=Alignment.CenterVertically) {
+                                    Text("ကုန်ပစ္စည်း", color=Color.White, modifier=Modifier.weight(1f))
+                                    Text("${goods[m.good]} ${quantities[m.good]}/${m.amount} ခု", color=if(quantities[m.good]>=m.amount) Color(0xFF9BD6A8) else Color(0xFFFFC857))
+                                }
+                                LinearProgressIndicator(
+                                    progress = { (quantities[m.good].toFloat()/m.amount.toFloat()).coerceIn(0f,1f) },
+                                    modifier=Modifier.fillMaxWidth(),
+                                    color=Color(0xFF9BD6A8)
+                                )
+                                Text(if(city==m.destination) "ပန်းတိုင်မြို့သို့ ရောက်ရှိနေပါပြီ" else "${hubs[m.destination]} သို့ ခရီးသွားရန် လိုအပ်ပါသည်}", color=if(city==m.destination) Color(0xFF9BD6A8) else Color.LightGray, fontSize=12.sp)
+                                Button(onClick={deliverMission()}, enabled=city==m.destination && quantities[m.good]>=m.amount, modifier=Modifier.fillMaxWidth()) { Text("ပစ္စည်းပို့ဆောင်ပြီး တာဝန်ပြီးမြောက်စေမည်") }
                                 OutlinedButton(onClick={pendingCancelMission=true}, modifier=Modifier.fillMaxWidth()) { Text("တာဝန်ကို ဖျက်သိမ်းမည်") }
                             }
                         }
