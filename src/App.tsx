@@ -233,6 +233,32 @@ export default function App() {
     if (profile) { const saved = { ...profile, logistics: nextLogistics, market: nextMarket, saveVersion: 10 }; persist(saved, activeSlot); setProfile(saved); }
     setNotice("Stored " + quantity + " unit(s) of " + (GOODS.find(g => g.id === goodId)?.name ?? goodId) + " in " + city + " warehouse.");
   }
+  function sellWarehouseStock(city: string, goodId: string, requested: number) {
+    const stock = logistics.warehouses[city]?.[goodId] ?? 0;
+    const quantity = Math.min(stock, Math.max(0, Math.floor(requested)));
+    const good = GOODS.find(item => item.id === goodId);
+    if (!good || quantity <= 0) { setNotice("No valid warehouse stock to sell."); return; }
+    const unitBasis = logistics.warehouseCostBasis?.[city]?.[goodId] ?? good.basePrice;
+    const unitRevenue = Math.max(1, Math.round(cityPrice(good, city, worldDay) * 0.9));
+    const revenue = unitRevenue * quantity;
+    const cost = unitBasis * quantity;
+    if (![unitBasis, unitRevenue, revenue, cost].every(Number.isFinite) || unitBasis < 0 || !Number.isSafeInteger(revenue) || revenue < 0) { setNotice("Warehouse sale rejected: invalid accounting values."); return; }
+    const wallet = market.wallet + revenue;
+    if (!Number.isSafeInteger(wallet) || wallet < market.wallet) { setNotice("Warehouse sale rejected: wallet limit reached."); return; }
+    const cityStock = { ...(logistics.warehouses[city] ?? {}), [goodId]: stock - quantity };
+    const warehouses = { ...logistics.warehouses, [city]: cityStock };
+    const basisMap = { ...(logistics.warehouseCostBasis ?? {}) };
+    const cityBasis = { ...(basisMap[city] ?? {}) };
+    if (stock - quantity <= 0) delete cityBasis[goodId]; else cityBasis[goodId] = unitBasis;
+    basisMap[city] = cityBasis;
+    const nextLogistics = { ...logistics, warehouses, warehouseCostBasis: basisMap };
+    const profit = revenue - cost;
+    const entry = { id: `warehouse-${worldDay}-${market.transactions+1}-${city}-${goodId}-sell`, day: worldDay, city, goodId, goodName: good.name, action: "sell" as const, quantity, unitPrice: unitRevenue, total: revenue, walletAfter: wallet };
+    const nextMarket = recordMarketTransaction({ ...market, wallet, totalProfit: market.totalProfit + profit }, entry);
+    setLogistics(nextLogistics); setMarket(nextMarket);
+    if (profile) { const saved = { ...profile, logistics: nextLogistics, market: nextMarket, saveVersion: 10 }; persist(saved, activeSlot); setProfile(saved); }
+    setNotice(`Sold ${quantity} ${good.name} directly from ${city} warehouse for ${formatMMK(revenue)}. Realized profit: ${formatMMK(profit)}.`);
+  }
   function withdrawLogistics(city: string, goodId: string, requested = 999999) {
     const result = withdrawWarehouseGoods(logistics, city, goodId, requested);
     if (!result) return;
@@ -476,6 +502,9 @@ export default function App() {
         </article>; })}</div>
         <div className="eyebrow garage-subhead">CITY WAREHOUSE PROFITABILITY ESTIMATE</div><p className="market-footnote">This city-level snapshot compares stored goods acquisition value against simulated market quotes and separately tracks freight costs charged to shipments arriving in each city. Unsold stock is not realized profit.</p><div className="transaction-history">{Array.from(new Set([...Object.keys(logistics.warehouses), ...logistics.shipments.map(item => item.to)])).map(city => { const stock = logistics.warehouses[city] ?? {}; const units = Object.values(stock).reduce((sum, qty) => sum + Math.max(0, qty), 0); const cost = Object.entries(stock).reduce((sum, [goodId, qty]) => sum + Math.max(0, qty) * (logistics.warehouseCostBasis?.[city]?.[goodId] ?? GOODS.find(g => g.id === goodId)?.basePrice ?? 0), 0); const marketValue = Object.entries(stock).reduce((sum, [goodId, qty]) => { const good = GOODS.find(g => g.id === goodId); return sum + (good && qty > 0 ? cityPrice(good, city, worldDay) * qty : 0); }, 0); const freight = logistics.shipments.filter(item => item.to === city).reduce((sum, item) => sum + Math.max(0, item.operatingCost), 0); return <article className="mission-card" key={"city-profit-"+city}><h3>{city}</h3><div className="contract-details"><span>STOCK: {units} units</span><span>ACQUISITION VALUE: {formatMMK(cost)}</span><span>QUOTE VALUE: {formatMMK(marketValue)}</span><span>UNREALIZED MARK: {formatMMK(marketValue-cost)}</span><span>INBOUND FREIGHT PAID: {formatMMK(freight)}</span></div></article>; })}{!Object.keys(logistics.warehouses).length && !logistics.shipments.length && <p className="market-footnote">City financial snapshots will appear as your logistics network grows.</p>}</div><div className="eyebrow garage-subhead">WAREHOUSE INVENTORY COST BASIS</div>
         <div className="transaction-history">{Object.entries(logistics.warehouses).flatMap(([city, stock]) => Object.entries(stock).filter(([,qty]) => qty > 0).map(([goodId, qty]) => { const basis = logistics.warehouseCostBasis?.[city]?.[goodId] ?? GOODS.find(g => g.id === goodId)?.basePrice ?? 0; const good = GOODS.find(g => g.id === goodId); return <article className="transaction-row" key={"basis-"+city+"-"+goodId}><div><strong>{city} • {good?.name ?? goodId}</strong><small>{qty} units • avg. cost {formatMMK(basis)}/unit</small></div><b>{formatMMK(qty * basis)}</b></article>; }))}{!totalWarehouseUnits(logistics) && <p className="market-footnote">Warehouse acquisition costs will be tracked as you store goods.</p>}</div>
+        <div className="eyebrow garage-subhead">DIRECT WAREHOUSE SALES</div>
+        <p className="market-footnote">Sell stored stock without transferring it into your bag. Realized profit uses the warehouse weighted-average acquisition cost; sale proceeds and profit are recorded in the market ledger.</p>
+        <div className="goods-grid">{GOODS.map(good => { const qty = logistics.warehouses[currentCity]?.[good.id] ?? 0; const basis = logistics.warehouseCostBasis?.[currentCity]?.[good.id] ?? good.basePrice; const quote = Math.round(cityPrice(good, currentCity, worldDay) * 0.9); return <article className="good-card" key={"direct-sale-"+good.id}><div className="good-top"><span className="good-icon">{good.icon}</span><span className="good-category">{good.category}</span></div><strong className="good-name">{good.name}</strong><div className="good-owned">STOCK: {qty} • BASIS: {formatMMK(basis)}/unit • SELL: {formatMMK(quote)}/unit</div><div className="trade-actions"><button className="fleet-select" disabled={qty<1} onClick={() => sellWarehouseStock(currentCity,good.id,1)}>SELL 1</button><button className="fleet-select" disabled={qty<5} onClick={() => sellWarehouseStock(currentCity,good.id,5)}>SELL 5</button><button className="fleet-select" disabled={qty<1} onClick={() => sellWarehouseStock(currentCity,good.id,qty)}>SELL ALL</button></div></article>; })}</div>
         <div className="eyebrow garage-subhead">WAREHOUSE STORAGE TRANSFER</div>
         <p className="market-footnote">Store stock in batches at your current city. Storage is shared across city warehouses and grows by 500 units per Warehouse level.</p>
         <div className="goods-grid">{GOODS.map(good => { const stock = market.inventory[good.id] ?? 0; const cityStock = logistics.warehouses[currentCity]?.[good.id] ?? 0; const free = Math.max(0, warehouseCapacity(business.buildings.find(item => item.type === "warehouse")?.level ?? 0) - totalWarehouseUnits(logistics)); return <article className="good-card" key={"storage-"+good.id}><div className="good-top"><span className="good-icon">{good.icon}</span><span className="good-category">{good.category}</span></div><strong className="good-name">{good.name}</strong><div className="good-owned">BAG: {stock} • STORED HERE: {cityStock}</div><div className="trade-actions"><button className="fleet-select" disabled={stock < 1 || free < 1} onClick={() => storeLogistics(currentCity, good.id, 1)}>STORE 1</button><button className="fleet-select" disabled={stock < 5 || free < 5} onClick={() => storeLogistics(currentCity, good.id, 5)}>STORE 5</button><button className="fleet-select" disabled={stock < 1 || free < 1} onClick={() => storeLogistics(currentCity, good.id, stock)}>STORE ALL</button></div></article>; })}</div>
