@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { stopsForCity } from "./cityExplore";
-type CitySceneProps = { city: string; specialty: string; region: string };
+type CitySceneProps = { city: string; specialty: string; region: string; onExplore: () => void; onMarket: () => void; onGarage: () => void };
 type SceneMotif = { icon: string; title: string; detail: string; caption: string; asset: string; props: string[] };
 const motifs: Record<string, SceneMotif> = {
   Yangon: { icon: "🏛️", title: "RIVERSIDE PORT", detail: "Cargo cranes, river ferries and busy market lanes", caption: "The southern gateway", asset: "/assets/cities/city-yangon.svg", props: ["road","warehouse","shop","house"] },
@@ -17,7 +17,7 @@ const npcs = [
 {id:"worker",label:"WORKER",portrait:"👷🏽",role:"LOGISTICS ADVICE",text:"Keep your vehicles maintained and plan shipments carefully. Freight expenses can eat into a trading margin."},
 {id:"traveler",label:"TRAVELER",portrait:"🧳",role:"LOCAL KNOWLEDGE",text:"I've visited many towns. Explore their local stops to build reputation and unlock community rewards."}
 ];
-export default function CityScene({ city, specialty, region }: CitySceneProps) {
+export default function CityScene({ city, specialty, region, onExplore, onMarket, onGarage }: CitySceneProps) {
   const [talkingTo,setTalkingTo]=useState<string|null>(null);
   const scene = motifs[city] ?? motifs.Yangon;
   const npc=npcs.find(item=>item.id===talkingTo);
@@ -31,7 +31,7 @@ export default function CityScene({ city, specialty, region }: CitySceneProps) {
     <div className="city-scene-npcs" aria-label="Tap a local character to talk">
       {npcs.map((item) => <button type="button" className="city-scene-npc city-scene-npc-button" key={item.id} onClick={()=>setTalkingTo(item.id)} aria-label={"Talk to "+item.label}><img src={"/assets/characters/npc-" + item.id + ".svg"} alt={item.label.toLowerCase()} loading="lazy"/><span>{item.label} · TALK</span></button>)}
     </div>
-    {npc&&<div className="city-npc-dialogue" role="dialog" aria-label={"Dialogue with "+npc.label}><button className="city-npc-close" onClick={()=>setTalkingTo(null)} aria-label="Close dialogue">×</button><strong>{npc.portrait} {npc.label}</strong><p>{advice}</p><small>{city} · {npc.role}</small></div>}
+    {npc&&<div className="city-npc-dialogue" role="dialog" aria-label={"Dialogue with "+npc.label}><button className="city-npc-close" onClick={()=>setTalkingTo(null)} aria-label="Close dialogue">×</button><strong>{npc.portrait} {npc.label}</strong><p>{advice}</p><small>{city} · {npc.role}</small><div className="npc-dialogue-actions">{npc.id==="merchant"&&<button type="button" onClick={()=>{setTalkingTo(null);onMarket();}}>OPEN MARKET</button>}{npc.id==="worker"&&<button type="button" onClick={()=>{setTalkingTo(null);onGarage();}}>OPEN GARAGE</button>}{npc.id==="traveler"&&<button type="button" onClick={()=>{setTalkingTo(null);onExplore();}}>EXPLORE & QUESTS</button>}{npc.id==="merchant"&&<button type="button" onClick={()=>{setTalkingTo(null);onExplore();}}>LOCAL STOPS</button>}</div></div>}
     <div className="scene-feature"><span>{scene.icon}</span><strong>{scene.title}</strong><small>{scene.detail}</small></div>
     <div className="scene-caption"><strong>{city}</strong><small>{region} · {scene.caption}</small></div>
     <div className="scene-trade-label">{specialty}</div>
