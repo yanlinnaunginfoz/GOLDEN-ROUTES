@@ -375,8 +375,8 @@ private fun NativeGame(context: Context) {
                 "market" -> {
                     Text("ကုန်ပစ္စည်း ဝယ်ယူခြင်း", color=Color.White, fontSize=18.sp)
                     TradeQuantityPicker(tradeQuantity, onChange={ tradeQuantity = it })
-                    LazyColumn {
-                        itemsIndexed(goods) { i,item ->
+                    Column {
+                        goods.forEachIndexed { i,item ->
                             val p=price(i,city)
                             val buyUnits = TradingMath.purchaseUnits(tradeQuantity, quantities[i], 1_000_000)
                             Card(Modifier.fillMaxWidth().padding(vertical=4.dp),colors=CardDefaults.cardColors(containerColor=Color(0xFF233746))) {
@@ -414,8 +414,8 @@ private fun NativeGame(context: Context) {
                         }
                     }
                     TradeQuantityPicker(tradeQuantity, onChange={ tradeQuantity = it })
-                    LazyColumn {
-                        itemsIndexed(goods) { i,item ->
+                    Column {
+                        goods.forEachIndexed { i,item ->
                             if (quantities[i] > 0) {
                                 val average = bases[i] / quantities[i]
                                 val current = price(i,city)
@@ -431,9 +431,7 @@ private fun NativeGame(context: Context) {
                                 }
                             }
                         }
-                        item {
-                            if (quantities.all { it == 0 }) Text("ကုန်ပစ္စည်း မရှိသေးပါ။ ဈေးကွက်မှ ဝယ်ယူပါ။",color=Color.White)
-                        }
+                        if (quantities.all { it == 0 }) Text("ကုန်ပစ္စည်း မရှိသေးပါ။ ဈေးကွက်မှ ဝယ်ယူပါ။",color=Color.White)
                     }
                 }
             }
