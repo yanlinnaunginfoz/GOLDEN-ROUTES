@@ -398,18 +398,17 @@ private fun NativeGame(context: Context) {
                                 hubs.indices.forEach { buyCity ->
                                     hubs.indices.forEach { sellCity ->
                                         if (buyCity != sellCity) {
-                                            val fareToBuy = travelFares[city][buyCity]
-                                            val onwardFare = travelFares[buyCity][sellCity]
-                                            val totalFare = fareToBuy.toLong() + onwardFare.toLong()
-                                            val gross = price(i, sellCity) - price(i, buyCity)
-                                            val net = gross - totalFare
+                                            val totalFare = travelFares[city][buyCity].toLong() + travelFares[buyCity][sellCity].toLong()
+                                            val grossPerUnit = price(i, sellCity) - price(i, buyCity)
+                                            val grossTotal = grossPerUnit * tradeQuantity.toLong()
+                                            val net = grossTotal - totalFare
                                             if (net > bestNet) {
                                                 bestNet = net; bestBuy = buyCity; bestSell = sellCity; bestFare = totalFare
                                             }
                                         }
                                     }
                                 }
-                                Text("${item}: ${hubs[bestBuy]} မှ ဝယ် → ${hubs[bestSell]} မှ ရောင်း · ခရီးစရိတ် ${fmt(bestFare)} · တစ်ခုအတွက် ခန့်မှန်းအမြတ် ${fmt(bestNet)}", color=if(bestNet>0L) Color(0xFF9BD6A8) else Color(0xFFFF8A80), fontSize=11.sp)
+                                Text("${item}: ${tradeQuantity} ခု · ${hubs[bestBuy]} မှ ဝယ် → ${hubs[bestSell]} မှ ရောင်း · ခရီးစရိတ် ${fmt(bestFare)} · ခရီးစရိတ်နုတ်ပြီး စုစုပေါင်း ခန့်မှန်းအမြတ် ${fmt(bestNet)}", color=if(bestNet>0L) Color(0xFF9BD6A8) else Color(0xFFFF8A80), fontSize=11.sp)
                             }
                             Text("ခန့်မှန်းတွက်ချက်မှုသာဖြစ်ပြီး ဝယ်ရန်အရင်းအနှီး၊ လက်ရှိ inventory၊ ခရီးစရိတ်နှင့် အခြားကုန်ကျစရိတ်များကို သီးခြားစစ်ဆေးပါ။", color=Color.LightGray, fontSize=10.sp)
                         }
