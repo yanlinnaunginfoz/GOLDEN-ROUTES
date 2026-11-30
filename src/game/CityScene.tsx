@@ -1,17 +1,25 @@
 type CitySceneProps = { city: string; specialty: string; region: string };
-const motifs: Record<string, { icon: string; title: string; detail: string; caption: string; asset: string }> = {
-  Yangon: { icon: "🏛️", title: "RIVERSIDE PORT", detail: "Cargo cranes, river ferries and busy market lanes", caption: "The southern gateway", asset: "/assets/cities/city-yangon.svg" },
-  Mandalay: { icon: "🏯", title: "ROYAL MARKET DISTRICT", detail: "Craft workshops and bustling merchant stalls", caption: "The craft capital", asset: "/assets/cities/city-mandalay.svg" },
-  Bagan: { icon: "🛕", title: "ANCIENT TRADE PLAIN", detail: "Brick pagodas rising above dusty trade paths", caption: "The historic heartland", asset: "/assets/cities/city-bagan.svg" },
-  Pathein: { icon: "☂️", title: "DELTA BAZAAR", detail: "Rice boats and colorful umbrella workshops", caption: "The river delta", asset: "/assets/cities/city-pathein.svg" },
-  Taunggyi: { icon: "⛰️", title: "HIGHLAND MARKET", detail: "Tea gardens, cool hills and mountain produce", caption: "The Shan highlands", asset: "/assets/cities/city-taunggyi.svg" },
-  Mawlamyine: { icon: "🌊", title: "COASTAL EXCHANGE", detail: "Fishing boats, seafood stalls and coastal cargo", caption: "The southern coast", asset: "/assets/cities/city-mawlamyine.svg" },
+type SceneMotif = { icon: string; title: string; detail: string; caption: string; asset: string; props: string[] };
+const motifs: Record<string, SceneMotif> = {
+  Yangon: { icon: "🏛️", title: "RIVERSIDE PORT", detail: "Cargo cranes, river ferries and busy market lanes", caption: "The southern gateway", asset: "/assets/cities/city-yangon.svg", props: ["road","warehouse","shop","house"] },
+  Mandalay: { icon: "🏯", title: "ROYAL MARKET DISTRICT", detail: "Craft workshops and bustling merchant stalls", caption: "The craft capital", asset: "/assets/cities/city-mandalay.svg", props: ["road","house","shop","warehouse"] },
+  Bagan: { icon: "🛕", title: "ANCIENT TRADE PLAIN", detail: "Brick pagodas rising above dusty trade paths", caption: "The historic heartland", asset: "/assets/cities/city-bagan.svg", props: ["road","house","warehouse","shop"] },
+  Pathein: { icon: "☂️", title: "DELTA BAZAAR", detail: "Rice boats and colorful umbrella workshops", caption: "The river delta", asset: "/assets/cities/city-pathein.svg", props: ["road","shop","warehouse","house"] },
+  Taunggyi: { icon: "⛰️", title: "HIGHLAND MARKET", detail: "Tea gardens, cool hills and mountain produce", caption: "The Shan highlands", asset: "/assets/cities/city-taunggyi.svg", props: ["road","house","shop","warehouse"] },
+  Mawlamyine: { icon: "🌊", title: "COASTAL EXCHANGE", detail: "Fishing boats, seafood stalls and coastal cargo", caption: "The southern coast", asset: "/assets/cities/city-mawlamyine.svg", props: ["road","warehouse","house","shop"] },
 };
+const propLabels: Record<string,string> = { road: "ROAD", house: "HOME", shop: "MARKET", warehouse: "WAREHOUSE" };
 export default function CityScene({ city, specialty, region }: CitySceneProps) {
   const scene = motifs[city] ?? motifs.Yangon;
   return <section className="city-scene" aria-label={city + " city scenery"}>
     <img className="city-scene-art" src={scene.asset} alt={city + " city scene artwork"} loading="lazy" />
     <div className="city-scene-shade" aria-hidden="true" />
+    <div className="city-scene-props" aria-label="Replaceable scene props">
+      {scene.props.map((prop) => <div className="city-prop" key={prop}>
+        <img src={"/assets/props/" + prop + ".svg"} alt="" loading="lazy" />
+        <span>{propLabels[prop]}</span>
+      </div>)}
+    </div>
     <div className="scene-feature"><span>{scene.icon}</span><strong>{scene.title}</strong><small>{scene.detail}</small></div>
     <div className="scene-caption"><strong>{city}</strong><small>{region} · {scene.caption}</small></div>
     <div className="scene-trade-label">{specialty}</div>
