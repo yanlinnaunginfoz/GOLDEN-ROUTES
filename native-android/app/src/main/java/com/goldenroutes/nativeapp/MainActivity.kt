@@ -83,7 +83,7 @@ private fun NativeGame(context: Context) {
     fun persist() {
         if (selectedSlot !in 0..2) return
         val edit = prefs.edit().putInt(slotKey("save_version"), SaveMigration.CURRENT_VERSION)
-            .putLong(slotKey("wallet"), wallet).putInt(slotKey("city"), city)
+            .putLong(slotKey("wallet"), wallet).putInt(slotKey("city"), city).putInt("slot_" + selectedSlot + "_city", city)
             .putInt(slotKey("trades"), trades).putLong(slotKey("realized"), realized)
             .putInt(slotKey("active_mission"), activeMission).putBoolean(slotKey("npc_may_thazin_met"), metMayThazin)
         goods.indices.forEach { edit.putInt(slotKey("qty_" + it), quantities[it]).putLong(slotKey("basis_" + it), bases[it]) }
@@ -111,6 +111,9 @@ private fun NativeGame(context: Context) {
     }
     fun resetSlot(slot: Int, initialCity: Int) {
         loadSlot(slot)
+        val topicPrefix = "slot_" + slot + "_npc_topic_"
+        prefs.all.keys.filter { it.startsWith(topicPrefix) }.forEach { prefs.edit().remove(it).apply() }
+        dialogueRefresh++
         wallet = 500000L; city = initialCity; trades = 0; realized = 0L
         metMayThazin = false; activeMission = -1
         goods.indices.forEach { quantities[it] = 0; bases[it] = 0L }
