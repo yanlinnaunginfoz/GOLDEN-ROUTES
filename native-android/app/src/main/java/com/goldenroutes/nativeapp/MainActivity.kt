@@ -446,16 +446,26 @@ private fun TownScene(city:Int, playerX:Float, playerY:Float, onMove:(Float,Floa
  listOf(Offset(w*.09f,h*.17f),Offset(w*.33f,h*.82f),Offset(w*.91f,h*.14f),Offset(w*.12f,h*.88f),Offset(w*.91f,h*.89f)).forEach { drawCircle(Color(0xFF244A37),w*.035f,it); drawCircle(Color(0xFF69965C),w*.024f,it-Offset(2f,2f)) }
  drawCircle(Color(0xFF202A34),w*.038f,Offset(w*playerX,h*playerY)); drawCircle(Color(0xFFFFC857),w*.029f,Offset(w*playerX,h*playerY)); drawLine(Color.White,Offset(w*playerX,h*playerY-w*.035f),Offset(w*playerX,h*playerY-w*.07f),strokeWidth=3f)
  }
- Text("မြေပုံပေါ်တွင် အနီးရှိနေရာကို ရွေးပြီး လမ်းလျှောက်ပါ။",color=Color.LightGray,fontSize=12.sp)
+ val targets=listOf(Offset(.19f,.23f),Offset(.79f,.24f),Offset(.79f,.78f))
+ val labels=listOf("ဈေးဆိုင်","မြို့ခံ","ပို့ဆောင်ရေး")
+ val distance=targets.map { target -> kotlin.math.sqrt((playerX-target.x)*(playerX-target.x)+(playerY-target.y)*(playerY-target.y)) }
+ val nearby=distance.map { it<=.18f }
+ Text("အဆောက်အဦးများထံ လမ်းလျှောက်၍ အနီးရောက်မှ အပြန်အလှန်လုပ်ဆောင်နိုင်သည်။",color=Color.LightGray,fontSize=12.sp)
  Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth()) {
  Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.weight(1f)) {
  Button(onClick={onMove(0f,-.08f)},modifier=Modifier.fillMaxWidth()){Text("▲")}
  Row(modifier=Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){Button(onClick={onMove(-.08f,0f)},modifier=Modifier.weight(1f)){Text("◀")};Button(onClick={onMove(.08f,0f)},modifier=Modifier.weight(1f)){Text("▶")}}
  Button(onClick={onMove(0f,.08f)},modifier=Modifier.fillMaxWidth()){Text("▼")}
  }
- Column(modifier=Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)){Button(onClick={onInteract(0)},modifier=Modifier.fillMaxWidth()){Text("ဈေးဆိုင်")};Button(onClick={onInteract(1)},modifier=Modifier.fillMaxWidth()){Text("မြို့ခံ")};Button(onClick={onInteract(2)},modifier=Modifier.fillMaxWidth()){Text("ပို့ဆောင်ရေး")}}
+ Column(modifier=Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)){
+ targets.indices.forEach { i ->
+ Button(onClick={onInteract(i)},enabled=nearby[i],modifier=Modifier.fillMaxWidth()){
+ Text(if(nearby[i]) "အနီးရောက် · ${labels[i]}" else "${labels[i]} · ${(distance[i]*100).toInt()}%")
  }
- Text("လမ်းလျှောက်ထိန်းချုပ်မှု: ခလုတ်ကိုနှိပ်တိုင်း ခြေလှမ်းရွေ့မည်။",color=Color.LightGray,fontSize=11.sp)
+ }
+ }
+ }
+ Text("အနီးရောက်ရန် အဆောက်အဦးကို မြေပုံပေါ်တွင် ရှာ၍ D-pad ဖြင့် သွားပါ။",color=Color.LightGray,fontSize=11.sp)
  }
 }
 
