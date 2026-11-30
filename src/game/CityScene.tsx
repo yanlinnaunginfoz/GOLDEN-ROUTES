@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { stopsForCity } from "./cityExplore";
 type CitySceneProps = { city: string; specialty: string; region: string };
 type SceneMotif = { icon: string; title: string; detail: string; caption: string; asset: string; props: string[] };
 const motifs: Record<string, SceneMotif> = {
@@ -20,7 +21,7 @@ export default function CityScene({ city, specialty, region }: CitySceneProps) {
   const [talkingTo,setTalkingTo]=useState<string|null>(null);
   const scene = motifs[city] ?? motifs.Yangon;
   const npc=npcs.find(item=>item.id===talkingTo);
-  const advice=npc?.id==="merchant"?cityTips[city]??cityTips.Yangon:npc?.id==="worker"?npc.text:npc?.id==="traveler"?"Discover local stops in this town. Completing community quests builds reputation and may unlock better trading terms.":undefined;
+  const advice=npc?.id==="merchant"?cityTips[city]??cityTips.Yangon:npc?.id==="worker"?npc.text:npc?.id==="traveler"?`Explore ${stopsForCity(city).length} local stops: ${stopsForCity(city).slice(0,2).map(stop=>stop.name).join(" and ")}. Discoveries help complete community quests, earn ကျပ် and build reputation.`:undefined;
   return <section className="city-scene" aria-label={city + " city scenery"}>
     <img className="city-scene-art" src={scene.asset} alt={city + " city scene artwork"} loading="lazy" />
     <div className="city-scene-shade" aria-hidden="true" />
