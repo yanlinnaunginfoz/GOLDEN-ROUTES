@@ -168,6 +168,8 @@ private fun NativeGame(context: Context) {
             }
             Spacer(Modifier.height(8.dp))
             when(screen) {
+                "settings" -> { Column(verticalArrangement=Arrangement.spacedBy(12.dp)) { Text("ဂိမ်းဆက်တင်များ",color=Color(0xFFFFC857),fontSize=20.sp,fontWeight=FontWeight.Bold); Text("GOLDEN ROUTES ကို Landscape အနေဖြင့် ကစားရန် ပြင်ဆင်ထားသည်။ Save data သည် ဖုန်းအတွင်း သိမ်းဆည်းထားသည်။",color=Color.White); Button(onClick={screen="home"},modifier=Modifier.fillMaxWidth()){Text("ပင်မ Menu သို့ ပြန်") } } }
+                "help" -> { Column(verticalArrangement=Arrangement.spacedBy(12.dp)) { Text("ကစားနည်း",color=Color(0xFFFFC857),fontSize=20.sp,fontWeight=FontWeight.Bold); Text("မြို့များမှ ကုန်ဝယ်ပါ။ Map တွင် အခြားမြို့ကို ရွေး၍ ခရီးစရိတ်ပေးပြီး သွားပါ။ ကုန်စာရင်းတွင် ရောင်းပါ။ NPC နှင့် Missions မှ ပို့ဆောင်ရေးတာဝန်များကို လုပ်ဆောင်နိုင်သည်။",color=Color.White); Button(onClick={screen="home"},modifier=Modifier.fillMaxWidth()){Text("ပင်မ Menu သို့ ပြန်") } } }
                 "map" -> {
                     NativeMap(city, onCity={ dest ->
                         if(dest==city) status="ဒီမြို့မှာ ရှိနေပြီးသားပါ။"
