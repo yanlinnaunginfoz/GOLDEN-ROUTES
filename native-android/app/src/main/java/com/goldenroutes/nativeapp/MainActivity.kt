@@ -87,6 +87,7 @@ private fun NativeGame(context: Context) {
     val npcTrust = remember { mutableStateListOf<Int>().apply { npcs.indices.forEach { add(prefs.getInt("npc_trust_$it", 0).coerceIn(0, 100)) } } }
     var activeMission by remember { mutableIntStateOf(prefs.getInt("active_mission", -1).coerceIn(-1, missions.lastIndex)) }
     val completedMissions = remember { mutableStateListOf<Boolean>().apply { missions.indices.forEach { add(prefs.getBoolean("mission_done_$it", false)) } } }
+    val missionCompletedAt = remember { mutableStateListOf<String>().apply { missions.indices.forEach { add(prefs.getString("mission_done_at_$it", "") ?: "") } } }
 
     fun slotKey(key: String) = "slot_" + selectedSlot + "_" + key
     fun persist() {
@@ -98,6 +99,7 @@ private fun NativeGame(context: Context) {
         goods.indices.forEach { edit.putInt(slotKey("qty_" + it), quantities[it]).putLong(slotKey("basis_" + it), bases[it]) }
         npcs.indices.forEach { edit.putInt(slotKey("npc_trust_" + it), npcTrust[it]) }
         missions.indices.forEach { edit.putBoolean(slotKey("mission_done_" + it), completedMissions[it]) }
+        missions.indices.forEach { edit.putString(slotKey("mission_done_at_" + it), missionCompletedAt[it]) }
         edit.apply()
     }
     fun loadSlot(slot: Int) {
@@ -117,6 +119,7 @@ private fun NativeGame(context: Context) {
         }
         npcs.indices.forEach { npcTrust[it] = prefs.getInt(key("npc_trust_" + it), 0).coerceIn(0,100) }
         missions.indices.forEach { completedMissions[it] = prefs.getBoolean(key("mission_done_" + it), false) }
+        missions.indices.forEach { missionCompletedAt[it] = prefs.getString(key("mission_done_at_" + it), "") ?: "" }
         dialogueRefresh++
     }
     fun resetSlot(slot: Int, initialCity: Int) {
@@ -129,6 +132,7 @@ private fun NativeGame(context: Context) {
         goods.indices.forEach { quantities[it] = 0; bases[it] = 0L }
         npcs.indices.forEach { npcTrust[it] = 0 }
         missions.indices.forEach { completedMissions[it] = false }
+        missions.indices.forEach { missionCompletedAt[it] = "" }
         prefs.edit().putString("slot_" + slot + "_name", characterName.trim()).putInt("slot_" + slot + "_city", initialCity).apply()
         persist()
     }
@@ -174,6 +178,7 @@ private fun NativeGame(context: Context) {
         missionRewardsEarned = TradingMath.safeAdd(missionRewardsEarned, mission.reward)
         realized = TradingMath.safeAdd(realized, mission.reward - allocatedCost)
         completedMissions[activeMission] = true
+        missionCompletedAt[activeMission] = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
         val finished = mission.title
         activeMission = -1
         trades += 1
@@ -331,7 +336,7 @@ private fun NativeGame(context: Context) {
                                     Text("${hubs[m.origin]} → ${hubs[m.destination]}", color=Color(0xFFFFC857))
                                     Text("လိုအပ်ချက်: ${goods[m.good]} ${m.amount} ခု · ဆုကြေး ${fmt(m.reward)}", color=Color.LightGray, fontSize=12.sp)
                                     when {
-                                        completedMissions[index] -> Text("ပြီးမြောက်ပြီး", color=Color(0xFF9BD6A8))
+                                        completedMissions[index] -> Column { Text("ပြီးမြောက်ပြီး", color=Color(0xFF9BD6A8)); if (missionCompletedAt[index].isNotBlank()) Text("ပြီးမြောက်သည့်နေ့: ${missionCompletedAt[index]}", color=Color.LightGray, fontSize=11.sp); Text("ဆုကြေး: ${fmt(m.reward)}", color=Color(0xFFFFC857), fontSize=11.sp) }
                                         !ProgressionRules.isMissionUnlocked(index, metMayThazin, completedMissions.toList()) -> Text(
                                             if (index == 0) "မေသဇင်နှင့် တွေ့ဆုံပြီးမှ ဖွင့်လှစ်မည်" else "ယခင်တာဝန်ပြီးမြောက်မှ ဖွင့်လှစ်မည်",
                                             color=Color.LightGray, fontSize=12.sp
