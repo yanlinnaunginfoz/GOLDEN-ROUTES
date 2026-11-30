@@ -180,11 +180,14 @@ export function advanceLogisticsOperations(
     }
     const sourceStock = { ...(warehouses[route.from] ?? {}), [route.goodId]: stock - route.quantity };
     warehouses[route.from] = sourceStock;
+    // Use the source warehouse's current weighted-average basis at dispatch,
+    // not the stale value from when the route was originally configured.
+    const dispatchBasis = arrived.warehouseCostBasis?.[route.from]?.[route.goodId] ?? route.unitCostBasis ?? 0;
     shipments.push({
       id: route.id + "-day-" + day, from: route.from, to: route.to, goodId: route.goodId,
       quantity: route.quantity, remaining: route.quantity, vehicleId: route.vehicleId,
       dispatchDay: day, arrivalDay: day + route.durationDays, operatingCost: route.operatingCost,
-      unitCostBasis: route.unitCostBasis ?? 0, status: "in-transit"
+      unitCostBasis: dispatchBasis, status: "in-transit"
     });
     busyVehicleIds.add(route.vehicleId);
     nextWallet -= route.operatingCost;
