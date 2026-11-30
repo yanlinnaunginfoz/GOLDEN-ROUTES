@@ -292,3 +292,10 @@ input:focus{border-color:#e7c879}.full-button{width:100%;margin-top:16px}
 .city-scene .scene-caption strong{font:700 clamp(22px,4vw,34px) Cinzel,serif;text-shadow:0 2px 8px #000}.city-scene .scene-caption small{font-size:10px;letter-spacing:1px;text-shadow:0 2px 8px #000}
 .city-scene .scene-trade-label{position:absolute;right:5%;bottom:9%;max-width:40%;text-align:right;font-size:10px;letter-spacing:1.5px;color:#f5e8c8;text-shadow:0 2px 8px #000}
 @media(max-width:620px){.city-scene{min-height:220px}.city-scene .scene-feature{padding:8px}.city-scene .scene-feature strong{font-size:12px}.city-scene .scene-feature small{font-size:9px}}
+
+/* Replaceable illustrated city scene props */
+.city-scene-props{position:absolute;left:3%;right:3%;bottom:16%;height:42%;display:flex;align-items:end;justify-content:center;gap:clamp(4px,2vw,18px);pointer-events:none}
+.city-prop{width:22%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:end;filter:drop-shadow(0 5px 7px #06121a88)}
+.city-prop img{width:100%;height:calc(100% - 20px);object-fit:contain;object-position:center bottom}
+.city-prop span{font-size:7px;letter-spacing:1.3px;color:#f4dfad;background:#07151caa;border:1px solid #d7b66a55;padding:3px 5px;white-space:nowrap}
+@media(max-width:620px){.city-scene-props{bottom:19%;height:38%;gap:3px}.city-prop span{font-size:6px;padding:2px 3px}}
