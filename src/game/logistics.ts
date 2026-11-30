@@ -11,6 +11,8 @@ export type LogisticsShipment = {
   dispatchDay: number;
   arrivalDay: number;
   operatingCost: number;
+  /** Cost per unit captured at dispatch, for accounting on delivery. */
+  unitCostBasis?: number;
   status: "in-transit" | "awaiting-storage" | "delivered";
 };
 export type RecurringLogisticsRoute = {
@@ -49,7 +51,7 @@ export function dispatchShipment(
   state: LogisticsState,
   fleet: FleetState,
   inventory: Record<string, number>,
-  request: { id: string; from: string; to: string; goodId: string; quantity: number; day: number; durationDays: number; operatingCost: number; capacity: number; wallet: number }
+  request: { id: string; from: string; to: string; goodId: string; quantity: number; day: number; durationDays: number; operatingCost: number; capacity: number; wallet: number; unitCostBasis?: number }
 ): { state: LogisticsState; inventory: Record<string, number>; wallet: number } | null {
   const vehicle = fleet.vehicles.find(item => item.id === fleet.selectedVehicleId);
   const quantity = Math.floor(request.quantity);
@@ -68,7 +70,7 @@ export function dispatchShipment(
     id: request.id, from: request.from, to: request.to, goodId: request.goodId,
     quantity, remaining: quantity, vehicleId: vehicle.id, dispatchDay: request.day,
     arrivalDay: request.day + request.durationDays, operatingCost: request.operatingCost,
-    status: "in-transit"
+    status: "in-transit", unitCostBasis: Number.isFinite(request.unitCostBasis) && (request.unitCostBasis ?? 0) >= 0 ? request.unitCostBasis : 0
   };
   return {
     state: { ...state, shipments: [...state.shipments, shipment] },
@@ -83,6 +85,7 @@ export function advanceLogisticsDay(state: LogisticsState, day: number, capacity
   const settledDay = Math.max(day, state.lastProcessedDay);
   if (settledDay === state.lastProcessedDay) return state;
   let remainingCapacity = Math.max(0, capacity - totalWarehouseUnits(state));
+  const warehouseCostBasis = { ...(state.warehouseCostBasis ?? {}) };
   let changed = false;
   const warehouses = { ...state.warehouses };
   const shipments = state.shipments.map(shipment => {
@@ -92,6 +95,12 @@ export function advanceLogisticsDay(state: LogisticsState, day: number, capacity
       const cityStock = { ...(warehouses[shipment.to] ?? {}) };
       cityStock[shipment.goodId] = (cityStock[shipment.goodId] ?? 0) + available;
       warehouses[shipment.to] = cityStock;
+      const basisCity = { ...(warehouseCostBasis[shipment.to] ?? {}) };
+      const oldQty = (state.warehouses[shipment.to]?.[shipment.goodId] ?? 0);
+      const oldBasis = basisCity[shipment.goodId] ?? 0;
+      const incomingBasis = shipment.unitCostBasis ?? 0;
+      basisCity[shipment.goodId] = oldQty > 0 ? ((oldQty * oldBasis) + (available * incomingBasis)) / (oldQty + available) : incomingBasis;
+      warehouseCostBasis[shipment.to] = basisCity;
       remainingCapacity -= available;
       changed = true;
     }
@@ -100,7 +109,7 @@ export function advanceLogisticsDay(state: LogisticsState, day: number, capacity
     if (status !== shipment.status || remaining !== shipment.remaining) changed = true;
     return { ...shipment, remaining, status };
   });
-  return { ...state, warehouses: changed ? warehouses : state.warehouses, shipments: changed ? shipments : state.shipments, lastProcessedDay: settledDay };
+  return { ...state, warehouses: changed ? warehouses : state.warehouses, warehouseCostBasis: changed ? warehouseCostBasis : state.warehouseCostBasis, shipments: changed ? shipments : state.shipments, lastProcessedDay: settledDay };
 }
 
 export function withdrawWarehouseGoods(state: LogisticsState, city: string, goodId: string, amount: number): { state: LogisticsState; quantity: number } | null {

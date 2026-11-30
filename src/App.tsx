@@ -174,7 +174,7 @@ export default function App() {
       id: "shipment-" + worldDay + "-" + (logistics.shipments.length + 1) + "-" + goodId,
       from: currentCity, to: selectedCity, goodId, quantity: 1, day: worldDay,
       durationDays: Math.max(1, Math.ceil(quote.hours / 24)), operatingCost: cost,
-      capacity: vehicle.capacity, wallet: market.wallet
+      capacity: vehicle.capacity, wallet: market.wallet, unitCostBasis: market.costBasis?.[goodId] ?? GOODS.find(g => g.id === goodId)?.basePrice ?? 0
     });
     if (!result) { setNotice("Dispatch failed: check stock, vehicle condition, route, and wallet."); return; }
     const nextMarket = { ...market, inventory: result.inventory, wallet: result.wallet };
