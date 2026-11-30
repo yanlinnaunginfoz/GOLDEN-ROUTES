@@ -26,6 +26,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Check inline JavaScript syntax in game page
+        run: node tools/check-inline-js.mjs
       - name: Automated game-system tests
         run: npm test
       - name: TypeScript and Vite production build
