@@ -441,4 +441,49 @@ private fun TownScene(city:Int, playerX:Float, playerY:Float, onMove:(Float,Floa
  Text("လမ်းလျှောက်ထိန်းချုပ်မှု: ခလုတ်ကိုနှိပ်တိုင်း ခြေလှမ်းရွေ့မည်။",color=Color.LightGray,fontSize=11.sp)
  }
 }
-\n@Composable\nprivate fun GoldenHome(onNewGame:()->Unit,onContinue:()->Unit,onSettings:()->Unit,onAchievements:()->Unit,onHelp:()->Unit,onExit:()->Unit) {\n Column(Modifier.fillMaxWidth().padding(vertical=4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)) {\n  Canvas(Modifier.fillMaxWidth().height(260.dp).background(Color(0xFF17364A),RoundedCornerShape(20.dp))) {\n   val w=size.width; val h=size.height\n   drawRect(Color(0xFF346B91)); drawCircle(Color(0xFFFFD78A),w*.12f,Offset(w*.80f,h*.18f))\n   val clouds=listOf(Offset(.18f,.16f),Offset(.40f,.12f),Offset(.62f,.20f)); clouds.forEach { c-> drawCircle(Color(0xFFEAF3F8),w*.045f,Offset(w*c.x,h*c.y)); drawCircle(Color(0xFFEAF3F8),w*.06f,Offset(w*(c.x+.04f),h*(c.y+.02f)); drawCircle(Color(0xFFEAF3F8),w*.045f,Offset(w*(c.x+.08f),h*c.y)) }\n   val hills=listOf(Offset(-.1f,.64f),Offset(.28f,.52f),Offset(.56f,.63f),Offset(.9f,.48f),Offset(1.1f,.6f)); val hp=Path().apply{moveTo(0f,h*.65f); hills.forEach{lineTo(w*it.x,h*it.y)};lineTo(w,h);lineTo(0f,h);close()}; drawPath(hp,Color(0xFF315E47))\n   val river=Path().apply{moveTo(w*.30f,h*.58f);lineTo(w*.43f,h*.68f);lineTo(w*.38f,h*.82f);lineTo(w*.55f,h);lineTo(w*.22f,h);lineTo(w*.27f,h*.83f);lineTo(w*.20f,h*.68f);close()};drawPath(river,Color(0xFF3B91B0))\n   for(i in 0..5){val x=w*(.08f+i*.16f); val y=h*(.55f+(i%2)*.10f); drawRect(Color(0xFF9C613B),Offset(x,y),androidx.compose.ui.geometry.Size(w*.06f,h*.09f)); drawRect(Color(0xFFFFD36A),Offset(x-w*.01f,y-h*.04f),androidx.compose.ui.geometry.Size(w*.08f,h*.035f)); drawCircle(Color(0xFF2D6B46),w*.035f,Offset(x+w*.03f,y-h*.07f))}\n   // Gold pagoda silhouettes\n   for(i in 0..2){val x=w*(.16f+i*.31f);val base=h*.56f; drawRect(Color(0xFFFFC857),Offset(x-w*.045f,base),androidx.compose.ui.geometry.Size(w*.09f,h*.07f)); val p=Path().apply{moveTo(x-w*.05f,base);lineTo(x,base-h*.17f);lineTo(x+w*.05f,base);close()};drawPath(p,Color(0xFFFFD873);drawLine(Color(0xFFFFE7A7),Offset(x,base-h*.17f),Offset(x,base-h*.22f),strokeWidth=3f)}\n   drawRect(Color(0xFF24140B),Offset(w*.04f,h*.04f),androidx.compose.ui.geometry.Size(w*.92f,h*.23f));drawRect(Color(0xFFB77B21),Offset(w*.045f,h*.045f),androidx.compose.ui.geometry.Size(w*.91f,h*.22f),style=Stroke(width=3f))\n  }\n  Text("GOLDEN ROUTES",color=Color(0xFFFFD36A),fontSize=28.sp,fontWeight=FontWeight.Black)\n  Text("THE MYANMAR TRADING ADVENTURE",color=Color(0xFFFFE4A0),fontSize=12.sp,fontWeight=FontWeight.Bold)\n  listOf("New Game","Continue","Game Settings","Achievements","Help & Guide","Exit").forEachIndexed { i,label ->\n   Button(onClick=when(i){0->onNewGame;1->onContinue;2->onSettings;3->onAchievements;4->onHelp;else->onExit},modifier=Modifier.fillMaxWidth(.86f).height(48.dp),colors=ButtonDefaults.buttonColors(containerColor=if(i==0) Color(0xFFFFC857) else Color(0xFF4B260F)),shape=RoundedCornerShape(12.dp),border= androidx.compose.foundation.BorderStroke(2.dp,Color(0xFFFFD56A))) { Text(label,color=if(i==0) Color(0xFF241508) else Color(0xFFFFF1D2),fontSize=16.sp,fontWeight=FontWeight.Bold) }\n  }\n  Text("Explore  •  Trade  •  Build  •  Become a Trading Empire",color=Color(0xFFFFE4A0),fontSize=11.sp,fontWeight=FontWeight.Bold)\n }\n}\n
+
+@Composable
+private fun GoldenHome(onNewGame:()->Unit,onContinue:()->Unit,onSettings:()->Unit,onAchievements:()->Unit,onHelp:()->Unit,onExit:()->Unit) {
+ Column(Modifier.fillMaxWidth().padding(vertical=4.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(8.dp)) {
+  Canvas(Modifier.fillMaxWidth().height(260.dp).background(Color(0xFF17364A),RoundedCornerShape(20.dp))) {
+   val w=size.width; val h=size.height
+   drawRect(Color(0xFF346B91))
+   drawCircle(Color(0xFFFFD78A),w*.12f,Offset(w*.80f,h*.18f))
+   val clouds=listOf(Offset(.18f,.16f),Offset(.40f,.12f),Offset(.62f,.20f))
+   clouds.forEach { cloud ->
+    drawCircle(Color(0xFFEAF3F8),w*.045f,Offset(w*cloud.x,h*cloud.y))
+    drawCircle(Color(0xFFEAF3F8),w*.06f,Offset(w*(cloud.x+.04f),h*(cloud.y+.02f)))
+    drawCircle(Color(0xFFEAF3F8),w*.045f,Offset(w*(cloud.x+.08f),h*cloud.y))
+   }
+   val hills=listOf(Offset(-.1f,.64f),Offset(.28f,.52f),Offset(.56f,.63f),Offset(.9f,.48f),Offset(1.1f,.6f))
+   val hillPath=Path().apply { moveTo(0f,h*.65f); hills.forEach { lineTo(w*it.x,h*it.y) }; lineTo(w,h);lineTo(0f,h);close() }
+   drawPath(hillPath,Color(0xFF315E47))
+   val riverPath=Path().apply { moveTo(w*.30f,h*.58f);lineTo(w*.43f,h*.68f);lineTo(w*.38f,h*.82f);lineTo(w*.55f,h);lineTo(w*.22f,h);lineTo(w*.27f,h*.83f);lineTo(w*.20f,h*.68f);close() }
+   drawPath(riverPath,Color(0xFF3B91B0))
+   for(i in 0..5) {
+    val x=w*(.08f+i*.16f); val y=h*(.55f+(i%2)*.10f)
+    drawRect(Color(0xFF9C613B),Offset(x,y),androidx.compose.ui.geometry.Size(w*.06f,h*.09f))
+    drawRect(Color(0xFFFFD36A),Offset(x-w*.01f,y-h*.04f),androidx.compose.ui.geometry.Size(w*.08f,h*.035f))
+    drawCircle(Color(0xFF2D6B46),w*.035f,Offset(x+w*.03f,y-h*.07f))
+   }
+   for(i in 0..2) {
+    val x=w*(.16f+i*.31f); val base=h*.56f
+    drawRect(Color(0xFFFFC857),Offset(x-w*.045f,base),androidx.compose.ui.geometry.Size(w*.09f,h*.07f))
+    val pagoda=Path().apply { moveTo(x-w*.05f,base);lineTo(x,base-h*.17f);lineTo(x+w*.05f,base);close() }
+    drawPath(pagoda,Color(0xFFFFD873))
+    drawLine(Color(0xFFFFE7A7),Offset(x,base-h*.17f),Offset(x,base-h*.22f),strokeWidth=3f)
+   }
+   drawRect(Color(0xFF24140B),Offset(w*.04f,h*.04f),androidx.compose.ui.geometry.Size(w*.92f,h*.23f))
+   drawRect(Color(0xFFB77B21),Offset(w*.045f,h*.045f),androidx.compose.ui.geometry.Size(w*.91f,h*.22f),style=Stroke(width=3f))
+  }
+  Text("GOLDEN ROUTES",color=Color(0xFFFFD36A),fontSize=28.sp,fontWeight=FontWeight.Black)
+  Text("THE MYANMAR TRADING ADVENTURE",color=Color(0xFFFFE4A0),fontSize=12.sp,fontWeight=FontWeight.Bold)
+  listOf("New Game","Continue","Game Settings","Achievements","Help & Guide","Exit").forEachIndexed { i,label ->
+   val action=when(i){0->onNewGame;1->onContinue;2->onSettings;3->onAchievements;4->onHelp;else->onExit}
+   Button(onClick=action,modifier=Modifier.fillMaxWidth(.86f).height(48.dp),colors=ButtonDefaults.buttonColors(containerColor=if(i==0) Color(0xFFFFC857) else Color(0xFF4B260F)),shape=RoundedCornerShape(12.dp),border=androidx.compose.foundation.BorderStroke(2.dp,Color(0xFFFFD56A))) {
+    Text(label,color=if(i==0) Color(0xFF241508) else Color(0xFFFFF1D2),fontSize=16.sp,fontWeight=FontWeight.Bold)
+   }
+  }
+  Text("Explore  •  Trade  •  Build  •  Become a Trading Empire",color=Color(0xFFFFE4A0),fontSize=11.sp,fontWeight=FontWeight.Bold)
+ }
+}
