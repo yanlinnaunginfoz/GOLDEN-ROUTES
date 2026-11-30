@@ -82,6 +82,7 @@ private fun NativeGame(context: Context) {
     var pendingCancelMission by remember { mutableStateOf(false) }
     var trades by remember { mutableIntStateOf(prefs.getInt("trades", 0).coerceAtLeast(0)) }
     var realized by remember { mutableLongStateOf(prefs.getLong("realized", 0L)) }
+    var missionRewardsEarned by remember { mutableLongStateOf(prefs.getLong("mission_rewards_total", 0L).coerceAtLeast(0L)) }
     var metMayThazin by remember { mutableStateOf(prefs.getBoolean("npc_may_thazin_met", false)) }
     val npcTrust = remember { mutableStateListOf<Int>().apply { npcs.indices.forEach { add(prefs.getInt("npc_trust_$it", 0).coerceIn(0, 100)) } } }
     var activeMission by remember { mutableIntStateOf(prefs.getInt("active_mission", -1).coerceIn(-1, missions.lastIndex)) }
@@ -92,7 +93,7 @@ private fun NativeGame(context: Context) {
         if (selectedSlot !in 0..2) return
         val edit = prefs.edit().putInt(slotKey("save_version"), SaveMigration.CURRENT_VERSION)
             .putLong(slotKey("wallet"), wallet).putInt(slotKey("city"), city).putInt("slot_" + selectedSlot + "_city", city)
-            .putInt(slotKey("trades"), trades).putLong(slotKey("realized"), realized)
+            .putInt(slotKey("trades"), trades).putLong(slotKey("realized"), realized).putLong(slotKey("mission_rewards_total"), missionRewardsEarned)
             .putInt(slotKey("active_mission"), activeMission).putBoolean(slotKey("npc_may_thazin_met"), metMayThazin)
         goods.indices.forEach { edit.putInt(slotKey("qty_" + it), quantities[it]).putLong(slotKey("basis_" + it), bases[it]) }
         npcs.indices.forEach { edit.putInt(slotKey("npc_trust_" + it), npcTrust[it]) }
@@ -107,6 +108,7 @@ private fun NativeGame(context: Context) {
         city = SaveMigration.city(prefs.getInt(key("city"), prefs.getInt("slot_" + slot + "_city", 0)), hubs.size)
         trades = prefs.getInt(key("trades"), 0).coerceAtLeast(0)
         realized = prefs.getLong(key("realized"), 0L)
+        missionRewardsEarned = prefs.getLong(key("mission_rewards_total"), 0L).coerceAtLeast(0L)
         metMayThazin = prefs.getBoolean(key("npc_may_thazin_met"), false)
         activeMission = prefs.getInt(key("active_mission"), -1).coerceIn(-1, missions.lastIndex)
         goods.indices.forEach { i ->
@@ -122,7 +124,7 @@ private fun NativeGame(context: Context) {
         val topicPrefix = "slot_" + slot + "_npc_topic_"
         prefs.all.keys.filter { it.startsWith(topicPrefix) }.forEach { prefs.edit().remove(it).apply() }
         dialogueRefresh++
-        wallet = 500000L; city = initialCity; trades = 0; realized = 0L
+        wallet = 500000L; city = initialCity; trades = 0; realized = 0L; missionRewardsEarned = 0L
         metMayThazin = false; activeMission = -1
         goods.indices.forEach { quantities[it] = 0; bases[it] = 0L }
         npcs.indices.forEach { npcTrust[it] = 0 }
@@ -169,6 +171,7 @@ private fun NativeGame(context: Context) {
         quantities[i] -= mission.amount
         bases[i] = (bases[i] - allocatedCost).coerceAtLeast(0L)
         wallet = TradingMath.safeAdd(wallet, mission.reward)
+        missionRewardsEarned = TradingMath.safeAdd(missionRewardsEarned, mission.reward)
         realized = TradingMath.safeAdd(realized, mission.reward - allocatedCost)
         completedMissions[activeMission] = true
         val finished = mission.title
@@ -282,6 +285,14 @@ private fun NativeGame(context: Context) {
                 "missions" -> {
                     Text("ပို့ဆောင်ရေးတာဝန်များ", color=Color.White, fontSize=19.sp, fontWeight=FontWeight.Bold)
                     Text("တာဝန်လက်ခံရန် စတင်မြို့တွင် ရှိရမည်။ လိုအပ်သောကုန်ပစ္စည်းကို ယူဆောင်ပြီး ပန်းတိုင်မြို့သို့ ရောက်မှ ပို့ဆောင်နိုင်သည်။", color=Color.LightGray, fontSize=12.sp)
+                    Card(Modifier.fillMaxWidth().padding(vertical=6.dp), colors=CardDefaults.cardColors(containerColor=Color(0xFF233746))) {
+                        Column(Modifier.padding(12.dp)) {
+                            Text("တာဝန်မှတ်တမ်း အကျဉ်း", color=Color(0xFFFFC857), fontWeight=FontWeight.Bold)
+                            Text("ပြီးမြောက်ထားသော တာဝန်: ${completedMissions.count { it }} / ${missions.size}", color=Color.White)
+                            Text("စုစုပေါင်း တာဝန်ဆုကြေး: ${fmt(missionRewardsEarned)}", color=Color(0xFF9BD6A8))
+                            Text("လက်ရှိတာဝန်: ${if(activeMission in missions.indices) missions[activeMission].title else \"မရှိ\"}", color=Color.LightGray, fontSize=12.sp)
+                        }
+                    }
                     if (activeMission in missions.indices) {
                         val m = missions[activeMission]
                         Card(Modifier.fillMaxWidth().padding(vertical=6.dp), colors=CardDefaults.cardColors(containerColor=Color(0xFF315044))) {
