@@ -208,7 +208,7 @@ private fun NativeGame(context: Context) {
                     },modifier=Modifier.fillMaxWidth()){Text("Profile အတည်ပြုပြီး ဂိမ်းစတင်")}
                     Button(onClick={screen="slots"},modifier=Modifier.fillMaxWidth()){Text("Slot များသို့ပြန်")}
                 }
-                "town" -> { TownScene(city, playerX, playerY, onMove={dx,dy -> playerX=(playerX+dx).coerceIn(.08f,.92f); playerY=(playerY+dy).coerceIn(.12f,.88f); prefs.edit().putFloat("player_x",playerX).putFloat("player_y",playerY).apply()}, onInteract={action -> status=when(action){0->"ဈေးဆိုင်ဖွင့်ပါ — ဈေးကွက်ကို သွားရန် အပေါ်ခလုတ်ကိုနှိပ်ပါ။";1->"မြို့ခံများနှင့် စကားပြောရန် ဇာတ်ကောင်စာမျက်နှာကို ဖွင့်ပါ။";else->"ပို့ဆောင်ရေးတာဝန်များကို စစ်ဆေးပါ။"}; screen=when(action){0->"market";1->"npc";else->"missions"} }) }
+                "town" -> { TownScene(city, playerX, playerY, onMap={screen="map"}, onMove={dx,dy -> playerX=(playerX+dx).coerceIn(.08f,.92f); playerY=(playerY+dy).coerceIn(.12f,.88f); prefs.edit().putFloat("player_x",playerX).putFloat("player_y",playerY).apply()}, onInteract={action -> status=when(action){0->"ဈေးဆိုင်ဖွင့်ပါ — ဈေးကွက်ကို သွားရန် အပေါ်ခလုတ်ကိုနှိပ်ပါ။";1->"မြို့ခံများနှင့် စကားပြောရန် ဇာတ်ကောင်စာမျက်နှာကို ဖွင့်ပါ။";else->"ပို့ဆောင်ရေးတာဝန်များကို စစ်ဆေးပါ။"}; screen=when(action){0->"market";1->"npc";else->"missions"} }) }
                 "settings" -> { Column(verticalArrangement=Arrangement.spacedBy(12.dp)) { Text("ဂိမ်းဆက်တင်များ",color=Color(0xFFFFC857),fontSize=20.sp,fontWeight=FontWeight.Bold); Text("GOLDEN ROUTES ကို Landscape အနေဖြင့် ကစားရန် ပြင်ဆင်ထားသည်။ Save data သည် ဖုန်းအတွင်း သိမ်းဆည်းထားသည်။",color=Color.White); Button(onClick={screen="home"},modifier=Modifier.fillMaxWidth()){Text("ပင်မ Menu သို့ ပြန်") } } }
                 "help" -> { Column(verticalArrangement=Arrangement.spacedBy(12.dp)) { Text("ကစားနည်း",color=Color(0xFFFFC857),fontSize=20.sp,fontWeight=FontWeight.Bold); Text("မြို့များမှ ကုန်ဝယ်ပါ။ Map တွင် အခြားမြို့ကို ရွေး၍ ခရီးစရိတ်ပေးပြီး သွားပါ။ ကုန်စာရင်းတွင် ရောင်းပါ။ NPC နှင့် Missions မှ ပို့ဆောင်ရေးတာဝန်များကို လုပ်ဆောင်နိုင်သည်။",color=Color.White); Button(onClick={screen="home"},modifier=Modifier.fillMaxWidth()){Text("ပင်မ Menu သို့ ပြန်") } } }
                 "map" -> {
@@ -472,12 +472,12 @@ private fun NativeMap(current: Int, onCity:(Int)->Unit) {
     }
 }
 @Composable
-private fun TownScene(city:Int, playerX:Float, playerY:Float, onMove:(Float,Float)->Unit, onInteract:(Int)->Unit) {
+private fun TownScene(city:Int, playerX:Float, playerY:Float, onMap:()->Unit, onMove:(Float,Float)->Unit, onInteract:(Int)->Unit) {
  Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
  Text(hubs[city]+" မြို့တွင်း · လမ်းလျှောက်ကစားကွင်း",color=Color(0xFFFFC857),fontWeight=FontWeight.Bold)
  Canvas(Modifier.fillMaxWidth().height(220.dp).background(Color(0xFF355B46),RoundedCornerShape(18.dp))) {
  val w=size.width; val h=size.height
- drawRect(Color(0xFF4D7056))
+ drawRect(listOf(Color(0xFF4D7056),Color(0xFF77684C),Color(0xFF8C7A54),Color(0xFF52775B),Color(0xFF647C56),Color(0xFF4C7168))[city.coerceIn(0,5)])
  drawLine(Color(0xFFBBA98A),Offset(w*.08f,h*.52f),Offset(w*.92f,h*.52f),strokeWidth=h*.16f)
  drawLine(Color(0xFFBBA98A),Offset(w*.50f,h*.12f),Offset(w*.50f,h*.90f),strokeWidth=h*.13f)
  val buildings=listOf(Offset(w*.19f,h*.23f),Offset(w*.79f,h*.24f),Offset(w*.79f,h*.78f))
@@ -496,7 +496,7 @@ private fun TownScene(city:Int, playerX:Float, playerY:Float, onMove:(Float,Floa
  Row(modifier=Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(4.dp)){Button(onClick={onMove(-.08f,0f)},modifier=Modifier.weight(1f)){Text("◀")};Button(onClick={onMove(.08f,0f)},modifier=Modifier.weight(1f)){Text("▶")}}
  Button(onClick={onMove(0f,.08f)},modifier=Modifier.fillMaxWidth()){Text("▼")}
  }
- Column(modifier=Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)){
+ Column(modifier=Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(5.dp)){\n Button(onClick=onMap,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFB77B21))){Text("မြေပုံ / Map",fontWeight=FontWeight.Bold)}
  targets.indices.forEach { i ->
  Button(onClick={onInteract(i)},enabled=nearby[i],modifier=Modifier.fillMaxWidth()){
  Text(if(nearby[i]) "အနီးရောက် · ${labels[i]}" else "${labels[i]} · ${(distance[i]*100).toInt()}%")
