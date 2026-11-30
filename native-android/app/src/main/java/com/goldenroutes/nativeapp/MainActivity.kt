@@ -25,7 +25,16 @@ import androidx.compose.ui.unit.sp
 
 private val hubs = listOf("ရန်ကုန်", "မန္တလေး", "ပုဂံ", "ပုသိမ်", "တောင်ကြီး", "မော်လမြိုင်")
 private val goods = listOf("ဆန်", "လက်ဖက်", "ပဲ", "သစ်", "အထည်", "ဆား")
-private fun price(item: Int, city: Int): Long = 12000L + item * 6500L + city * 1800L
+// City-specific market prices (MMK per unit). Each market reflects local supply and demand.
+private val marketPrices = arrayOf(
+    longArrayOf(14500, 27000, 18500, 42000, 36000, 21000), // Yangon
+    longArrayOf(16500, 23500, 22000, 39000, 34000, 24000), // Mandalay
+    longArrayOf(19000, 31000, 20500, 47000, 37000, 25000), // Bagan
+    longArrayOf(13500, 29000, 17000, 38000, 33000, 19500), // Pathein
+    longArrayOf(18000, 22000, 25500, 44000, 35000, 27500), // Taunggyi
+    longArrayOf(15500, 26000, 21000, 40500, 32500, 23000)  // Mawlamyine
+)
+private fun price(item: Int, city: Int): Long = marketPrices.getOrNull(city)?.getOrNull(item)?.toLong() ?: 0L
 private fun fmt(v: Long) = "%,d ကျပ်".format(v)
 private val travelFares = arrayOf(
     longArrayOf(0, 14000, 11000, 9000, 18000, 16000),
