@@ -281,3 +281,14 @@ input:focus{border-color:#e7c879}.full-button{width:100%;margin-top:16px}
 .city-reputation-card{display:flex;flex-direction:column;gap:8px;margin:12px 0;padding:15px;border:1px solid #d7b66a55;background:#ffffff08}.city-reputation-card span,.quest-npc small{font-size:9px;letter-spacing:1.5px;color:#aebdb4}.city-reputation-card strong{color:#e7c879;font-size:13px}.city-quest-heading{margin-top:24px}.city-quest-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.city-quest-card{display:flex;flex-direction:column;gap:10px;min-height:260px}.quest-npc{display:flex;align-items:center;gap:12px;padding-bottom:10px;border-bottom:1px solid #d7b66a33}.quest-npc>span{font-size:34px}.quest-npc>div{display:flex;flex-direction:column;gap:4px}.quest-npc strong{color:#f4dfad}.quest-progress-label{font-size:10px;color:#e3c47b}.quest-progress-track{height:6px;background:#ffffff12;overflow:hidden}.quest-progress-track i{display:block;height:100%;background:#d7b66a}.quest-hint{color:#aebdb4;font-size:10px;line-height:1.5;margin-top:auto}@media(max-width:620px){.city-quest-grid{grid-template-columns:1fr}}
 
 .reputation-market-bonus{display:block;color:#e7c879;font-weight:700;margin-top:8px}
+
+/* Replaceable six-city illustrated scene assets */
+.city-scene{position:relative;isolation:isolate;overflow:hidden;min-height:280px;aspect-ratio:16/9;border:1px solid #d7b66a55;background:#17333a}
+.city-scene-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.city-scene-shade{position:absolute;inset:0;background:linear-gradient(180deg,#08182022 10%,#08182035 48%,#081820c9 100%);z-index:-1}
+.city-scene .scene-feature{position:absolute;left:5%;top:7%;display:flex;flex-direction:column;gap:6px;max-width:65%;padding:12px;background:#07151c99;border:1px solid #d7b66a55;color:#f4dfad}
+.city-scene .scene-feature span{font-size:24px}.city-scene .scene-feature strong{font:600 15px Cinzel,serif;letter-spacing:1px}.city-scene .scene-feature small{font-size:10px;color:#d0d8ce;line-height:1.5}
+.city-scene .scene-caption{position:absolute;left:5%;bottom:7%;display:flex;flex-direction:column;gap:4px;color:#fff}
+.city-scene .scene-caption strong{font:700 clamp(22px,4vw,34px) Cinzel,serif;text-shadow:0 2px 8px #000}.city-scene .scene-caption small{font-size:10px;letter-spacing:1px;text-shadow:0 2px 8px #000}
+.city-scene .scene-trade-label{position:absolute;right:5%;bottom:9%;max-width:40%;text-align:right;font-size:10px;letter-spacing:1.5px;color:#f5e8c8;text-shadow:0 2px 8px #000}
+@media(max-width:620px){.city-scene{min-height:220px}.city-scene .scene-feature{padding:8px}.city-scene .scene-feature strong{font-size:12px}.city-scene .scene-feature small{font-size:9px}}
