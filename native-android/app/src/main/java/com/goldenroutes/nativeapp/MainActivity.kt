@@ -290,7 +290,11 @@ private fun NativeGame(context: Context) {
                             Text("တာဝန်မှတ်တမ်း အကျဉ်း", color=Color(0xFFFFC857), fontWeight=FontWeight.Bold)
                             Text("ပြီးမြောက်ထားသော တာဝန်: ${completedMissions.count { it }} / ${missions.size}", color=Color.White)
                             Text("စုစုပေါင်း တာဝန်ဆုကြေး: ${fmt(missionRewardsEarned)}", color=Color(0xFF9BD6A8))
-                            Text("လက်ရှိတာဝန်: ${if(activeMission in missions.indices) missions[activeMission].title else \"မရှိ\"}", color=Color.LightGray, fontSize=12.sp)
+                            val currentMissionLabel = if (activeMission in missions.indices) missions[activeMission].title else "မရှိ"
+                            Text("လက်ရှိတာဝန်: $currentMissionLabel", color=Color.LightGray, fontSize=12.sp)
+                            val completedCount = completedMissions.count { it }
+                            val traderRank = when { completedCount >= 3 -> "ကုန်သွယ်ရေး မဟာသူဌေး"; completedCount >= 2 -> "အဆင့်မြင့် ကုန်သည်"; completedCount >= 1 -> "ကုန်သည်"; trades >= 10 -> "အတွေ့အကြုံရှိ ကုန်သည်"; else -> "အစပြု ကုန်သည်" }
+                            Text("ကုန်သည်အဆင့်: $traderRank", color=Color(0xFFFFC857), fontWeight=FontWeight.Bold)
                         }
                     }
                     if (activeMission in missions.indices) {
