@@ -379,6 +379,19 @@ private fun NativeGame(context: Context) {
                 }
                 "market" -> {
                     Text("ကုန်ပစ္စည်း ဝယ်ယူခြင်း", color=Color.White, fontSize=18.sp)
+                    Text("မြို့အလိုက်ဈေးနှိုင်းယှဉ်ပြီး အမြတ်ရနိုင်မည့် လမ်းကြောင်းကို ရွေးပါ။", color=Color.LightGray, fontSize=12.sp)
+                    Card(Modifier.fillMaxWidth().padding(vertical=6.dp), colors=CardDefaults.cardColors(containerColor=Color(0xFF233746))) {
+                        Column(Modifier.padding(12.dp)) {
+                            Text("ဈေးကွက်အခွင့်အလမ်း", color=Color(0xFFFFC857), fontWeight=FontWeight.Bold)
+                            goods.forEachIndexed { i, item ->
+                                val cheapest = hubs.indices.minByOrNull { price(i, it) } ?: city
+                                val highest = hubs.indices.maxByOrNull { price(i, it) } ?: city
+                                val spread = (price(i, highest) - price(i, cheapest)).coerceAtLeast(0L)
+                                Text("\${item} · အနိမ့်ဆုံး: \${hubs[cheapest]} (\${fmt(price(i, cheapest))}) · အမြင့်ဆုံး: \${hubs[highest]} (\${fmt(price(i, highest))}) · ကွာဟချက် \${fmt(spread)}", color=Color.White, fontSize=11.sp)
+                            }
+                            Text("ဤနှိုင်းယှဉ်ချက်သည် ခရီးစရိတ်နှင့် အခြားကုန်ကျစရိတ်များ မနုတ်ရသေးပါ။", color=Color.LightGray, fontSize=10.sp)
+                        }
+                    }
                     TradeQuantityPicker(tradeQuantity, onChange={ tradeQuantity = it })
                     Column {
                         goods.forEachIndexed { i,item ->
