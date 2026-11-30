@@ -79,12 +79,45 @@ private fun NativeGame(context: Context) {
     var activeMission by remember { mutableIntStateOf(prefs.getInt("active_mission", -1).coerceIn(-1, missions.lastIndex)) }
     val completedMissions = remember { mutableStateListOf<Boolean>().apply { missions.indices.forEach { add(prefs.getBoolean("mission_done_$it", false)) } } }
 
+    fun slotKey(key: String) = "slot_" + selectedSlot + "_" + key
     fun persist() {
-        val edit = prefs.edit().putInt("save_version", SaveMigration.CURRENT_VERSION).putLong("wallet", wallet).putInt("city", city).putInt("trades", trades).putLong("realized", realized).putInt("active_mission", activeMission).putBoolean("npc_may_thazin_met", metMayThazin)
-        goods.indices.forEach { edit.putInt("qty_$it", quantities[it]).putLong("basis_$it", bases[it]) }
-        npcs.indices.forEach { edit.putInt("npc_trust_$it", npcTrust[it]) }
-        missions.indices.forEach { edit.putBoolean("mission_done_$it", completedMissions[it]) }
+        if (selectedSlot !in 0..2) return
+        val edit = prefs.edit().putInt(slotKey("save_version"), SaveMigration.CURRENT_VERSION)
+            .putLong(slotKey("wallet"), wallet).putInt(slotKey("city"), city)
+            .putInt(slotKey("trades"), trades).putLong(slotKey("realized"), realized)
+            .putInt(slotKey("active_mission"), activeMission).putBoolean(slotKey("npc_may_thazin_met"), metMayThazin)
+        goods.indices.forEach { edit.putInt(slotKey("qty_" + it), quantities[it]).putLong(slotKey("basis_" + it), bases[it]) }
+        npcs.indices.forEach { edit.putInt(slotKey("npc_trust_" + it), npcTrust[it]) }
+        missions.indices.forEach { edit.putBoolean(slotKey("mission_done_" + it), completedMissions[it]) }
         edit.apply()
+    }
+    fun loadSlot(slot: Int) {
+        if (slot !in 0..2) return
+        selectedSlot = slot
+        fun key(k: String) = "slot_" + slot + "_" + k
+        wallet = SaveMigration.wallet(prefs.getLong(key("wallet"), 500000L))
+        city = SaveMigration.city(prefs.getInt(key("city"), prefs.getInt("slot_" + slot + "_city", 0)), hubs.size)
+        trades = prefs.getInt(key("trades"), 0).coerceAtLeast(0)
+        realized = prefs.getLong(key("realized"), 0L)
+        metMayThazin = prefs.getBoolean(key("npc_may_thazin_met"), false)
+        activeMission = prefs.getInt(key("active_mission"), -1).coerceIn(-1, missions.lastIndex)
+        goods.indices.forEach { i ->
+            val item = SaveMigration.inventory(prefs.getInt(key("qty_" + i), 0), prefs.getLong(key("basis_" + i), 0L))
+            quantities[i] = item.quantity; bases[i] = item.costBasis
+        }
+        npcs.indices.forEach { npcTrust[it] = prefs.getInt(key("npc_trust_" + it), 0).coerceIn(0,100) }
+        missions.indices.forEach { completedMissions[it] = prefs.getBoolean(key("mission_done_" + it), false) }
+        dialogueRefresh++
+    }
+    fun resetSlot(slot: Int, initialCity: Int) {
+        loadSlot(slot)
+        wallet = 500000L; city = initialCity; trades = 0; realized = 0L
+        metMayThazin = false; activeMission = -1
+        goods.indices.forEach { quantities[it] = 0; bases[it] = 0L }
+        npcs.indices.forEach { npcTrust[it] = 0 }
+        missions.indices.forEach { completedMissions[it] = false }
+        prefs.edit().putString("slot_" + slot + "_name", characterName.trim()).putInt("slot_" + slot + "_city", initialCity).apply()
+        persist()
     }
     fun buy(i: Int) {
         val unitPrice = price(i, city)
@@ -203,10 +236,11 @@ private fun NativeGame(context: Context) {
                             val savedName=prefs.getString("slot_${selectedSlot}_name","") ?: ""
                             if(savedName.isNotBlank()) {
                                 characterName=savedName; startCity=prefs.getInt("slot_${selectedSlot}_city",0)
+                                loadSlot(selectedSlot)
                                 screen="cityhub"; status="${savedName} · သိမ်းထားသော Slot ကို ဖွင့်ပါ။"
                             } else {
                                 prefs.edit().putString("slot_${selectedSlot}_name",characterName.trim()).putInt("slot_${selectedSlot}_city",startCity).apply()
-                                city=startCity;wallet=500000L;screen="cityhub";slotRefresh++;status="${characterName.trim()} · ${hubs[startCity]} မှ ခရီးစတင်ပါပြီ။";persist()
+                                resetSlot(selectedSlot,startCity);screen="cityhub";slotRefresh++;status="${characterName.trim()} · ${hubs[startCity]} မှ ခရီးစတင်ပါပြီ။"
                             }
                         } else status="ဇာတ်ကောင်အမည် ဖြည့်ပါ။"
                     },modifier=Modifier.fillMaxWidth()){Text(if(selectedSlot>=0 && (prefs.getString("slot_${selectedSlot}_name","") ?: "").isNotBlank()) "သိမ်းထားသော Game ကို ဖွင့်မည်" else "Profile အတည်ပြုပြီး ဂိမ်းစတင်")}
@@ -298,7 +332,7 @@ private fun NativeGame(context: Context) {
                                 val completedTopics = remember(index, dialogueRefresh) {
                                     npcs[index].let { npc ->
                                         listOf("market", "delivery", "prices", "route", "local_goods", "ledger")
-                                            .filter { prefs.getBoolean("npc_topic_${index}_$it", false) }.toSet()
+                                            .filter { prefs.getBoolean("slot_${selectedSlot}_npc_topic_${index}_$it", false) }.toSet()
                                     }
                                 }
                                 val availableChoices = DialogueRules.choices(index, npcTrust[index], completedTopics)
@@ -313,7 +347,7 @@ private fun NativeGame(context: Context) {
                                             } else {
                                                 if (index == 0) metMayThazin = true
                                                 npcTrust[index] = (npcTrust[index] + choice.trustChange).coerceIn(0, 100)
-                                                prefs.edit().putBoolean("npc_topic_${index}_${choice.id}", true).apply()
+                                                prefs.edit().putBoolean("slot_${selectedSlot}_npc_topic_${index}_${choice.id}", true).apply()
                                                 dialogueRefresh += 1
                                                 status = "${npc.name}: ${choice.reply}"
                                                 persist()
