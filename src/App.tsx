@@ -37,7 +37,7 @@ function readProfile(slot = 1): Profile | null {
   const market = migrateMarketState(saved.market);
   const vehicles = saved.fleet?.vehicles?.length ? saved.fleet.vehicles : INITIAL_FLEET.vehicles;
   const selectedVehicleId = vehicles.some(vehicle => vehicle.id === saved.fleet?.selectedVehicleId) ? saved.fleet!.selectedVehicleId : vehicles[0].id;
-  return { ...saved, logistics: { ...INITIAL_LOGISTICS, ...(saved.logistics ?? {}), routes: saved.logistics?.routes ?? [], shipments: saved.logistics?.shipments ?? [], warehouses: saved.logistics?.warehouses ?? {} }, saveVersion: 10, business: { ...INITIAL_BUSINESS, ...(saved.business ?? {}), buildings: saved.business?.buildings ?? [], employees: saved.business?.employees ?? [] }, worldDay: saved.worldDay ?? 1, visitedCities: saved.visitedCities?.length ? saved.visitedCities : [saved.currentCity ?? "Yangon"], campaign: { ...INITIAL_CAMPAIGN, ...(saved.campaign ?? {}), completed: saved.campaign?.completed ?? [] }, rivals: { ...INITIAL_RIVALS, ...(saved.rivals ?? {}), traders: (saved.rivals?.traders ?? INITIAL_RIVALS.traders).map(trader => ({ ...trader, inventory: trader.inventory ?? {}, goodsBought: trader.goodsBought ?? 0, goodsSold: trader.goodsSold ?? 0, lastTrade: trader.lastTrade ?? "No recent trade" })) }, fleet: { ...INITIAL_FLEET, ...(saved.fleet ?? {}), vehicles: vehicles.map(vehicle => ({ ...vehicle, level: vehicle.level ?? 1 })), selectedVehicleId, cargo: { ...INITIAL_FLEET.cargo, ...(saved.fleet?.cargo ?? {}) } }, market };
+  return { ...saved, logistics: { ...INITIAL_LOGISTICS, ...(saved.logistics ?? {}), routes: saved.logistics?.routes ?? [], shipments: saved.logistics?.shipments ?? [], warehouses: saved.logistics?.warehouses ?? {}, warehouseCostBasis: saved.logistics?.warehouseCostBasis ?? {} }, saveVersion: 10, business: { ...INITIAL_BUSINESS, ...(saved.business ?? {}), buildings: saved.business?.buildings ?? [], employees: saved.business?.employees ?? [] }, worldDay: saved.worldDay ?? 1, visitedCities: saved.visitedCities?.length ? saved.visitedCities : [saved.currentCity ?? "Yangon"], campaign: { ...INITIAL_CAMPAIGN, ...(saved.campaign ?? {}), completed: saved.campaign?.completed ?? [] }, rivals: { ...INITIAL_RIVALS, ...(saved.rivals ?? {}), traders: (saved.rivals?.traders ?? INITIAL_RIVALS.traders).map(trader => ({ ...trader, inventory: trader.inventory ?? {}, goodsBought: trader.goodsBought ?? 0, goodsSold: trader.goodsSold ?? 0, lastTrade: trader.lastTrade ?? "No recent trade" })) }, fleet: { ...INITIAL_FLEET, ...(saved.fleet ?? {}), vehicles: vehicles.map(vehicle => ({ ...vehicle, level: vehicle.level ?? 1 })), selectedVehicleId, cargo: { ...INITIAL_FLEET.cargo, ...(saved.fleet?.cargo ?? {}) } }, market };
 }
 function persist(profile: Profile, slot = 1) {
   const key = slotKey(slot);
@@ -217,9 +217,17 @@ export default function App() {
     const free = Math.max(0, capacity - total);
     const quantity = Math.min(stock, free, Math.max(1, Math.floor(requested)));
     if (quantity < 1) { setNotice("Warehouse storage is full. Upgrade your Warehouse to expand capacity."); return; }
-    const cityStock = { ...(logistics.warehouses[city] ?? {}), [goodId]: (logistics.warehouses[city]?.[goodId] ?? 0) + quantity };
-    const nextLogistics = { ...logistics, warehouses: { ...logistics.warehouses, [city]: cityStock } };
-    const nextMarket = { ...market, inventory: { ...market.inventory, [goodId]: stock - quantity } };
+    const oldWarehouseQty = logistics.warehouses[city]?.[goodId] ?? 0;
+    const oldWarehouseBasis = logistics.warehouseCostBasis?.[city]?.[goodId] ?? 0;
+    const marketBasis = market.costBasis?.[goodId] ?? GOODS.find(item => item.id === goodId)?.basePrice ?? 0;
+    const nextWarehouseBasis = oldWarehouseQty > 0 ? ((oldWarehouseQty * oldWarehouseBasis) + (quantity * marketBasis)) / (oldWarehouseQty + quantity) : marketBasis;
+    const cityStock = { ...(logistics.warehouses[city] ?? {}), [goodId]: oldWarehouseQty + quantity };
+    const cityBasis = { ...(logistics.warehouseCostBasis?.[city] ?? {}), [goodId]: nextWarehouseBasis };
+    const nextLogistics = { ...logistics, warehouses: { ...logistics.warehouses, [city]: cityStock }, warehouseCostBasis: { ...(logistics.warehouseCostBasis ?? {}), [city]: cityBasis } };
+    const nextMarketInventory = { ...market.inventory, [goodId]: stock - quantity };
+    const nextMarketBasis = { ...(market.costBasis ?? {}) };
+    if (stock - quantity <= 0) delete nextMarketBasis[goodId];
+    const nextMarket = { ...market, inventory: nextMarketInventory, costBasis: nextMarketBasis };
     setLogistics(nextLogistics); setMarket(nextMarket);
     if (profile) { const saved = { ...profile, logistics: nextLogistics, market: nextMarket, saveVersion: 10 }; persist(saved, activeSlot); setProfile(saved); }
     setNotice("Stored " + quantity + " unit(s) of " + (GOODS.find(g => g.id === goodId)?.name ?? goodId) + " in " + city + " warehouse.");
@@ -227,9 +235,17 @@ export default function App() {
   function withdrawLogistics(city: string, goodId: string, requested = 999999) {
     const result = withdrawWarehouseGoods(logistics, city, goodId, requested);
     if (!result) return;
-    const nextMarket = { ...market, inventory: { ...market.inventory, [goodId]: (market.inventory[goodId] ?? 0) + result.quantity } };
-    setLogistics(result.state); setMarket(nextMarket);
-    if (profile) { const saved = { ...profile, logistics: result.state, market: nextMarket, saveVersion: 10 }; persist(saved, activeSlot); setProfile(saved); }
+    const existingBag = market.inventory[goodId] ?? 0;
+    const bagBasis = market.costBasis?.[goodId] ?? GOODS.find(item => item.id === goodId)?.basePrice ?? 0;
+    const storedBasis = logistics.warehouseCostBasis?.[city]?.[goodId] ?? GOODS.find(item => item.id === goodId)?.basePrice ?? 0;
+    const nextBagQty = existingBag + result.quantity;
+    const nextBagBasis = nextBagQty > 0 ? ((existingBag * bagBasis) + (result.quantity * storedBasis)) / nextBagQty : bagBasis;
+    const nextMarket = { ...market, inventory: { ...market.inventory, [goodId]: nextBagQty }, costBasis: { ...(market.costBasis ?? {}), [goodId]: nextBagBasis } };
+    const remainingStored = result.state.warehouses[city]?.[goodId] ?? 0;
+    const nextLogistics = { ...result.state, warehouseCostBasis: { ...(result.state.warehouseCostBasis ?? {}), [city]: { ...(result.state.warehouseCostBasis?.[city] ?? {}), ...(remainingStored > 0 ? { [goodId]: storedBasis } : {}) } } };
+    if (remainingStored <= 0) delete nextLogistics.warehouseCostBasis?.[city]?.[goodId];
+    setLogistics(nextLogistics); setMarket(nextMarket);
+    if (profile) { const saved = { ...profile, logistics: nextLogistics, market: nextMarket, saveVersion: 10 }; persist(saved, activeSlot); setProfile(saved); }
     setNotice("Transferred " + result.quantity + " units of " + (GOODS.find(g => g.id === goodId)?.name ?? goodId) + " from " + city + " warehouse to inventory.");
   }
   function upgradeVehicle(id: string) {
@@ -457,6 +473,8 @@ export default function App() {
           <strong className="good-name">{item.name}</strong><div className="good-price">{item.price.toLocaleString()} ကျပ်</div><div className="good-owned">CAPACITY: {item.capacity}</div>
           <button className="fleet-select" disabled={owned || market.wallet < item.price} onClick={() => { const nextFleet = { ...fleet, vehicles: [...fleet.vehicles, { id: mode + "-" + Date.now(), mode, name: item.name, purchasePrice: item.price, capacity: item.capacity, condition: 100, level: 1 }] }; const nextMarket = { ...market, wallet: market.wallet - item.price }; setFleet(nextFleet); setMarket(nextMarket); if (profile) { const next = { ...profile, fleet: nextFleet, market: nextMarket, saveVersion: 10 }; persist(next, activeSlot); setProfile(next); } setNotice("Purchased " + item.name + "."); }}>{owned ? "ALREADY OWNED" : "BUY VEHICLE"}</button>
         </article>; })}</div>
+        <div className="eyebrow garage-subhead">WAREHOUSE INVENTORY COST BASIS</div>
+        <div className="transaction-history">{Object.entries(logistics.warehouses).flatMap(([city, stock]) => Object.entries(stock).filter(([,qty]) => qty > 0).map(([goodId, qty]) => { const basis = logistics.warehouseCostBasis?.[city]?.[goodId] ?? GOODS.find(g => g.id === goodId)?.basePrice ?? 0; const good = GOODS.find(g => g.id === goodId); return <article className="transaction-row" key={"basis-"+city+"-"+goodId}><div><strong>{city} • {good?.name ?? goodId}</strong><small>{qty} units • avg. cost {formatMMK(basis)}/unit</small></div><b>{formatMMK(qty * basis)}</b></article>; }))}{!totalWarehouseUnits(logistics) && <p className="market-footnote">Warehouse acquisition costs will be tracked as you store goods.</p>}</div>
         <div className="eyebrow garage-subhead">WAREHOUSE STORAGE TRANSFER</div>
         <p className="market-footnote">Store stock in batches at your current city. Storage is shared across city warehouses and grows by 500 units per Warehouse level.</p>
         <div className="goods-grid">{GOODS.map(good => { const stock = market.inventory[good.id] ?? 0; const cityStock = logistics.warehouses[currentCity]?.[good.id] ?? 0; const free = Math.max(0, warehouseCapacity(business.buildings.find(item => item.type === "warehouse")?.level ?? 0) - totalWarehouseUnits(logistics)); return <article className="good-card" key={"storage-"+good.id}><div className="good-top"><span className="good-icon">{good.icon}</span><span className="good-category">{good.category}</span></div><strong className="good-name">{good.name}</strong><div className="good-owned">BAG: {stock} • STORED HERE: {cityStock}</div><div className="trade-actions"><button className="fleet-select" disabled={stock < 1 || free < 1} onClick={() => storeLogistics(currentCity, good.id, 1)}>STORE 1</button><button className="fleet-select" disabled={stock < 5 || free < 5} onClick={() => storeLogistics(currentCity, good.id, 5)}>STORE 5</button><button className="fleet-select" disabled={stock < 1 || free < 1} onClick={() => storeLogistics(currentCity, good.id, stock)}>STORE ALL</button></div></article>; })}</div>

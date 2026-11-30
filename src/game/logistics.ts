@@ -30,9 +30,11 @@ export type LogisticsState = {
   shipments: LogisticsShipment[];
   routes: RecurringLogisticsRoute[];
   warehouses: Record<string, Record<string, number>>;
+  /** Weighted-average acquisition cost per stored good, keyed by city then good id. */
+  warehouseCostBasis?: Record<string, Record<string, number>>;
   lastProcessedDay: number;
 };
-export const INITIAL_LOGISTICS: LogisticsState = { shipments: [], routes: [], warehouses: {}, lastProcessedDay: 1 };
+export const INITIAL_LOGISTICS: LogisticsState = { shipments: [], routes: [], warehouses: {}, warehouseCostBasis: {}, lastProcessedDay: 1 };
 
 export function warehouseCapacity(levels: number): number {
   return Number.isFinite(levels) ? Math.max(0, Math.floor(levels)) * 500 : 0;
