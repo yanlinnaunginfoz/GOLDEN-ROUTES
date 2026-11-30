@@ -79,6 +79,7 @@ private fun NativeGame(context: Context) {
     var dialogueRefresh by remember { mutableIntStateOf(0) }
     var status by remember { mutableStateOf("ကုန်သွယ်ခရီးကို စတင်ပါ။") }
     var pendingTravelCity by remember { mutableIntStateOf(-1) }
+    var pendingCancelMission by remember { mutableStateOf(false) }
     var trades by remember { mutableIntStateOf(prefs.getInt("trades", 0).coerceAtLeast(0)) }
     var realized by remember { mutableLongStateOf(prefs.getLong("realized", 0L)) }
     var metMayThazin by remember { mutableStateOf(prefs.getBoolean("npc_may_thazin_met", false)) }
@@ -290,6 +291,7 @@ private fun NativeGame(context: Context) {
                                 Text("လိုအပ်ချက်: ${goods[m.good]} ${m.amount} ခု · ဆုကြေး ${fmt(m.reward)}", color=Color.White)
                                 Text("လက်ရှိ: ${hubs[city]} · ပစ္စည်းရှိမှု: ${quantities[m.good]} ခု", color=Color.LightGray, fontSize=12.sp)
                                 Button(onClick={deliverMission()}, modifier=Modifier.fillMaxWidth()) { Text("ပစ္စည်းပို့ဆောင်ပြီး တာဝန်ပြီးမြောက်စေမည်") }
+                                OutlinedButton(onClick={pendingCancelMission=true}, modifier=Modifier.fillMaxWidth()) { Text("တာဝန်ကို ဖျက်သိမ်းမည်") }
                             }
                         }
                     } else {
@@ -470,6 +472,24 @@ private fun NativeGame(context: Context) {
                         if (quantities.all { it == 0 }) Text("ကုန်ပစ္စည်း မရှိသေးပါ။ ဈေးကွက်မှ ဝယ်ယူပါ။",color=Color.White)
                     }
                 }
+            }
+            if (pendingCancelMission && activeMission in missions.indices) {
+                AlertDialog(
+                    onDismissRequest = { pendingCancelMission = false },
+                    title = { Text("တာဝန်ဖျက်သိမ်းရန်") },
+                    text = { Text("လက်ရှိတာဝန်ကို ဖျက်သိမ်းမည်။ ယခုအထိ ရရှိထားသော ကုန်ပစ္စည်းများကို မထိခိုက်ပါ။ ဆုကြေးလည်း ရရှိမည်မဟုတ်ပါ။") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            activeMission = -1
+                            status = "တာဝန်ကို ဖျက်သိမ်းလိုက်ပါပြီ။ ကုန်ပစ္စည်းများ မပြောင်းလဲပါ။"
+                            persist()
+                            pendingCancelMission = false
+                        }) { Text("ဖျက်သိမ်းမည်") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { pendingCancelMission = false }) { Text("မဖျက်တော့ပါ") }
+                    }
+                )
             }
             if (pendingTravelCity in hubs.indices) {
                 val target = pendingTravelCity
