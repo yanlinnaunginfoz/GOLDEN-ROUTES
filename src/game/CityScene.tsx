@@ -10,15 +10,17 @@ const motifs: Record<string, SceneMotif> = {
   Mawlamyine: { icon: "🌊", title: "COASTAL EXCHANGE", detail: "Fishing boats, seafood stalls and coastal cargo", caption: "The southern coast", asset: "/assets/cities/city-mawlamyine.svg", props: ["road","warehouse","house","shop"] },
 };
 const propLabels: Record<string,string> = { road: "ROAD", house: "HOME", shop: "MARKET", warehouse: "WAREHOUSE" };
+const cityTips:Record<string,string>={Yangon:"Textiles and imported goods move through the port. Compare inland prices with the waterfront before filling your warehouse.",Mandalay:"Handicrafts and silk are local strengths. Smaller loads and careful bargaining can protect your margin.",Bagan:"Lacquerware is the region's specialty. Look for craft goods and plan transport before buying fragile stock.",Pathein:"Rice and handmade umbrellas are well-known local goods. Watch cargo space and avoid buying more than your route can carry.",Taunggyi:"Tea and coffee come from the highlands. Check transport costs before moving bulky agricultural cargo.",Mawlamyine:"Seafood and rubber feature in coastal trade. Timing and storage can matter when handling perishable goods."};
 const npcs = [
-{id:"merchant",label:"MERCHANT",portrait:"🧑🏽‍💼",text:"Market prices change from city to city. Buy local goods when supply is plentiful and sell where demand is stronger."},
-{id:"worker",label:"WORKER",portrait:"👷🏽",text:"Keep your vehicles maintained and plan shipments carefully. Freight expenses can eat into a trading margin."},
-{id:"traveler",label:"TRAVELER",portrait:"🧳",text:"I've visited many towns. Explore their local stops to build reputation and unlock community rewards."}
+{id:"merchant",label:"MERCHANT",portrait:"🧑🏽‍💼",role:"MARKET ADVICE",text:"Market prices change from city to city. Buy local goods when supply is plentiful and sell where demand is stronger."},
+{id:"worker",label:"WORKER",portrait:"👷🏽",role:"LOGISTICS ADVICE",text:"Keep your vehicles maintained and plan shipments carefully. Freight expenses can eat into a trading margin."},
+{id:"traveler",label:"TRAVELER",portrait:"🧳",role:"LOCAL KNOWLEDGE",text:"I've visited many towns. Explore their local stops to build reputation and unlock community rewards."}
 ];
 export default function CityScene({ city, specialty, region }: CitySceneProps) {
   const [talkingTo,setTalkingTo]=useState<string|null>(null);
   const scene = motifs[city] ?? motifs.Yangon;
   const npc=npcs.find(item=>item.id===talkingTo);
+  const advice=npc?.id==="merchant"?cityTips[city]??cityTips.Yangon:npc?.id==="worker"?npc.text:npc?.id==="traveler"?"Discover local stops in this town. Completing community quests builds reputation and may unlock better trading terms.":undefined;
   return <section className="city-scene" aria-label={city + " city scenery"}>
     <img className="city-scene-art" src={scene.asset} alt={city + " city scene artwork"} loading="lazy" />
     <div className="city-scene-shade" aria-hidden="true" />
@@ -28,7 +30,7 @@ export default function CityScene({ city, specialty, region }: CitySceneProps) {
     <div className="city-scene-npcs" aria-label="Tap a local character to talk">
       {npcs.map((item) => <button type="button" className="city-scene-npc city-scene-npc-button" key={item.id} onClick={()=>setTalkingTo(item.id)} aria-label={"Talk to "+item.label}><img src={"/assets/characters/npc-" + item.id + ".svg"} alt={item.label.toLowerCase()} loading="lazy"/><span>{item.label} · TALK</span></button>)}
     </div>
-    {npc&&<div className="city-npc-dialogue" role="dialog" aria-label={"Dialogue with "+npc.label}><button className="city-npc-close" onClick={()=>setTalkingTo(null)} aria-label="Close dialogue">×</button><strong>{npc.portrait} {npc.label}</strong><p>{npc.text}</p><small>{city} · LOCAL ADVICE</small></div>}
+    {npc&&<div className="city-npc-dialogue" role="dialog" aria-label={"Dialogue with "+npc.label}><button className="city-npc-close" onClick={()=>setTalkingTo(null)} aria-label="Close dialogue">×</button><strong>{npc.portrait} {npc.label}</strong><p>{advice}</p><small>{city} · {npc.role}</small></div>}
     <div className="scene-feature"><span>{scene.icon}</span><strong>{scene.title}</strong><small>{scene.detail}</small></div>
     <div className="scene-caption"><strong>{city}</strong><small>{region} · {scene.caption}</small></div>
     <div className="scene-trade-label">{specialty}</div>
