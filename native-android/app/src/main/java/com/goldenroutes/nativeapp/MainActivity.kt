@@ -389,7 +389,29 @@ private fun NativeGame(context: Context) {
                                 val spread = (price(i, highest) - price(i, cheapest)).coerceAtLeast(0L)
                                 Text("\${item} · အနိမ့်ဆုံး: \${hubs[cheapest]} (\${fmt(price(i, cheapest))}) · အမြင့်ဆုံး: \${hubs[highest]} (\${fmt(price(i, highest))}) · ကွာဟချက် \${fmt(spread)}", color=Color.White, fontSize=11.sp)
                             }
-                            Text("ဤနှိုင်းယှဉ်ချက်သည် ခရီးစရိတ်နှင့် အခြားကုန်ကျစရိတ်များ မနုတ်ရသေးပါ။", color=Color.LightGray, fontSize=10.sp)
+                            Text("ခရီးစရိတ်နုတ်ပြီး အကောင်းဆုံး လမ်းကြောင်း (တစ်ခုစာ)", color=Color(0xFF9BD6A8), fontWeight=FontWeight.Bold, fontSize=12.sp)
+                            goods.forEachIndexed { i, item ->
+                                var bestNet = Long.MIN_VALUE
+                                var bestBuy = city
+                                var bestSell = city
+                                var bestFare = 0L
+                                hubs.indices.forEach { buyCity ->
+                                    hubs.indices.forEach { sellCity ->
+                                        if (buyCity != sellCity) {
+                                            val fareToBuy = travelFares[city][buyCity]
+                                            val onwardFare = travelFares[buyCity][sellCity]
+                                            val totalFare = fareToBuy.toLong() + onwardFare.toLong()
+                                            val gross = price(i, sellCity) - price(i, buyCity)
+                                            val net = gross - totalFare
+                                            if (net > bestNet) {
+                                                bestNet = net; bestBuy = buyCity; bestSell = sellCity; bestFare = totalFare
+                                            }
+                                        }
+                                    }
+                                }
+                                Text("${item}: ${hubs[bestBuy]} မှ ဝယ် → ${hubs[bestSell]} မှ ရောင်း · ခရီးစရိတ် ${fmt(bestFare)} · တစ်ခုအတွက် ခန့်မှန်းအမြတ် ${fmt(bestNet)}", color=if(bestNet>0L) Color(0xFF9BD6A8) else Color(0xFFFF8A80), fontSize=11.sp)
+                            }
+                            Text("ခန့်မှန်းတွက်ချက်မှုသာဖြစ်ပြီး ဝယ်ရန်အရင်းအနှီး၊ လက်ရှိ inventory၊ ခရီးစရိတ်နှင့် အခြားကုန်ကျစရိတ်များကို သီးခြားစစ်ဆေးပါ။", color=Color.LightGray, fontSize=10.sp)
                         }
                     }
                     TradeQuantityPicker(tradeQuantity, onChange={ tradeQuantity = it })
