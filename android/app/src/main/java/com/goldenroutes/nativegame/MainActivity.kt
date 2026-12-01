@@ -34,6 +34,16 @@ internal val cities = listOf(
  City("Dawei",.55f,.94f,"Cashew • Fishery"), City("Sittwe",.15f,.51f,"Rice • Marine trade"),
  City("Inle",.77f,.55f,"Tomato • Handicrafts")
 )
+internal data class SlotSnapshot(val city:String,val cash:Long,val deposit:Long,val updated:Long)
+private fun readSlot(context:Context,index:Int):SlotSnapshot?=runCatching {
+ val raw=context.getSharedPreferences("golden_routes_slots",Context.MODE_PRIVATE).getString("slot_$index",null) ?: return null
+ val j=JSONObject(raw)
+ SlotSnapshot(j.getString("city"),j.getLong("cash"),j.getLong("deposit"),j.getLong("updated"))
+}.getOrNull()
+private fun writeSlot(context:Context,index:Int,city:String,cash:Long,deposit:Long) {
+ val j=JSONObject().put("city",city).put("cash",cash).put("deposit",deposit).put("updated",System.currentTimeMillis())
+ context.getSharedPreferences("golden_routes_slots",Context.MODE_PRIVATE).edit().putString("slot_$index",j.toString()).apply()
+}
 class MainActivity:ComponentActivity(){
  override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState)
  window.decorView.systemUiVisibility=0x00000400 or 0x00000200 or 0x00000100 or 0x00001000
