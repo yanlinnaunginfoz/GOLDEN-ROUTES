@@ -94,7 +94,7 @@ class MainActivity:ComponentActivity(){
  drawPath(land,Color(0xFF527B50));drawPath(land,Color(0xFFD5B36A),style=Stroke(4f))
  drawLine(Color(0xFFFFD879),Offset(w*cities[0].x,h*cities[0].y),Offset(w*selected.x,h*selected.y),4f)
  cities.forEach{c->val p=Offset(w*c.x,h*c.y);drawCircle(if(c==selected)Color(0xFFFFE7A0) else Color(0xFFD8B66A),if(c==selected)17f else 11f,p);drawCircle(Color(0xFF1B302D),if(c==selected)12f else 7f,p)}
- if(travelling){val p=Offset(w*(current.x+(selected.x-current.x)*progress),h*(current.y+(selected.y-current.y)*progress));drawCircle(Color(0xFFFFF1B8),13f,p)}
+ if(travelling){val p=Offset(w*(current.x+(selected.x-current.x)*progress),h*(current.y+(selected.y-current.y)*progress));drawLine(Color(0xFFFFE3A0),Offset(p.x-22f,p.y+12f),Offset(p.x+22f,p.y+12f),3f);if(vehicle=="သင်္ဘော"){drawPath(Path().apply{moveTo(p.x-18f,p.y);lineTo(p.x+18f,p.y);lineTo(p.x+10f,p.y+13f);lineTo(p.x-10f,p.y+13f);close()},Color(0xFF8B4B2C));drawLine(Color.White,Offset(p.x,p.y-20f),Offset(p.x,p.y-2f),3f);drawPath(Path().apply{moveTo(p.x+2f,p.y-19f);lineTo(p.x+17f,p.y-6f);lineTo(p.x+2f,p.y-6f);close()},Color(0xFFFFE5A0))}else{drawRoundRect(Color(0xFFB65E32),topLeft=Offset(p.x-17f,p.y-10f),size=androidx.compose.ui.geometry.Size(34f,19f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(5f));drawCircle(Color(0xFF242424),5f,Offset(p.x-10f,p.y+10f));drawCircle(Color(0xFF242424),5f,Offset(p.x+10f,p.y+10f))}}
  }}
  }
  Column(Modifier.width(225.dp).fillMaxHeight().background(Color(0xFF2C1B10),RoundedCornerShape(12.dp)).padding(12.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
