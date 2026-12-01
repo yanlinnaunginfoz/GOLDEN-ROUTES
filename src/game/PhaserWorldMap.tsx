@@ -25,7 +25,8 @@ class MyanmarMapScene extends Phaser.Scene {
   private routeGraphics?: Phaser.GameObjects.Graphics;
   private boat?: Phaser.GameObjects.Text;
   private cityInfo?: Phaser.GameObjects.Text;
-  private lastDrag = { x: 0, y: 0 };\n  private pointerStart = { x: 0, y: 0 };
+  private lastDrag = { x: 0, y: 0 };
+  private pointerStart = { x: 0, y: 0 };
   private pinchDistance = 0;
 
   constructor(initialCity: string | null, onSelect: (city: string) => void) {
