@@ -182,3 +182,15 @@ describe("Myanmar game asset pack integration", () => {
     expect(native).toContain("CircleShape");
   });
 });
+
+describe("native map journey route", () => {
+ it("uses a curved route and shows destination arrival choices", () => {
+  const native = read("android/app/src/main/java/com/goldenroutes/nativegame/MainActivity.kt");
+  expect(native).toContain("travelRoutePath(w,h,current,selected)");
+  expect(native).toContain("quadraticTo(control.x,control.y,end.x,end.y)");
+  expect(native).toContain('screen="arrival"');
+  expect(native).toContain('Text("မြို့ထဲဝင်မည်")');
+  expect(native).toContain('Text("ခရီးဆက်မည်")');
+  expect(native).toContain("travelPosition(current.x,current.y,selected.x,selected.y,progress)");
+ });
+});

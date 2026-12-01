@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
@@ -122,7 +123,7 @@ class MainActivity:ComponentActivity(){
   missionProgress=slot.missionProgress
   completedMissions=slot.completedMissions
  }
- LaunchedEffect(travelling){if(travelling){repeat(60){progress=(it+1)/60f;delay(35)};current=selected;missionDone=selected.name in completedMissions;travelling=false;screen="map"}}
+ LaunchedEffect(travelling){if(travelling){progress=0f;repeat(90){progress=(it+1)/90f;delay(45)};current=selected;missionDone=selected.name in completedMissions;travelling=false;progress=1f;screen="arrival"}}
  MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFFE2B85F),background=Color(0xFF102A31),surface=Color(0xFF2B1A10))){
  Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1B5964),Color(0xFF102A31))))){
  Column(Modifier.fillMaxSize().padding(12.dp)){
@@ -154,9 +155,13 @@ class MainActivity:ComponentActivity(){
  drawRect(Color(0xFF26798B))
  val land=Path().apply{moveTo(w*.16f,h*.13f);lineTo(w*.43f,h*.08f);lineTo(w*.66f,h*.18f);lineTo(w*.82f,h*.37f);lineTo(w*.77f,h*.58f);lineTo(w*.68f,h*.72f);lineTo(w*.65f,h*.96f);lineTo(w*.52f,h*.91f);lineTo(w*.47f,h*.73f);lineTo(w*.31f,h*.83f);lineTo(w*.17f,h*.69f);lineTo(w*.11f,h*.42f);close()}
  drawPath(land,Color(0xFF527B50));drawPath(land,Color(0xFFD5B36A),style=Stroke(4f))
- drawLine(Color(0xFFFFD879),Offset(w*cities[0].x,h*cities[0].y),Offset(w*selected.x,h*selected.y),4f)
+ if(travelling){val route=travelRoutePath(w,h,current,selected);drawPath(route,Color(0xFFFFD879),style=Stroke(width=5f));drawPath(route,Color(0xFFFFF1C9),style=Stroke(width=1.5f))}
  cities.forEach{c->val p=Offset(w*c.x,h*c.y);drawCircle(if(c==selected)Color(0xFFFFE7A0) else Color(0xFFD8B66A),if(c==selected)17f else 11f,p);drawCircle(Color(0xFF1B302D),if(c==selected)12f else 7f,p)}
- if(travelling){val pos=travelPosition(current.x,current.y,selected.x,selected.y,progress);val p=Offset(w*pos.first,h*pos.second);drawLine(Color(0xFFFFE3A0),Offset(p.x-22f,p.y+12f),Offset(p.x+22f,p.y+12f),3f);if(vehicleForTravel(vehicle)=="သင်္ဘော"){drawPath(Path().apply{moveTo(p.x-18f,p.y);lineTo(p.x+18f,p.y);lineTo(p.x+10f,p.y+13f);lineTo(p.x-10f,p.y+13f);close()},Color(0xFF8B4B2C));drawLine(Color.White,Offset(p.x,p.y-20f),Offset(p.x,p.y-2f),3f);drawPath(Path().apply{moveTo(p.x+2f,p.y-19f);lineTo(p.x+17f,p.y-6f);lineTo(p.x+2f,p.y-6f);close()},Color(0xFFFFE5A0))}else{drawRoundRect(Color(0xFFB65E32),topLeft=Offset(p.x-17f,p.y-10f),size=androidx.compose.ui.geometry.Size(34f,19f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(5f));drawCircle(Color(0xFF242424),5f,Offset(p.x-10f,p.y+10f));drawCircle(Color(0xFF242424),5f,Offset(p.x+10f,p.y+10f))}}
+ if(travelling){val pos=travelPosition(current.x,current.y,selected.x,selected.y,progress);val p=Offset(w*pos.first,h*pos.second);if(vehicleForTravel(vehicle)=="သင်္ဘော"){drawPath(Path().apply{moveTo(p.x-18f,p.y);lineTo(p.x+18f,p.y);lineTo(p.x+10f,p.y+13f);lineTo(p.x-10f,p.y+13f);close()},Color(0xFF8B4B2C));drawLine(Color.White,Offset(p.x,p.y-20f),Offset(p.x,p.y-2f),3f);drawPath(Path().apply{moveTo(p.x+2f,p.y-19f);lineTo(p.x+17f,p.y-6f);lineTo(p.x+2f,p.y-6f);close()},Color(0xFFFFE5A0)) }else{rotate(degrees=travelHeading(current,selected),pivot=p){
+ drawRoundRect(Color(0xFFB65E32),topLeft=Offset(p.x-18f,p.y-10f),size=androidx.compose.ui.geometry.Size(36f,20f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(5f))
+ drawRoundRect(Color(0xFFEDC58A),topLeft=Offset(p.x-7f,p.y-7f),size=androidx.compose.ui.geometry.Size(14f,14f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(3f))
+ drawCircle(Color(0xFF242424),5f,Offset(p.x-11f,p.y+10f));drawCircle(Color(0xFF242424),5f,Offset(p.x+11f,p.y+10f))
+ }}}
  }}
  }
  Column(Modifier.width(225.dp).fillMaxHeight().background(Color(0xFF2C1B10),RoundedCornerShape(12.dp)).padding(12.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
@@ -165,7 +170,7 @@ class MainActivity:ComponentActivity(){
  Text(selected.name,color=Color(0xFFFFE8B0),fontSize=23.sp,fontWeight=FontWeight.Bold);Text(selected.goods,color=Color(0xFFD8C39A))
  Text("လက်ရှိမြို့ · "+current.name,color=Color.White,fontSize=12.sp)
   Text("ကုန်လက်ကျန် · $inventory · Mission "+if(missionDone)"ပြီး" else "မပြီးသေး",color=Color(0xFFFFE8B0),fontSize=12.sp)
- Button(onClick={if(selected!=current&&cash>=5000){cash-=5000;travelling=true;screen="travel"}},enabled=selected!=current&&!travelling){Text("ယာဉ်ဖြင့် ခရီးထွက်ရန်")}
+ Button(onClick={if(selected!=current&&cash>=5000){cash-=5000;progress=0f;travelling=true;screen="travel"}},enabled=selected!=current&&!travelling){Text("သွားမည် · ခရီးစတင်ရန်")}
  OutlinedButton(onClick={screen="city"}){Text("မြို့ထဲဝင်ရန်")};OutlinedButton(onClick={screen="market"}){Text("ဈေး")};OutlinedButton(onClick={screen="bank"}){Text("ဘဏ်")};OutlinedButton(onClick={screen="depot"}){Text("ယာဉ်စခန်း")}
  OutlinedButton(onClick={screen="menu"}){Text("မီနူး")}
  }}
@@ -174,12 +179,45 @@ class MainActivity:ComponentActivity(){
  "market"->ProductMarket(current,inventoryItems,cash,{item->val e=buyInventoryItem(cash,inventoryItems,item);cash=e.cash;inventoryItems=e.inventoryItems;inventory=e.inventory;if(e.cash<cash+10_000L)missionProgress=missionProgress+(current.name to ((missionProgress[current.name]?:0)+1))},{item->val e=sellInventoryItem(cash,inventoryItems,item);cash=e.cash;inventoryItems=e.inventoryItems;inventory=e.inventory},{screen="city"})
  "bank"->Business("ကုန်သည်ဘဏ်","ဦးဘ · ဘဏ်မန်နေဂျာ","လက်ကျန် "+cash+" ကျပ် · အပ်ငွေ "+deposit+" ကျပ်",{val e=depositFunds(EconomyState(cash,deposit,inventory,missionDone));cash=e.cash;deposit=e.deposit},{val e=withdrawFunds(EconomyState(cash,deposit,inventory,missionDone));cash=e.cash;deposit=e.deposit},{screen="map"})
  "depot"->Business("ယာဉ်စခန်း","သီရိ · ခရီးစဉ်စီမံသူ","ရွေးချယ်ထားသော ယာဉ်: "+vehicle,{vehicle="ကား";screen="city"},{vehicle="သင်္ဘော";screen="city"},{screen="city"})
- "travel"->Business("ခရီးသွားနေသည်","ယာဉ်ခရီး animation",current.name+" မှ "+selected.name+" သို့ ခရီးစဉ် လုပ်ဆောင်နေသည်",{screen="map"},{screen="map"},{screen="map"})
+ "travel"->Column(Modifier.fillMaxSize().background(Color(0xFF183B3B),RoundedCornerShape(12.dp)).padding(18.dp),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
+ Text(current.name+" မှ "+selected.name+" သို့",color=Color(0xFFFFD879),fontSize=26.sp,fontWeight=FontWeight.Bold)
+ Text("မြေပုံပေါ်တွင် ယာဉ်ခရီး သွားလာနေသည်",color=Color.White,fontSize=17.sp)
+ LinearProgressIndicator(progress=progress,modifier=Modifier.fillMaxWidth(.72f).padding(12.dp))
+ Text("ခရီး "+(progress*100).toInt()+"%",color=Color(0xFFFFE8B0))
+ }
+ "arrival"->Column(Modifier.fillMaxSize().background(Color(0xFF2C1B10),RoundedCornerShape(14.dp)).padding(18.dp),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
+ AssetArt(cityArtwork(current.name),Modifier.fillMaxWidth(.72f).weight(1f),current.name+" destination")
+ Text(current.name+" ကို ရောက်ရှိပါပြီ!",color=Color(0xFFFFD879),fontSize=28.sp,fontWeight=FontWeight.Bold)
+ Text("ခရီးစဉ်ပြီးဆုံးပါပြီ · ယခုဘာဆက်လုပ်မလဲ?",color=Color.White,fontSize=17.sp)
+ Row(horizontalArrangement=Arrangement.spacedBy(14.dp)){
+ Button(onClick={selected=current;screen="city"}){Text("မြို့ထဲဝင်မည်")}
+ OutlinedButton(onClick={selected=current;screen="map"}){Text("ခရီးဆက်မည်")}
+ }
+ }
  }
  }
  }
  }
 }
+
+internal fun travelPosition(fromX:Float,fromY:Float,toX:Float,toY:Float,t:Float):Pair<Float,Float>{
+ val p=t.coerceIn(0f,1f);val dx=toX-fromX;val dy=toY-fromY
+ val bend=if(dx>=0f) .10f else -.10f
+ val cx=(fromX+toX)/2f-dy*bend;val cy=(fromY+toY)/2f+dx*bend
+ val u=1f-p
+ return Pair(u*u*fromX+2f*u*p*cx+p*p*toX,u*u*fromY+2f*u*p*cy+p*p*toY)
+}
+internal fun travelRoutePath(width:Float,height:Float,from:City,to:City):Path{
+ val p=Path();val start=Offset(width*from.x,height*from.y);val end=Offset(width*to.x,height*to.y)
+ val dx=end.x-start.x;val dy=end.y-start.y;val bend=if(dx>=0f).10f else -.10f
+ val control=Offset((start.x+end.x)/2f-dy*bend,(start.y+end.y)/2f+dx*bend)
+ p.moveTo(start.x,start.y);p.quadraticTo(control.x,control.y,end.x,end.y);return p
+}
+internal fun travelHeading(from:City,to:City):Float{
+ return Math.toDegrees(kotlin.math.atan2((to.y-from.y).toDouble(),(to.x-from.x).toDouble())).toFloat()
+}
+private fun vehicleForTravel(vehicle:String)=if(vehicle.contains("သင်္ဘော"))"သင်္ဘော" else "ကား"
+
 internal fun npcFor(city:String)=when(city){"Yangon"->"မေသဇင်";"Mandalay"->"ကိုသီဟ";"Bagan"->"ဒေါ်ခင်လှ";"Taunggyi"->"စိုင်းထွန်း";"Mawlamyine"->"မင်းသက်";"Dawei"->"မေဖြိုး";"Sittwe"->"ဦးအောင်";else->"နန်းဝါ"}
 private fun npcLine(city:String)=when(city){"Yangon"->"ဆိပ်ကမ်းကနေ အထည်နဲ့ ဆန်ကုန်သွယ်မှုက အကျိုးအမြတ်ကောင်းပါတယ်။";"Mandalay"->"ပိုးထည်နဲ့ လက်မှုပစ္စည်းတွေကို မြို့အနှံ့ တင်ပို့နိုင်ပါတယ်။";"Bagan"->"ယွန်းထည်နဲ့ ဒေသထွက်လက်မှုပစ္စည်းတွေကို စုဆောင်းပါ။";"Taunggyi"->"လက်ဖက်နဲ့ ကော်ဖီဟာ ဒီဒေသရဲ့ အဓိကကုန်ပစ္စည်းပါ။";"Mawlamyine"->"ရော်ဘာနဲ့ ပင်လယ်စာတွေကို ဈေးကောင်းရချိန် ရောင်းပါ။";"Dawei"->"သီဟိုဠ်စေ့နဲ့ ငါးလုပ်ငန်းကုန်တွေကို စမ်းသပ်ပါ။";"Sittwe"->"ဆန်နဲ့ ရေထွက်ကုန်တွေကို ကမ်းရိုးတန်းတစ်လျှောက် ရောင်းဝယ်ပါ။";else->"အင်းလေးဒေသထွက် ခရမ်းချဉ်သီးနဲ့ လက်မှုပစ္စည်းတွေကို ကုန်သွယ်ပါ။"}
 internal fun missionFor(city:String)=when(city){"Yangon"->"အထည် ၁ ထုပ် ဝယ်ယူရန်";"Mandalay"->"ပိုးထည် ၁ ထုပ် ရောင်းချရန်";"Bagan"->"ယွန်းထည် ကုန်သွယ်ရန်";"Taunggyi"->"လက်ဖက်ကုန် ဝယ်ယူရန်";"Mawlamyine"->"ရော်ဘာ ကုန်သွယ်ရန်";"Dawei"->"သီဟိုဠ်စေ့ ဝယ်ယူရန်";"Sittwe"->"ဆန် ကုန်သွယ်ရန်";else->"ဒေသထွက်ကုန် ဝယ်ယူရန်"}
