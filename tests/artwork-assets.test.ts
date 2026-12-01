@@ -112,3 +112,23 @@ describe("eight-city world map and mobile navigation", () => {
     }
   });
 });
+
+  it("keeps exactly eight selectable cities in the React game profile", () => {
+    const app = read("src/App.tsx");
+    const start = app.indexOf("const cities = [");
+    const end = app.indexOf("\n];", start);
+    const catalog = app.slice(start, end);
+    expect((catalog.match(/name: "/g) ?? []).length).toBe(8);
+    expect(catalog).not.toContain('name: "Pathein"');
+  });
+
+  it("ships a separate native Android application without WebView", () => {
+    const manifest = read("android/app/src/main/AndroidManifest.xml");
+    const gradle = read("android/app/build.gradle");
+    const activity = read("android/app/src/main/java/com/goldenroutes/nativegame/MainActivity.kt");
+    expect(manifest).toContain('screenOrientation="landscape"');
+    expect(gradle).toContain("com.android.application");
+    expect(activity).toContain("setContent");
+    expect(activity).not.toContain("WebView");
+    expect(activity).toContain("detectTransformGestures");
+  });
