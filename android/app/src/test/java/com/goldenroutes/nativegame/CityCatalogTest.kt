@@ -2,7 +2,8 @@ package com.goldenroutes.nativegame
 
 import org.junit.Test
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals\nimport org.junit.Assert.assertTrue
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 
 class CityCatalogTest {
  @Test fun eightCitiesAreConfigured() { assertEquals(8, cities.size) }
@@ -14,13 +15,30 @@ class CityCatalogTest {
   assertEquals(8, missions.toSet().size)
  }
  @Test fun saveSnapshotCarriesAllSlotFields() {
-  val slot = SlotSnapshot("Yangon", 120_000L, 45_000L, 3, true, "သင်္ဘော", 99L, mapOf("ဆန်" to 2, "ပိုးထည်" to 1), mapOf("Yangon" to 2, "Mandalay" to 1), setOf("Yangon"))
+  val slot = SlotSnapshot("Yangon", 120_000L, 45_000L, 3, true, "သင်္ဘော", 99L,
+   mapOf("ဆန်" to 2, "ပိုးထည်" to 1),
+   mapOf("Yangon" to 2, "Mandalay" to 1), setOf("Yangon"))
   assertEquals("Yangon", slot.city)
   assertEquals(120_000L, slot.cash)
   assertEquals(45_000L, slot.deposit)
   assertEquals(3, slot.inventory)
   assertEquals(true, slot.missionDone)
   assertEquals("သင်္ဘော", slot.vehicle)
+  assertEquals(mapOf("ဆန်" to 2, "ပိုးထည်" to 1), slot.inventoryItems)
+  assertEquals(mapOf("Yangon" to 2, "Mandalay" to 1), slot.missionProgress)
+  assertEquals(setOf("Yangon"), slot.completedMissions)
+ }
+ @Test fun saveSlotCodecRoundTripsEveryGameField() {
+  val original = SlotSnapshot("Mawlamyine", 987_654L, 123_456L, 4, true, "သင်္ဘော", 123L,
+   mapOf("ဆန်" to 2, "ပိုးထည်; အနီ" to 2),
+   mapOf("Yangon" to 1, "Mandalay" to 3), setOf("Yangon", "Taunggyi"))
+  assertEquals(original, SlotSnapshotCodec.decode(SlotSnapshotCodec.encode(original)))
+ }
+ @Test fun saveSlotCodecReadsLegacySevenFieldSnapshot() {
+  val restored = SlotSnapshotCodec.decode("Yangon|500000|10000|2|false|%E1%80%80%E1%80%AC%E1%80%B8|99")
+  assertTrue(restored != null)
+  assertEquals(emptyMap<String, Int>(), restored?.inventoryItems)
+  assertEquals(emptyMap<String, Int>(), restored?.missionProgress)
  }
  @Test fun marketBuyAndSellUpdateCashAndInventory() {
   val bought = buyGoods(EconomyState(50_000L, 0L, 0, false))
