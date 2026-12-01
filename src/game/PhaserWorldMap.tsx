@@ -10,7 +10,6 @@ const CITY_POINTS = [
   { name: "Yangon", x: 0.37, y: 0.78, goods: "Port • Textiles" },
   { name: "Mandalay", x: 0.55, y: 0.35, goods: "Silk • Handicrafts" },
   { name: "Bagan", x: 0.39, y: 0.48, goods: "Lacquerware • Crafts" },
-  { name: "Pathein", x: 0.22, y: 0.70, goods: "Rice • Umbrellas" },
   { name: "Taunggyi", x: 0.73, y: 0.47, goods: "Tea • Coffee" },
   { name: "Mawlamyine", x: 0.63, y: 0.88, goods: "Seafood • Rubber" },
   { name: "Dawei", x: 0.55, y: 0.94, goods: "Cashew • Fishery" },
