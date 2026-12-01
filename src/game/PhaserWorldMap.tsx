@@ -25,7 +25,7 @@ class MyanmarMapScene extends Phaser.Scene {
   private routeGraphics?: Phaser.GameObjects.Graphics;
   private boat?: Phaser.GameObjects.Text;
   private cityInfo?: Phaser.GameObjects.Text;
-  private lastDrag = { x: 0, y: 0 };
+  private lastDrag = { x: 0, y: 0 };\n  private pointerStart = { x: 0, y: 0 };
   private pinchDistance = 0;
 
   constructor(initialCity: string | null, onSelect: (city: string) => void) {
@@ -136,7 +136,7 @@ PLATEAU", {
 
     const camera = this.cameras.main;
     camera.setBounds(-width * 0.45, -height * 0.45, width * 1.9, height * 1.9);
-    this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => { this.lastDrag = { x: pointer.x, y: pointer.y }; if (this.input.pointer1.isDown && this.input.pointer2.isDown) this.pinchDistance = Phaser.Math.Distance.Between(this.input.pointer1.x, this.input.pointer1.y, this.input.pointer2.x, this.input.pointer2.y); });
+    this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => { this.lastDrag = { x: pointer.x, y: pointer.y }; this.pointerStart = { x: pointer.x, y: pointer.y }; if (this.input.pointer1.isDown && this.input.pointer2.isDown) this.pinchDistance = Phaser.Math.Distance.Between(this.input.pointer1.x, this.input.pointer1.y, this.input.pointer2.x, this.input.pointer2.y); });
     this.input.on("pointermove", (pointer: Phaser.Input.Pointer) => {
       if (this.input.pointer1.isDown && this.input.pointer2.isDown) {
         const distance = Phaser.Math.Distance.Between(this.input.pointer1.x, this.input.pointer1.y, this.input.pointer2.x, this.input.pointer2.y);
