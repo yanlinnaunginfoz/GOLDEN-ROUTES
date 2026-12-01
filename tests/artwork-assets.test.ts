@@ -191,6 +191,6 @@ describe("native map journey route", () => {
   expect(native).toContain('screen="arrival"');
   expect(native).toContain('Text("မြို့ထဲဝင်မည်")');
   expect(native).toContain('Text("ခရီးဆက်မည်")');
-  expect(native).toContain("travelPosition(current.x,current.y,selected.x,selected.y,progress)");
+  expect(native).toContain("routePosition(current,selected,progress)");
  });
 });
