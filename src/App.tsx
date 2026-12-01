@@ -550,6 +550,11 @@ export default function App() {
         <h2>{travelReport.from} <span>→</span> {travelReport.to}</h2>
         <div className="travel-landscape"><div className="travel-sun"/><div className="travel-hills"/><div className="travel-track"/><div className="travel-vehicle">{travelReport.mode === "boat" ? "🚢" : travelReport.mode === "train" ? "🚆" : "🚚"}</div></div>
         <p className="travel-status">YOUR CARGO IS ON THE WAY</p>
+        <div className="journey-summary"><span>ခရီးတိုးတက်မှု</span><strong>{Math.round(travelProgress * 100)}%</strong></div>
+        <div role="progressbar" aria-label="Journey progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(travelProgress * 100)} style={{ width: "100%", height: 14, borderRadius: 99, overflow: "hidden", background: "rgba(255,255,255,.14)", border: "1px solid rgba(255,255,255,.2)" }}>
+          <div style={{ width: `${Math.round(travelProgress * 100)}%`, height: "100%", borderRadius: 99, background: "linear-gradient(90deg,#d6a64b,#f4d58b)", transition: "width 80ms linear" }} />
+        </div>
+        <p className="market-footnote">ခန့်မှန်းကျန်ချိန် {Math.ceil((Math.max(5000, Math.min(16000, travelReport.hours * 180)) * (1 - travelProgress)) / 1000)} စက္ကန့်</p>
         <div className="journey-summary"><span>ESTIMATED GAME TIME</span><strong>{travelReport.hours} HOURS</strong></div>
         <div className="journey-summary"><span>JOURNEY COST PAID</span><strong>💰 {travelReport.fare.toLocaleString()} ကျပ်</strong></div>
         <p className="market-footnote">Travel event: {travelReport.eventTitle} — {travelReport.eventDescription}</p>
