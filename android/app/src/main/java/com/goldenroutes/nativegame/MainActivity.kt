@@ -22,8 +22,8 @@ import androidx.compose.ui.unit.*
 import kotlinx.coroutines.delay
 import kotlin.math.hypot
 
-private data class City(val name:String,val x:Float,val y:Float,val goods:String)
-private val cities = listOf(
+internal data class City(val name:String,val x:Float,val y:Float,val goods:String)
+internal val cities = listOf(
  City("Yangon",.37f,.78f,"Port • Textiles"), City("Mandalay",.55f,.35f,"Silk • Handicrafts"),
  City("Bagan",.39f,.48f,"Lacquerware • Crafts"),
  City("Taunggyi",.73f,.47f,"Tea • Coffee"), City("Mawlamyine",.63f,.88f,"Seafood • Rubber"),
