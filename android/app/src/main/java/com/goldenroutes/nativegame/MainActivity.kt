@@ -51,6 +51,11 @@ class MainActivity:ComponentActivity(){
 }
 @Composable private fun NativeGame(){
  var screen by remember { mutableStateOf("menu") }
+ val context=LocalContext.current
+ var activeSlot by remember { mutableIntStateOf(1) }
+ var vehicle by remember { mutableStateOf("ကား") }
+ var inventory by remember { mutableIntStateOf(0) }
+ var missionDone by remember { mutableStateOf(false) }
  var selected by remember { mutableStateOf(cities[0]) }; var current by remember { mutableStateOf(cities[0]) }
  var cash by remember { mutableLongStateOf(500000L) }; var deposit by remember { mutableLongStateOf(0L) }
  var zoom by remember { mutableFloatStateOf(1f) }; var pan by remember { mutableStateOf(Offset.Zero) }
@@ -66,7 +71,14 @@ class MainActivity:ComponentActivity(){
  when(screen){
  "menu"->Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
  Text("မြန်မာ့ကုန်သွယ်ရေးခရီးစဉ်",color=Color(0xFFFFD879),fontSize=30.sp,fontWeight=FontWeight.Bold)
- Button(onClick={screen="map"}){Text("ဂိမ်းစတင်ရန်")}}
+ Text("Save Slots · ခရီးစဉ် ၃ ခု",color=Color(0xFFFFE8B0))
+ Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){(1..3).forEach{idx->
+ val slot=readSlot(context,idx)
+ Card(onClick={activeSlot=idx;if(slot==null){current=cities[0];selected=current;cash=500000L;deposit=0L;inventory=0;missionDone=false}else{current=cities.firstOrNull{it.name==slot.city}?:cities[0];selected=current;cash=slot.cash;deposit=slot.deposit};screen="map"},colors=CardDefaults.cardColors(containerColor=Color(0xFF50351F))){
+ Column(Modifier.width(165.dp).padding(12.dp)){Text("SLOT $idx",color=Color(0xFFFFD879));Text(slot?.let{it.city+" · "+it.cash+" ကျပ်"}?:"အသစ်စတင်ရန်",color=Color.White)}
+ }}}
+ Button(onClick={val slot=(1..3).mapNotNull{idx->readSlot(context,idx)?.let{idx to it}}.maxByOrNull{it.second.updated};if(slot!=null){activeSlot=slot.first;current=cities.firstOrNull{it.name==slot.second.city}?:cities[0];selected=current;cash=slot.second.cash;deposit=slot.second.deposit;screen="map"}}){Text("Continue")}
+}
  "map"->Row(Modifier.fillMaxSize(),horizontalArrangement=Arrangement.spacedBy(12.dp)){
  Column(Modifier.weight(1f).fillMaxHeight()){
  Text("လက်တစ်ချောင်းဖြင့် မြေပုံရွှေ့ပါ · လက်နှစ်ချောင်းဖြင့် ချဲ့/ချုံ့ပါ",color=Color(0xFFFFE8B0),fontSize=12.sp)
@@ -86,7 +98,8 @@ class MainActivity:ComponentActivity(){
  }}
  }
  Column(Modifier.width(225.dp).fillMaxHeight().background(Color(0xFF2C1B10),RoundedCornerShape(12.dp)).padding(12.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
- Text("DESTINATION",color=Color(0xFFE2B85F),fontWeight=FontWeight.Bold)
+ Text("DESTINATION · SLOT $activeSlot",color=Color(0xFFE2B85F),fontWeight=FontWeight.Bold)
+ OutlinedButton(onClick={writeSlot(context,activeSlot,current.name,cash,deposit)}){Text("ဂိမ်းသိမ်းရန် · Save")}
  Text(selected.name,color=Color(0xFFFFE8B0),fontSize=23.sp,fontWeight=FontWeight.Bold);Text(selected.goods,color=Color(0xFFD8C39A))
  Text("လက်ရှိမြို့ · "+current.name,color=Color.White,fontSize=12.sp)
  Button(onClick={if(selected!=current&&cash>=5000){cash-=5000;travelling=true;screen="travel"}},enabled=selected!=current&&!travelling){Text("ယာဉ်ဖြင့် ခရီးထွက်ရန်")}
