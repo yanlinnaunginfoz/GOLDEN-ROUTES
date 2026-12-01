@@ -24,7 +24,9 @@ class MyanmarMapScene extends Phaser.Scene {
   private labels: Phaser.GameObjects.Text[] = [];
   private routeGraphics?: Phaser.GameObjects.Graphics;
   private boat?: Phaser.GameObjects.Text;
-  private cityInfo?: Phaser.GameObjects.Text;\n  private lastDrag = { x: 0, y: 0 };\n  private pinchDistance = 0;
+  private cityInfo?: Phaser.GameObjects.Text;
+  private lastDrag = { x: 0, y: 0 };
+  private pinchDistance = 0;
 
   constructor(initialCity: string | null, onSelect: (city: string) => void) {
     super("MyanmarMap");
@@ -86,11 +88,13 @@ class MyanmarMapScene extends Phaser.Scene {
       terrain.lineTo(x - width * 0.02, height * 0.56);
       terrain.strokePath();
     }
-    this.add.text(width * 0.18, height * 0.30, "WESTERN\\nHILLS", {
+    this.add.text(width * 0.18, height * 0.30, "WESTERN\
+HILLS", {
       fontFamily: "Manrope, sans-serif", fontSize: "9px", color: "#b7c8a0",
       align: "center", letterSpacing: 2,
     }).setAlpha(0.45);
-    this.add.text(width * 0.65, height * 0.25, "SHAN\\nPLATEAU", {
+    this.add.text(width * 0.65, height * 0.25, "SHAN\
+PLATEAU", {
       fontFamily: "Manrope, sans-serif", fontSize: "9px", color: "#b7c8a0",
       align: "center", letterSpacing: 2,
     }).setAlpha(0.45);
@@ -110,7 +114,8 @@ class MyanmarMapScene extends Phaser.Scene {
       marker.setData("halo", halo);
       marker.on("pointerover", () => { marker.setScale(1.5); halo.setAlpha(0.35); this.showCityInfo(city.name, city.goods, x, y); });
       marker.on("pointerout", () => { marker.setScale(this.selectedCity === city.name ? 1.5 : 1); halo.setAlpha(this.selectedCity === city.name ? 0.35 : 0.12); this.cityInfo?.setVisible(false); });
-      marker.on("pointerdown", (pointer: Phaser.Input.Pointer) => { this.lastDrag = { x: pointer.x, y: pointer.y }; });\n      marker.on("pointerup", (pointer: Phaser.Input.Pointer) => { if (Phaser.Math.Distance.Between(this.lastDrag.x, this.lastDrag.y, pointer.x, pointer.y) < 14) this.selectCity(city.name); });
+      marker.on("pointerdown", (pointer: Phaser.Input.Pointer) => { this.lastDrag = { x: pointer.x, y: pointer.y }; });
+      marker.on("pointerup", (pointer: Phaser.Input.Pointer) => { if (Phaser.Math.Distance.Between(this.lastDrag.x, this.lastDrag.y, pointer.x, pointer.y) < 14) this.selectCity(city.name); });
 
       const label = this.add.text(x + 18, y - 13, city.name, {
         fontFamily: "Manrope, sans-serif", fontSize: "13px",
@@ -149,7 +154,8 @@ class MyanmarMapScene extends Phaser.Scene {
   }
 
   private showCityInfo(name: string, goods: string, x: number, y: number) {
-    this.cityInfo?.setText(name + "\\n" + goods).setPosition(Math.min(x + 22, this.scale.width - 150), Math.max(y - 48, 38)).setVisible(true);
+    this.cityInfo?.setText(name + "\
+" + goods).setPosition(Math.min(x + 22, this.scale.width - 150), Math.max(y - 48, 38)).setVisible(true);
   }
 
   setSelection(city: string | null, callback: (city: string) => void) {
