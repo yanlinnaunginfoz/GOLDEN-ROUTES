@@ -57,7 +57,7 @@ function persist(profile: Profile, slot = 1) {
 }
 
 export default function App() {
-  const [screen, setScreen] = useState<"menu" | "new-game" | "map" | "market" | "journey" | "garage" | "business" | "campaign" | "travel" | "rivals" | "codex" | "explore">("menu");
+  const [screen, setScreen] = useState<"menu" | "new-game" | "map" | "market" | "journey" | "garage" | "business" | "campaign" | "travel" | "arrival" | "rivals" | "codex" | "explore">("menu");
   const [activeSlot, setActiveSlot] = useState(1);
   const [profile, setProfile] = useState<Profile | null>(() => readProfile(1));
   const [traderName, setTraderName] = useState(profile?.traderName ?? "");
@@ -76,22 +76,31 @@ export default function App() {
   const [cityQuestState, setCityQuestState] = useState<CityQuestState>(profile?.cityQuestState ?? INITIAL_CITY_QUEST_STATE);
   const [notice, setNotice] = useState("Your trading journey begins with 10,000 ကျပ်.");
   const [travelReport, setTravelReport] = useState<{ from: string; to: string; mode: TransportMode; hours: number; fare: number; eventTitle: string; eventDescription: string } | null>(null);
+  const [travelProgress, setTravelProgress] = useState(0);
   const [dialogueNodeId, setDialogueNodeId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!travelReport) return;
-    const timer = window.setTimeout(() => {
-      const nextVisited = Array.from(new Set([...visitedCities, travelReport.to]));
-      setCurrentCity(travelReport.to); setSelectedCity(travelReport.to); setVisitedCities(nextVisited);
-      if (profile) {
-        const next = { ...profile, currentCity: travelReport.to, selectedCity: travelReport.to, visitedCities: nextVisited, market, fleet, logistics, saveVersion: 10 };
-        persist(next, activeSlot); setProfile(next);
+    if (!travelReport) { setTravelProgress(0); return; }
+    setTravelProgress(0);
+    const duration = Math.max(5000, Math.min(16000, travelReport.hours * 180));
+    const started = Date.now();
+    const timer = window.setInterval(() => {
+      const progress = Math.min(1, (Date.now() - started) / duration);
+      setTravelProgress(progress);
+      if (progress >= 1) {
+        window.clearInterval(timer);
+        const nextVisited = Array.from(new Set([...visitedCities, travelReport.to]));
+        setCurrentCity(travelReport.to); setSelectedCity(travelReport.to); setVisitedCities(nextVisited);
+        if (profile) {
+          const next = { ...profile, currentCity: travelReport.to, selectedCity: travelReport.to, visitedCities: nextVisited, market, fleet, logistics, saveVersion: 10 };
+          persist(next, activeSlot); setProfile(next);
+        }
+        setNotice(travelReport.eventTitle + ": " + travelReport.eventDescription + " Journey complete — " + travelReport.hours + " game hours, " + travelReport.fare.toLocaleString() + " ကျပ်.");
+        setScreen("arrival");
       }
-      setNotice(travelReport.eventTitle + ": " + travelReport.eventDescription + " Journey complete — " + travelReport.hours + " game hours, " + travelReport.fare.toLocaleString() + " ကျပ်.");
-      setTravelReport(null); setScreen("map");
-    }, 2600);
-    return () => window.clearTimeout(timer);
-  }, [travelReport, profile, activeSlot, visitedCities, market, fleet, logistics]);
+    }, 50);
+    return () => window.clearInterval(timer);
+  }, [travelReport]);
   function updateSave(nextMarket: MarketState, city = selectedCity ?? "Yangon", currentProfile = profile, currentRivals = rivals) {
     setMarket(nextMarket); setRivals(currentRivals);
     if (currentProfile) {
@@ -459,7 +468,7 @@ export default function App() {
         <div className="eyebrow">YOUR TRADING NETWORK</div><h2><span className="player-avatar">{profile?.avatar ?? avatar}</span> Welcome, {profile?.traderName ?? "Trader"}</h2><p className="map-company">COMPANY: {profile?.companyName ?? "Your Trading Company"}</p>
         <div className="economy-strip"><div><span>WALLET</span><strong>{formatMMK(market.wallet)}</strong></div><div><span>GOODS IN HOLD</span><strong>{totalItems} units</strong></div><div><span>TRADES</span><strong>{market.transactions}</strong></div></div>
         <CityScene city={destination?.name ?? currentCity} specialty={destination?.specialty ?? "Regional trade"} region={destination?.region ?? "Myanmar"} onExplore={()=>setScreen("explore")} onMarket={()=>setScreen("market")} onGarage={()=>setScreen("garage")} />
-        <div className="map-layout"><div className="map-stage"><PhaserWorldMap selectedCity={selectedCity} onSelectCity={chooseCity}/><div className="map-hint">SELECT A CITY MARKER TO EXPLORE</div></div>
+        <div className="map-layout"><div className="map-stage"><PhaserWorldMap selectedCity={selectedCity} currentCity={currentCity} travel={travelReport ? { from: travelReport.from, to: travelReport.to, mode: travelReport.mode, progress: travelProgress } : null} onSelectCity={chooseCity}/><div className="map-hint">SELECT A CITY MARKER TO EXPLORE</div></div>
           <aside className="destination-panel"><div className="eyebrow">DESTINATION INTEL</div>{destination ? <><h3>{destination.name}</h3><p className="destination-region">{destination.region}</p><div className="destination-specialty">{destination.specialty}</div><p className="destination-description">{destination.description}</p><div className="route-status"><span>CURRENT CITY</span><strong>{currentCity}</strong></div><button className="primary-button market-open" onClick={() => selectedCity === currentCity ? setScreen("market") : setScreen("journey")}>{selectedCity === currentCity ? "OPEN CITY MARKET →" : "PLAN JOURNEY →"}</button></> : <p className="destination-description">Choose a city on the map.</p>}
             <button className="secondary-button destination-back" onClick={() => setScreen("explore")}>EXPLORE CITY</button><button className="secondary-button destination-back" onClick={() => setScreen("garage")}>GARAGE & CARGO</button><button className="secondary-button destination-back" onClick={() => setScreen("business")}>COMPANY MANAGEMENT</button><button className="secondary-button destination-back" onClick={() => setScreen("campaign")}>STORY CAMPAIGN</button><button className="secondary-button destination-back" onClick={() => setScreen("rivals")}>RIVAL TRADERS</button><button className="secondary-button destination-back" onClick={() => setScreen("codex")}>CHARACTER CODEX</button><button className="secondary-button destination-back" onClick={() => setScreen("menu")}>MAIN MENU</button></aside></div>
       </section>}
@@ -544,6 +553,14 @@ export default function App() {
         <div className="journey-summary"><span>ESTIMATED GAME TIME</span><strong>{travelReport.hours} HOURS</strong></div>
         <div className="journey-summary"><span>JOURNEY COST PAID</span><strong>💰 {travelReport.fare.toLocaleString()} ကျပ်</strong></div>
         <p className="market-footnote">Travel event: {travelReport.eventTitle} — {travelReport.eventDescription}</p>
+      </section>}
+      {screen === "arrival" && travelReport && <section className="travel-scene arrival-scene">
+        <div className="eyebrow">GOLDEN ROUTES • ARRIVAL</div>
+        <h2>{travelReport.to} ကို ရောက်ရှိပါပြီ</h2>
+        <p className="travel-status">{travelReport.eventTitle} — {travelReport.eventDescription}</p>
+        <div className="journey-summary"><span>လက်ရှိမြို့</span><strong>{currentCity}</strong></div>
+        <button className="primary-button full-button" onClick={() => { setSelectedCity(currentCity); setScreen("explore"); }}>မြို့ထဲဝင်မည် →</button>
+        <button className="secondary-button full-button" onClick={() => { setSelectedCity(currentCity); setScreen("map"); }}>ခရီးဆက်ရန် / မြေပုံသို့ပြန်မည်</button>
       </section>}
       {screen === "campaign" && <section className="market-panel campaign-panel">
         <button className="back-button" onClick={() => setScreen("map")}>← WORLD MAP</button>

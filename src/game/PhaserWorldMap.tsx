@@ -1,8 +1,12 @@
 import { useEffect, useRef } from "react";
 import Phaser from "phaser";
 
+type TransportMode = "road" | "rail" | "boat" | string;
+type TravelState = { from: string; to: string; mode: TransportMode; progress: number } | null;
 type Props = {
   selectedCity: string | null;
+  currentCity: string;
+  travel: TravelState;
   onSelectCity: (city: string) => void;
 };
 
@@ -19,125 +23,69 @@ const CITY_POINTS = [
 
 class MyanmarMapScene extends Phaser.Scene {
   private selectedCity: string | null = null;
+  private currentCity = "Yangon";
+  private travel: TravelState = null;
   private selectCity: (city: string) => void = () => {};
   private markers: Phaser.GameObjects.Arc[] = [];
-  private labels: Phaser.GameObjects.Text[] = [];
   private routeGraphics?: Phaser.GameObjects.Graphics;
-  private boat?: Phaser.GameObjects.Text;
+  private vehicle?: Phaser.GameObjects.Text;
   private cityInfo?: Phaser.GameObjects.Text;
   private lastDrag = { x: 0, y: 0 };
-  private pointerStart = { x: 0, y: 0 };
   private pinchDistance = 0;
 
-  constructor(initialCity: string | null, onSelect: (city: string) => void) {
+  constructor(initialCity: string | null, currentCity: string, travel: TravelState, onSelect: (city: string) => void) {
     super("MyanmarMap");
     this.selectedCity = initialCity;
+    this.currentCity = currentCity;
+    this.travel = travel;
     this.selectCity = onSelect;
   }
 
   create() {
     const { width, height } = this.scale;
     const g = this.add.graphics();
-
-    // Stylized map backdrop: landmass, coastline, rivers and trade corridors.
     g.fillStyle(0x183b3b, 1);
     g.fillPoints([
-      new Phaser.Geom.Point(width * 0.16, height * 0.13),
-      new Phaser.Geom.Point(width * 0.43, height * 0.08),
-      new Phaser.Geom.Point(width * 0.66, height * 0.18),
-      new Phaser.Geom.Point(width * 0.82, height * 0.37),
-      new Phaser.Geom.Point(width * 0.77, height * 0.58),
-      new Phaser.Geom.Point(width * 0.68, height * 0.72),
-      new Phaser.Geom.Point(width * 0.65, height * 0.96),
-      new Phaser.Geom.Point(width * 0.52, height * 0.91),
-      new Phaser.Geom.Point(width * 0.47, height * 0.73),
-      new Phaser.Geom.Point(width * 0.31, height * 0.83),
-      new Phaser.Geom.Point(width * 0.17, height * 0.69),
-      new Phaser.Geom.Point(width * 0.11, height * 0.42),
+      new Phaser.Geom.Point(width * 0.16, height * 0.13), new Phaser.Geom.Point(width * 0.43, height * 0.08),
+      new Phaser.Geom.Point(width * 0.66, height * 0.18), new Phaser.Geom.Point(width * 0.82, height * 0.37),
+      new Phaser.Geom.Point(width * 0.77, height * 0.58), new Phaser.Geom.Point(width * 0.68, height * 0.72),
+      new Phaser.Geom.Point(width * 0.65, height * 0.96), new Phaser.Geom.Point(width * 0.52, height * 0.91),
+      new Phaser.Geom.Point(width * 0.47, height * 0.73), new Phaser.Geom.Point(width * 0.31, height * 0.83),
+      new Phaser.Geom.Point(width * 0.17, height * 0.69), new Phaser.Geom.Point(width * 0.11, height * 0.42),
     ], true);
-
     g.lineStyle(2, 0x5b9b8c, 0.45);
-    g.beginPath();
-    g.moveTo(width * 0.48, height * 0.18);
-    g.lineTo(width * 0.45, height * 0.38);
-    g.lineTo(width * 0.40, height * 0.56);
-    g.lineTo(width * 0.37, height * 0.78);
-    g.strokePath();
-
+    g.beginPath(); g.moveTo(width * 0.48, height * 0.18); g.lineTo(width * 0.45, height * 0.38);
+    g.lineTo(width * 0.40, height * 0.56); g.lineTo(width * 0.37, height * 0.78); g.strokePath();
     g.lineStyle(1, 0xd7b66a, 0.12);
-    for (let i = 0; i < 7; i++) {
-      g.strokeLineShape(new Phaser.Geom.Line(width * (0.13 + i * 0.11), height * 0.16, width * (0.13 + i * 0.11), height * 0.88));
-    }
-    for (let i = 0; i < 5; i++) {
-      g.strokeLineShape(new Phaser.Geom.Line(width * 0.14, height * (0.22 + i * 0.14), width * 0.83, height * (0.22 + i * 0.14)));
-    }
-
-    this.add.text(20, 18, "MYANMAR  /  TRADE NETWORK", {
-      fontFamily: "Manrope, sans-serif", fontSize: "10px", color: "#d7b66a",
-      fontStyle: "bold", letterSpacing: 2,
-    });
-
-    // Subtle terrain accents add depth to the regional map.
+    for (let i = 0; i < 7; i++) g.strokeLineShape(new Phaser.Geom.Line(width * (0.13 + i * 0.11), height * 0.16, width * (0.13 + i * 0.11), height * 0.88));
+    for (let i = 0; i < 5; i++) g.strokeLineShape(new Phaser.Geom.Line(width * 0.14, height * (0.22 + i * 0.14), width * 0.83, height * (0.22 + i * 0.14)));
+    this.add.text(20, 18, "MYANMAR  /  TRADE NETWORK", { fontFamily: "Manrope, sans-serif", fontSize: "10px", color: "#d7b66a", fontStyle: "bold", letterSpacing: 2 });
     const terrain = this.add.graphics();
     terrain.lineStyle(2, 0x9bb99a, 0.14);
     for (let i = 0; i < 8; i++) {
       const x = width * (0.22 + i * 0.065);
-      terrain.beginPath();
-      terrain.moveTo(x, height * 0.22);
-      terrain.lineTo(x - width * 0.025, height * 0.34);
-      terrain.lineTo(x + width * 0.015, height * 0.45);
-      terrain.lineTo(x - width * 0.02, height * 0.56);
-      terrain.strokePath();
+      terrain.beginPath(); terrain.moveTo(x, height * 0.22); terrain.lineTo(x - width * 0.025, height * 0.34);
+      terrain.lineTo(x + width * 0.015, height * 0.45); terrain.lineTo(x - width * 0.02, height * 0.56); terrain.strokePath();
     }
-    this.add.text(width * 0.18, height * 0.30, "WESTERN\
-HILLS", {
-      fontFamily: "Manrope, sans-serif", fontSize: "9px", color: "#b7c8a0",
-      align: "center", letterSpacing: 2,
-    }).setAlpha(0.45);
-    this.add.text(width * 0.65, height * 0.25, "SHAN\
-PLATEAU", {
-      fontFamily: "Manrope, sans-serif", fontSize: "9px", color: "#b7c8a0",
-      align: "center", letterSpacing: 2,
-    }).setAlpha(0.45);
-
     this.routeGraphics = this.add.graphics();
     this.markers = [];
-    this.labels = [];
-
-    CITY_POINTS.forEach((city) => {
-      const x = width * city.x;
-      const y = height * city.y;
-
+    CITY_POINTS.forEach(city => {
+      const x = width * city.x, y = height * city.y;
       const halo = this.add.circle(x, y, 19, 0xe3bf68, 0.12);
-      const marker = this.add.circle(x, y, 13, 0xe3bf68, 1)
-        .setStrokeStyle(3, 0x102a2b, 1)
-        .setInteractive({ useHandCursor: true });
+      const marker = this.add.circle(x, y, 13, 0xe3bf68, 1).setStrokeStyle(3, 0x102a2b, 1).setInteractive({ useHandCursor: true });
       marker.setData("halo", halo);
       marker.on("pointerover", () => { marker.setScale(1.5); halo.setAlpha(0.35); this.showCityInfo(city.name, city.goods, x, y); });
-      marker.on("pointerout", () => { marker.setScale(this.selectedCity === city.name ? 1.5 : 1); halo.setAlpha(this.selectedCity === city.name ? 0.35 : 0.12); this.cityInfo?.setVisible(false); });
+      marker.on("pointerout", () => { this.cityInfo?.setVisible(false); this.drawRoute(); });
       marker.on("pointerdown", (pointer: Phaser.Input.Pointer) => { this.lastDrag = { x: pointer.x, y: pointer.y }; });
       marker.on("pointerup", (pointer: Phaser.Input.Pointer) => { if (Phaser.Math.Distance.Between(this.lastDrag.x, this.lastDrag.y, pointer.x, pointer.y) < 14) this.selectCity(city.name); });
-
-      const label = this.add.text(x + 18, y - 13, city.name, {
-        fontFamily: "Manrope, sans-serif", fontSize: "13px",
-        color: "#fff1cf", fontStyle: "bold",
-        stroke: "#102321", strokeThickness: 4,
-      });
       this.markers.push(marker);
-      this.labels.push(label);
+      this.add.text(x + 18, y - 13, city.name, { fontFamily: "Manrope, sans-serif", fontSize: "13px", color: "#fff1cf", fontStyle: "bold", stroke: "#102321", strokeThickness: 4 });
     });
-
-    this.boat = this.add.text(width * 0.37, height * 0.78, "⛵", { fontSize: "22px" })
-      .setOrigin(0.5).setVisible(false);
-
-    this.cityInfo = this.add.text(0, 0, "", {
-      fontFamily: "Manrope, sans-serif", fontSize: "11px", color: "#f4dfad",
-      backgroundColor: "#07151c", padding: { x: 9, y: 7 }, stroke: "#d7b66a", strokeThickness: 1,
-    }).setDepth(10).setVisible(false);
-
+    this.vehicle = this.add.text(0, 0, "🚚", { fontSize: "25px" }).setOrigin(0.5).setDepth(20).setVisible(false);
+    this.cityInfo = this.add.text(0, 0, "", { fontFamily: "Manrope, sans-serif", fontSize: "11px", color: "#f4dfad", backgroundColor: "#07151c", padding: { x: 9, y: 7 }, stroke: "#d7b66a", strokeThickness: 1 }).setDepth(30).setVisible(false);
     const camera = this.cameras.main;
     camera.setBounds(-width * 0.45, -height * 0.45, width * 1.9, height * 1.9);
-    this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => { this.lastDrag = { x: pointer.x, y: pointer.y }; this.pointerStart = { x: pointer.x, y: pointer.y }; if (this.input.pointer1.isDown && this.input.pointer2.isDown) this.pinchDistance = Phaser.Math.Distance.Between(this.input.pointer1.x, this.input.pointer1.y, this.input.pointer2.x, this.input.pointer2.y); });
+    this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => { this.lastDrag = { x: pointer.x, y: pointer.y }; if (this.input.pointer1.isDown && this.input.pointer2.isDown) this.pinchDistance = Phaser.Math.Distance.Between(this.input.pointer1.x, this.input.pointer1.y, this.input.pointer2.x, this.input.pointer2.y); });
     this.input.on("pointermove", (pointer: Phaser.Input.Pointer) => {
       if (this.input.pointer1.isDown && this.input.pointer2.isDown) {
         const distance = Phaser.Math.Distance.Between(this.input.pointer1.x, this.input.pointer1.y, this.input.pointer2.x, this.input.pointer2.y);
@@ -155,86 +103,61 @@ PLATEAU", {
   }
 
   private showCityInfo(name: string, goods: string, x: number, y: number) {
-    this.cityInfo?.setText(name + "\
-" + goods).setPosition(Math.min(x + 22, this.scale.width - 150), Math.max(y - 48, 38)).setVisible(true);
+    this.cityInfo?.setText(name + "\n" + goods).setPosition(Math.min(x + 22, this.scale.width - 150), Math.max(y - 48, 38)).setVisible(true);
   }
 
-  setSelection(city: string | null, callback: (city: string) => void) {
-    this.selectedCity = city;
-    this.selectCity = callback;
+  setMapState(city: string | null, currentCity: string, travel: TravelState, callback: (city: string) => void) {
+    this.selectedCity = city; this.currentCity = currentCity; this.travel = travel; this.selectCity = callback;
     if (this.scene.isActive()) this.drawRoute();
   }
 
   private drawRoute() {
     if (!this.routeGraphics) return;
-    const width = this.scale.width;
-    const height = this.scale.height;
+    const width = this.scale.width, height = this.scale.height;
     this.routeGraphics.clear();
     this.markers.forEach((marker, index) => {
       const active = CITY_POINTS[index].name === this.selectedCity;
-      marker.setFillStyle(active ? 0xffe49a : 0xd7b66a);
-      marker.setScale(active ? 1.5 : 1);
-      const halo = marker.getData("halo") as Phaser.GameObjects.Arc | undefined;
-      halo?.setAlpha(active ? 0.35 : 0.12);
+      const current = CITY_POINTS[index].name === this.currentCity;
+      marker.setFillStyle(current ? 0x79d6a1 : active ? 0xffe49a : 0xd7b66a);
+      marker.setScale(active || current ? 1.45 : 1);
+      (marker.getData("halo") as Phaser.GameObjects.Arc | undefined)?.setAlpha(active || current ? 0.35 : 0.12);
     });
-    if (!this.selectedCity) {
-      this.boat?.setVisible(false);
+    const route = this.travel;
+    const origin = CITY_POINTS.find(city => city.name === (route?.from ?? this.currentCity));
+    const destination = CITY_POINTS.find(city => city.name === (route?.to ?? this.selectedCity));
+    if (!origin || !destination || origin.name === destination.name || !route) {
+      this.vehicle?.setVisible(false);
       return;
     }
-    const destination = CITY_POINTS.find((city) => city.name === this.selectedCity);
-    const origin = CITY_POINTS[0];
-    if (!destination || !this.boat) return;
-
-    this.routeGraphics.lineStyle(4, 0xf0cb72, 0.9);
-    this.routeGraphics.lineBetween(width * origin.x, height * origin.y, width * destination.x, height * destination.y);
-    this.routeGraphics.lineStyle(1, 0xffffff, 0.55);
-    this.routeGraphics.lineBetween(width * origin.x, height * origin.y, width * destination.x, height * destination.y);
-
-    this.boat.setPosition(width * origin.x, height * origin.y).setVisible(true);
-    this.tweens.killTweensOf(this.boat);
-    this.tweens.add({
-      targets: this.boat,
-      x: width * destination.x,
-      y: height * destination.y,
-      duration: 1500,
-      ease: "Sine.easeInOut",
-    });
+    const sx = width * origin.x, sy = height * origin.y, ex = width * destination.x, ey = height * destination.y;
+    const cx = (sx + ex) / 2 + (ey - sy) * 0.18, cy = (sy + ey) / 2 - (ex - sx) * 0.18;
+    this.routeGraphics.lineStyle(7, 0x2c2112, 0.6);
+    this.routeGraphics.beginPath(); this.routeGraphics.moveTo(sx, sy); this.routeGraphics.quadraticBezierTo(cx, cy, ex, ey); this.routeGraphics.strokePath();
+    this.routeGraphics.lineStyle(3, 0xf0cb72, 1);
+    this.routeGraphics.beginPath(); this.routeGraphics.moveTo(sx, sy); this.routeGraphics.quadraticBezierTo(cx, cy, ex, ey); this.routeGraphics.strokePath();
+    const t = Phaser.Math.Clamp(route.progress, 0, 1), inv = 1 - t;
+    const x = inv * inv * sx + 2 * inv * t * cx + t * t * ex;
+    const y = inv * inv * sy + 2 * inv * t * cy + t * t * ey;
+    const icon = route.mode === "boat" ? "🚢" : route.mode === "train" ? "🚆" : "🚚";
+    this.vehicle?.setText(icon).setPosition(x, y).setVisible(true);
   }
 }
 
-export default function PhaserWorldMap({ selectedCity, onSelectCity }: Props) {
+export default function PhaserWorldMap({ selectedCity, currentCity, travel, onSelectCity }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
   const gameRef = useRef<Phaser.Game | null>(null);
   const sceneRef = useRef<MyanmarMapScene | null>(null);
   const callbackRef = useRef(onSelectCity);
-
+  const stateRef = useRef({ selectedCity, currentCity, travel });
   useEffect(() => { callbackRef.current = onSelectCity; }, [onSelectCity]);
-
+  useEffect(() => { stateRef.current = { selectedCity, currentCity, travel }; sceneRef.current?.setMapState(selectedCity, currentCity, travel, city => callbackRef.current(city)); }, [selectedCity, currentCity, travel]);
   useEffect(() => {
     if (!hostRef.current) return;
-    const scene = new MyanmarMapScene(selectedCity, (city) => callbackRef.current(city));
+    const scene = new MyanmarMapScene(stateRef.current.selectedCity, stateRef.current.currentCity, stateRef.current.travel, city => callbackRef.current(city));
     sceneRef.current = scene;
-    const game = new Phaser.Game({
-      type: Phaser.AUTO,
-      parent: hostRef.current,
-      width: 900,
-      height: 540,
-      backgroundColor: "#10272b",
-      scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-      render: { antialias: true },
-      scene,
-    });
+    const game = new Phaser.Game({ type: Phaser.AUTO, parent: hostRef.current, width: 900, height: 540, backgroundColor: "#10272b", scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH }, render: { antialias: true }, scene });
     gameRef.current = game;
-        return () => {
-      game.destroy(true);
-      gameRef.current = null;
-      sceneRef.current = null;
-    };
+    return () => { game.destroy(true); gameRef.current = null; sceneRef.current = null; };
   }, []);
-
-  useEffect(() => {
-    sceneRef.current?.setSelection(selectedCity, (city) => callbackRef.current(city));
-  }, [selectedCity]);
-
-  return <div className="phaser-map" ref={hostRef} aria-label="Interactive map of Myanmar trading cities" />;
+  return <div className="phaser-map" ref={hostRef} aria-label="Interactive Myanmar trading map with live journey route" />;
 }
