@@ -133,6 +133,7 @@ internal fun missionFor(city:String)=when(city){"Yangon"->"အထည် ၁ ထ�
  Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){Button(onClick=buy){Text("ကုန်ဝယ်ရန်")};Button(onClick=sell){Text("ကုန်ရောင်းရန်")};OutlinedButton(onClick=back){Text("ပြန်")}}
  }
 }
+}
 @Composable private fun NativeCityScene(city:City, talk:()->Unit, market:()->Unit, depot:()->Unit, back:()->Unit){
  Column(Modifier.fillMaxSize().padding(14.dp).background(Color(0xFF2C1B10),RoundedCornerShape(12.dp)).padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
  Text(city.name+" · CITY DISTRICT",color=Color(0xFFFFD879),fontSize=22.sp,fontWeight=FontWeight.Bold)
