@@ -44,12 +44,15 @@ class CityCatalogTest {
   assertEquals(100_000L, withdrawn.cash)
   assertEquals(20_000L, withdrawn.deposit)
  }
- @Test fun missionRewardCanOnlyBeClaimedOnce() {
+ @Test fun missionRewardRequiresGoodsAndConsumesOneUnit() {
+  val noGoods = EconomyState(10_000L, 0L, 0, false)
+  assertEquals(noGoods, claimMissionReward(noGoods))
   val initial = EconomyState(10_000L, 0L, 1, false)
   val first = claimMissionReward(initial)
-  val second = claimMissionReward(first)
   assertEquals(35_000L, first.cash)
-  assertEquals(first, second)
+  assertEquals(0, first.inventory)
+  assertEquals(true, first.missionDone)
+  assertEquals(first, claimMissionReward(first))
  }
  @Test fun vehicleChoiceAndTravelAnimationUseSelectedVehicleAndProgress() {
   assertEquals("သင်္ဘော", vehicleForTravel("သင်္ဘော"))
