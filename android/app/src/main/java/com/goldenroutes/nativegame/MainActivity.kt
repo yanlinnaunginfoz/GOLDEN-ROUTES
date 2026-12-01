@@ -72,21 +72,21 @@ private fun writeSlot(
  if(bitmap!=null) Image(bitmap=bitmap,contentDescription=description,modifier=modifier,contentScale=ContentScale.Fit)
 }
 private fun cityArtwork(city:String)=when(city){
- "Yangon"->"myanmar_game_assets_v2/locations/01_yangon_port_shwedagon.webp"
- "Mandalay"->"myanmar_game_assets_v2/locations/02_mandalay_palace.webp"
- "Bagan"->"myanmar_game_assets_v2/locations/03_bagan_temples.webp"
- "Dawei"->"myanmar_game_assets_v2/locations/04_coastal_lighthouse_port.webp"
- "Mawlamyine"->"myanmar_game_assets_v2/locations/05_river_bridge_town.webp"
- "Taunggyi"->"myanmar_game_assets_v2/locations/06_hillside_market_town.webp"
- "Inle"->"myanmar_game_assets_v2/locations/07_riverside_trading_post.webp"
- "Sittwe"->"myanmar_game_assets_v2/locations/08_pagoda_hill_village.webp"
- else->"myanmar_game_assets_v2/locations/07_riverside_trading_post.webp"
+ "Yangon"->"myanmar_game_assets_hd_all16/locations/01_yangon_port_shwedagon.webp"
+ "Mandalay"->"myanmar_game_assets_hd_all16/locations/02_mandalay_palace.webp"
+ "Bagan"->"myanmar_game_assets_hd_all16/locations/03_bagan_temples.webp"
+ "Dawei"->"myanmar_game_assets_hd_all16/locations/04_coastal_lighthouse_port.webp"
+ "Mawlamyine"->"myanmar_game_assets_hd_all16/locations/05_river_bridge_town.webp"
+ "Taunggyi"->"myanmar_game_assets_hd_all16/locations/06_hillside_market_town.webp"
+ "Inle"->"myanmar_game_assets_hd_all16/locations/07_riverside_trading_post.webp"
+ "Sittwe"->"myanmar_game_assets_hd_all16/locations/08_pagoda_hill_village.webp"
+ else->"myanmar_game_assets_hd_all16/locations/07_riverside_trading_post.webp"
 }
 private fun npcArtwork(speaker:String)=when {
- speaker.contains("မေ") -> "myanmar_game_assets_v2/characters/09_woman_pink_traditional.webp"
- speaker.contains("သီရိ") || speaker.contains("စိုင်း") -> "myanmar_game_assets_v2/characters/11_adventurer_woman_scarf.webp"
- speaker.contains("ဦး") -> "myanmar_game_assets_v2/characters/12_elder_villager_man.webp"
- else -> "myanmar_game_assets_v2/characters/10_merchant_scholar_man.webp"
+ speaker.contains("မေ") -> "myanmar_game_assets_hd_all16/characters/09_woman_pink_traditional.webp"
+ speaker.contains("သီရိ") || speaker.contains("စိုင်း") -> "myanmar_game_assets_hd_all16/characters/11_adventurer_woman_scarf.webp"
+ speaker.contains("ဦး") -> "myanmar_game_assets_hd_all16/characters/12_elder_villager_man.webp"
+ else -> "myanmar_game_assets_hd_all16/characters/10_merchant_scholar_man.webp"
 }
 class MainActivity:ComponentActivity(){
  override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState)
@@ -188,7 +188,7 @@ internal fun missionFor(city:String)=when(city){"Yangon"->"အထည် ၁ ထ�
  val inventory=inventoryItems.values.sum()
  Column(Modifier.fillMaxSize().padding(18.dp).background(Color(0xFF3A2819),RoundedCornerShape(14.dp)).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
  Text(city.name+" · ကုန်သွယ်ရေးဈေး",color=Color(0xFFFFD879),fontSize=25.sp,fontWeight=FontWeight.Bold)
- AssetArt("myanmar_game_assets_v2/scenes/14_traditional_market_stall.webp",Modifier.fillMaxWidth().height(154.dp), "ရိုးရာဈေးဆိုင်")
+ AssetArt("myanmar_game_assets_hd_all16/scenes/14_traditional_market_stall.webp",Modifier.fillMaxWidth().height(154.dp), "ရိုးရာဈေးဆိုင်")
  Row(horizontalArrangement=Arrangement.spacedBy(14.dp),verticalAlignment=Alignment.CenterVertically){
  listOf("ဆန်","ပိုးထည်","လက်ဖက်").forEachIndexed{i,name->Column(Modifier.weight(1f).background(if(selectedGood==name)Color(0xFFFFE6B5) else Color(0xFFF0D7A2),RoundedCornerShape(10.dp)).padding(10.dp).pointerInput(name){detectTapGestures(onTap={selectedGood=name})},horizontalAlignment=Alignment.CenterHorizontally){
  Canvas(Modifier.size(70.dp)){when(i){0->for(k in 0..4)drawOval(Color(0xFFE8D6A2),topLeft=Offset(size.width*(.12f+k*.13f),size.height*.25f),size=androidx.compose.ui.geometry.Size(size.width*.2f,size.height*.5f));1->drawRect(Color(0xFF9A4B37),topLeft=Offset(size.width*.18f,size.height*.15f),size=androidx.compose.ui.geometry.Size(size.width*.64f,size.height*.7f));else->for(k in 0..3)drawOval(Color(0xFF477A45),topLeft=Offset(size.width*(.12f+k*.19f),size.height*.2f),size=androidx.compose.ui.geometry.Size(size.width*.22f,size.height*.62f))}}
@@ -215,10 +215,10 @@ internal fun missionFor(city:String)=when(city){"Yangon"->"အထည် ၁ ထ�
   verticalArrangement=Arrangement.spacedBy(5.dp),horizontalAlignment=Alignment.CenterHorizontally){
   Text(title,color=Color(0xFF4C2A14),fontSize=23.sp,fontWeight=FontWeight.Bold)
   val sceneArt=when {
-   title.contains("ဘဏ်")->"myanmar_game_assets_v2/scenes/13_bank_office_counter.webp"
-   title.contains("ဈေး") || title.contains("ဈေးကွက်")->"myanmar_game_assets_v2/scenes/14_traditional_market_stall.webp"
-   title.contains("ယာဉ်စခန်း")->"myanmar_game_assets_v2/scenes/16_oxcart_truck_warehouse.webp"
-   title.contains("ခရီး")->"myanmar_game_assets_v2/scenes/15_river_cargo_dock.webp"
+   title.contains("ဘဏ်")->"myanmar_game_assets_hd_all16/scenes/13_bank_office_counter.webp"
+   title.contains("ဈေး") || title.contains("ဈေးကွက်")->"myanmar_game_assets_hd_all16/scenes/14_traditional_market_stall.webp"
+   title.contains("ယာဉ်စခန်း")->"myanmar_game_assets_hd_all16/scenes/16_oxcart_truck_warehouse.webp"
+   title.contains("ခရီး")->"myanmar_game_assets_hd_all16/scenes/15_river_cargo_dock.webp"
    else->npcArtwork(speaker)
   }
   AssetArt(sceneArt,Modifier.fillMaxWidth().weight(1f).fillMaxHeight(),title+" scene")

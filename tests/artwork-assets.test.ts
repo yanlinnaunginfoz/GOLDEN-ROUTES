@@ -105,7 +105,7 @@ describe("eight-city world map and mobile navigation", () => {
     expect(map).toContain("camera.scrollY");
   });
 
-  it("uses a dedicated v2 location illustration for each selectable city", () => {
+  it("uses a dedicated HD location illustration for each selectable city", () => {
     const scene = read("src/game/CityScene.tsx");
     for (const asset of ["01_yangon_port_shwedagon.webp","02_mandalay_palace.webp","03_bagan_temples.webp","04_coastal_lighthouse_port.webp","05_river_bridge_town.webp","06_hillside_market_town.webp","07_riverside_trading_post.webp","08_pagoda_hill_village.webp"]) {
       expect(scene).toContain(asset);
@@ -138,7 +138,7 @@ describe("eight-city world map and mobile navigation", () => {
   });
 
 describe("Myanmar game asset pack integration", () => {
-  it("copies the complete v2 artwork pack into web and native runtime assets", () => {
+  it("copies the complete HD artwork pack into web and native runtime assets", () => {
     const files = [
       "characters/09_woman_pink_traditional.webp",
       "characters/10_merchant_scholar_man.webp",
@@ -158,8 +158,8 @@ describe("Myanmar game asset pack integration", () => {
       "scenes/16_oxcart_truck_warehouse.webp",
     ];
     for (const file of files) {
-      expect(existsSync(resolve(root, "public/assets/myanmar_game_assets_v2/" + file)), file).toBe(true);
-      expect(existsSync(resolve(root, "android/app/src/main/assets/myanmar_game_assets_v2/" + file)), file).toBe(true);
+      expect(existsSync(resolve(root, "public/assets/myanmar_game_assets_hd_all16/" + file)), file).toBe(true);
+      expect(existsSync(resolve(root, "android/app/src/main/assets/myanmar_game_assets_hd_all16/" + file)), file).toBe(true);
     }
     const scene = read("src/game/CityScene.tsx");
     expect(scene).toContain("01_yangon_port_shwedagon.webp");
