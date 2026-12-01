@@ -30,6 +30,9 @@ const cities = [
   { name: "Pathein", region: "Ayeyarwady Delta", specialty: "Rice • Umbrellas", description: "Delta goods and famous handmade umbrellas." },
   { name: "Taunggyi", region: "Shan Highlands", specialty: "Tea • Coffee", description: "Highland produce brings new opportunities." },
   { name: "Mawlamyine", region: "Southern Coast", specialty: "Seafood • Rubber", description: "A coastal market with southern trade goods." },
+  { name: "Dawei", region: "Tanintharyi Coast", specialty: "Cashew • Fishery", description: "A southern coastal port with regional produce." },
+  { name: "Sittwe", region: "Rakhine Coast", specialty: "Rice • Marine trade", description: "A western gateway for coastal commerce." },
+  { name: "Inle", region: "Shan Highlands", specialty: "Tomato • Handicrafts", description: "Floating gardens and highland craft markets." },
 ];
 function readProfile(slot = 1): Profile | null {
   const saved = recoverSaveCandidate<Profile>([localStorage.getItem(slotKey(slot)), slot === 1 ? localStorage.getItem(PROFILE_KEY) : null, localStorage.getItem(slotKey(slot) + "-backup")], (value): value is Profile => !!value && typeof value === "object" && !Array.isArray(value) && !!(value as Profile).market && Number.isFinite((value as Profile).market?.wallet) && ((value as Profile).market?.wallet ?? -1) >= 0);
