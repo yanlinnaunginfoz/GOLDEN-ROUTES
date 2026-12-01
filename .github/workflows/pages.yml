@@ -31,6 +31,9 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist/
+      # Allow the Actions artifact metadata API to index the uploaded Pages bundle.
+      - name: Wait for Pages artifact indexing
+        run: sleep 15
       - id: deployment
         uses: actions/deploy-pages@v4
 
