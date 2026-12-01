@@ -154,6 +154,7 @@ describe("events and transport quotes", () => {
     expect(marketEventMultiplier(event, { category: "Food" }, "Mandalay")).toBe(1.22);
     expect(marketEventMultiplier(event, { category: "Luxury" }, "Mandalay")).toBe(1);
   });
+  it("applies local market events in Dawei, Sittwe and Inle", () => { const agriculture={category:"Agriculture" as const};const food={category:"Food" as const};expect(marketEventMultiplier(marketEventForDay(6),agriculture,"Dawei")).toBe(1.2);expect(marketEventMultiplier(marketEventForDay(7),food,"Sittwe")).toBe(1.19);expect(marketEventMultiplier(marketEventForDay(8),agriculture,"Inle")).toBe(1.23);expect(marketEventMultiplier(marketEventForDay(6),agriculture,"Yangon")).toBe(1); });
   it("returns positive transport quotes with the selected mode capacity", () => {
     const quote = journeyQuote("Yangon", "Mandalay", "truck");
     expect(quote.km).toBeGreaterThan(0);
@@ -590,8 +591,10 @@ describe("average cost accounting and save migration", () => {
 });
 
 import { CITY_QUESTS, cityQuestProgress, cityQuestReady, claimCityQuest, cityReputationLevel, INITIAL_CITY_QUEST_STATE } from "../src/game/cityQuests";
+import { stopsForCity } from "../src/game/cityExplore";
 describe("city NPC quests and local reputation", () => {
- it("provides one distinct quest per city and valid objectives",()=>{expect(CITY_QUESTS).toHaveLength(6);expect(new Set(CITY_QUESTS.map(q=>q.id)).size).toBe(6);expect(CITY_QUESTS.every(q=>q.objective>0&&q.reward>0&&q.reputation>0)).toBe(true);});
+ it("provides one distinct quest per city and valid objectives",()=>{expect(CITY_QUESTS).toHaveLength(9);expect(new Set(CITY_QUESTS.map(q=>q.id)).size).toBe(9);expect(CITY_QUESTS.every(q=>q.objective>0&&q.reward>0&&q.reputation>0)).toBe(true);});
+ it("provides local discovery stops and a distinct quest for all eight core cities",()=>{const cities=["Yangon","Mandalay","Bagan","Taunggyi","Mawlamyine","Dawei","Sittwe","Inle"];expect(cities.every(city=>CITY_QUESTS.some(q=>q.city===city)&&stopsForCity(city).length>=2)).toBe(true);});
  it("progresses from city stop discovery and only becomes claimable at its objective",()=>{const q=CITY_QUESTS[0];const stops=["yangon-0"];expect(cityQuestProgress(q,stops)).toBe(1);expect(cityQuestReady(q,stops,INITIAL_CITY_QUEST_STATE)).toBe(false);expect(cityQuestReady(q,[...stops,"yangon-1"],INITIAL_CITY_QUEST_STATE)).toBe(true);});
  it("claims once, awards reputation and safely handles duplicate claims",()=>{const q=CITY_QUESTS[0];const explored=["yangon-0","yangon-1"];const claimed=claimCityQuest(q,INITIAL_CITY_QUEST_STATE,explored);expect(claimed.claimed).toContain(q.id);expect(claimed.reputation.Yangon).toBe(2);expect(claimCityQuest(q,claimed,explored)).toBe(claimed);expect(cityReputationLevel(8)).toBe("Community Champion");expect(cityReputationLevel(0)).toBe("Newcomer");});
 });

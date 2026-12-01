@@ -6,6 +6,9 @@ const EVENTS: MarketEvent[] = [
   { title: "Craftsmen's Week", description: "Traditional craft orders increase around the central trade towns.", category: "Handicrafts", city: "Bagan", multiplier: 1.2 },
   { title: "Port Supply Contract", description: "Machinery and equipment are in demand at the main port.", category: "Machinery", city: "Yangon", multiplier: 1.18 },
   { title: "Coastal Trade Fair", description: "Luxury and imported goods draw more attention along the southern coast.", category: "Luxury", city: "Mawlamyine", multiplier: 1.2 },
+  { title: "Dawei Cashew Buyers", description: "Agricultural buyers compete for southern harvest supplies.", category: "Agriculture", city: "Dawei", multiplier: 1.2 },
+  { title: "Sittwe Coastal Rice Orders", description: "Food wholesalers increase orders for coastal rice deliveries.", category: "Food", city: "Sittwe", multiplier: 1.19 },
+  { title: "Inle Lake Produce Fair", description: "Highland growers attract extra buyers for fresh produce.", category: "Agriculture", city: "Inle", multiplier: 1.23 },
   { title: "Quiet Market Day", description: "A calm trading day with no special demand changes.", category: "all", city: "all", multiplier: 1 }
 ];
 export function marketEventForDay(day: number): MarketEvent {

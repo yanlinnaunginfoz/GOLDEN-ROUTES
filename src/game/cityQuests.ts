@@ -5,7 +5,10 @@ export const CITY_QUESTS:CityQuest[]=[
 {id:"bagan-lacquer",city:"Bagan",npc:"Ko Min Thu",portrait:"🧑🏻‍🏺",title:"Lacquer Legacy",description:"Visit the local workshops and learn how lacquerware reaches distant markets.",objective:2,reward:700,reputation:2,hint:"Explore two stops in Bagan."},
 {id:"pathein-delta",city:"Pathein",npc:"Ma Su",portrait:"👩🏻‍🌾",title:"Delta Connections",description:"Build a connection with the delta's small producers.",objective:2,reward:700,reputation:2,hint:"Discover two local places in Pathein."},
 {id:"taunggyi-tea",city:"Taunggyi",npc:"U Sai",portrait:"🧔🏻",title:"Highland Harvest",description:"Visit the tea and coffee community to learn about their trade.",objective:2,reward:800,reputation:2,hint:"Explore two stops in Taunggyi."},
-{id:"mawlamyine-coast",city:"Mawlamyine",npc:"Ma Kyi",portrait:"👩🏻‍🦱",title:"Coastal Supply",description:"Help coastal merchants connect their local trade network.",objective:2,reward:750,reputation:2,hint:"Discover two local places in Mawlamyine."}
+{id:"mawlamyine-coast",city:"Mawlamyine",npc:"Ma Kyi",portrait:"👩🏻‍🦱",title:"Coastal Supply",description:"Help coastal merchants connect their local trade network.",objective:2,reward:750,reputation:2,hint:"Discover two local places in Mawlamyine."},
+{id:"dawei-cashew",city:"Dawei",npc:"Ko Htet",portrait:"🧑🏽‍🌾",title:"Southern Cashew Run",description:"Connect cashew growers with the town produce traders.",objective:2,reward:850,reputation:2,hint:"Discover two local places in Dawei."},
+{id:"sittwe-rice",city:"Sittwe",npc:"Ma Thida",portrait:"👩🏽‍🌾",title:"Bay of Bengal Buyers",description:"Help rice and seafood merchants prepare a coastal supply deal.",objective:2,reward:850,reputation:2,hint:"Discover two local places in Sittwe."},
+{id:"inle-floating",city:"Inle",npc:"U Paw",portrait:"🧑🏻‍🌾",title:"Floating Garden Trade",description:"Meet lake growers and craft sellers to build a highland supply network.",objective:2,reward:900,reputation:2,hint:"Discover two local places in Inle."}
 ];
 export type CityQuestState={claimed:string[]; reputation:Record<string,number>};
 export const INITIAL_CITY_QUEST_STATE:CityQuestState={claimed:[],reputation:{}};
