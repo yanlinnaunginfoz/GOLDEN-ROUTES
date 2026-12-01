@@ -66,7 +66,9 @@ class MainActivity:ComponentActivity(){
  var vehicle by remember { mutableStateOf("ကား") }
  var inventory by remember { mutableIntStateOf(0) }
  var missionDone by remember { mutableStateOf(false) }
- var inventoryItems by remember { mutableStateOf(mapOf<String,Int>()) }\n var missionProgress by remember { mutableStateOf(mapOf<String,Int>()) }\n var completedMissions by remember { mutableStateOf(setOf<String>()) }
+ var inventoryItems by remember { mutableStateOf(mapOf<String,Int>()) }
+ var missionProgress by remember { mutableStateOf(mapOf<String,Int>()) }
+ var completedMissions by remember { mutableStateOf(setOf<String>()) }
  var selected by remember { mutableStateOf(cities[0]) }; var current by remember { mutableStateOf(cities[0]) }
  var cash by remember { mutableLongStateOf(500000L) }; var deposit by remember { mutableLongStateOf(0L) }
  var zoom by remember { mutableFloatStateOf(1f) }; var pan by remember { mutableStateOf(Offset.Zero) }
