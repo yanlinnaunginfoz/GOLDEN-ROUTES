@@ -132,3 +132,36 @@ describe("eight-city world map and mobile navigation", () => {
     expect(activity).not.toContain("WebView");
     expect(activity).toContain("detectTransformGestures");
   });
+
+describe("Myanmar game asset pack integration", () => {
+  it("copies the complete v2 artwork pack into web and native runtime assets", () => {
+    const files = [
+      "characters/09_woman_pink_traditional.webp",
+      "characters/10_merchant_scholar_man.webp",
+      "characters/11_adventurer_woman_scarf.webp",
+      "characters/12_elder_villager_man.webp",
+      "locations/01_yangon_port_shwedagon.webp",
+      "locations/02_mandalay_palace.webp",
+      "locations/03_bagan_temples.webp",
+      "locations/04_coastal_lighthouse_port.webp",
+      "locations/05_river_bridge_town.webp",
+      "locations/06_hillside_market_town.webp",
+      "locations/07_riverside_trading_post.webp",
+      "locations/08_pagoda_hill_village.webp",
+      "scenes/13_bank_office_counter.webp",
+      "scenes/14_traditional_market_stall.webp",
+      "scenes/15_river_cargo_dock.webp",
+      "scenes/16_oxcart_truck_warehouse.webp",
+    ];
+    for (const file of files) {
+      expect(existsSync(resolve(root, "public/assets/myanmar_game_assets_v2/" + file)), file).toBe(true);
+      expect(existsSync(resolve(root, "android/app/src/main/assets/myanmar_game_assets_v2/" + file)), file).toBe(true);
+    }
+    const scene = read("src/game/CityScene.tsx");
+    expect(scene).toContain("01_yangon_port_shwedagon.webp");
+    expect(scene).toContain("10_merchant_scholar_man.webp");
+    const native = read("android/app/src/main/java/com/goldenroutes/nativegame/MainActivity.kt");
+    expect(native).toContain("14_traditional_market_stall.webp");
+    expect(native).toContain("13_bank_office_counter.webp");
+  });
+});
