@@ -123,6 +123,7 @@ class CityCatalogTest {
  }
 }
 
+
     @org.junit.Test
     fun cityRouteTravelDurationIsDistanceBased() {
         val yangon = cities.first { it.name == "Yangon" }
@@ -137,3 +138,5 @@ class CityCatalogTest {
         assertTrue(travelDurationMillis(yangon, taunggyi) > travelDurationMillis(mandalay, taunggyi))
         assertTrue(travelDurationMillis(yangon, taunggyi) in 4500L..12000L)
     }
+
+}

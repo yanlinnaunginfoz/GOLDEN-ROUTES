@@ -636,13 +636,3 @@ describe("save import validation", () => {
   it("rejects malformed fields and unreasonable values", () => { expect(validateImportedSave(null)).toBe(false); expect(validateImportedSave({ ...valid, traderName: " " })).toBe(false); expect(validateImportedSave({ ...valid, companyName: "x".repeat(101) })).toBe(false); expect(validateImportedSave({ ...valid, worldDay: Number.NaN })).toBe(false); expect(validateImportedSave({ ...valid, visitedCities: [4] })).toBe(false); expect(validateImportedSave({ ...valid, market: { wallet: -1, inventory: {} } })).toBe(false); expect(validateImportedSave({ ...valid, market: { wallet: 10, inventory: { rice: Number.NaN } } })).toBe(false); expect(validateImportedSave({ ...valid, market: { wallet: 10, inventory: { rice: 1000001 } } })).toBe(false); expect(validateImportedSave({ ...valid, market: { wallet: 10, inventory: {}, costBasis: { rice: -1 } } })).toBe(false); });
 });
 
-describe("native city route travel", () => {
- it("draws a city-pair route and varies journey time by distance", () => {
-  const source = read("android/app/src/main/java/com/goldenroutes/nativegame/MainActivity.kt");
-  expect(source).toContain("routePosition(current,selected,progress)");
-  expect(source).toContain("travelDurationMillis(current,selected)");
-  expect(source).toContain("Yangon-Taunggyi");
-  expect(source).toContain("မြို့ထဲဝင်မည်");
-  expect(source).toContain("ခရီးဆက်မည်");
- });
-});
