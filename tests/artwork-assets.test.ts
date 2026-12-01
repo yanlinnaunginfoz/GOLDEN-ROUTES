@@ -170,6 +170,10 @@ describe("Myanmar game asset pack integration", () => {
     expect(native).toContain("08_pagoda_hill_village.webp");
     expect(native).toContain("07_riverside_trading_post.webp");
     expect(native).toContain("ContentScale.Fit");
+    expect(native).toContain("scale:ContentScale=ContentScale.Fit");
+    expect(native).toContain('speaker+" portrait",ContentScale.Crop');
+    expect(read("src/style.css")).toContain("object-fit:contain");
+    expect(read("src/style.css")).toContain("aspect-ratio:16/9");
     expect(native).not.toContain("contentScale=ContentScale.Crop");
     expect(native).toContain("AssetArt(cityArtwork(city.name),Modifier.fillMaxWidth().weight(1f)");
     expect(native).toContain('title.contains("ဈေး")');

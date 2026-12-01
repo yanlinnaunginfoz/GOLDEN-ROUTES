@@ -252,7 +252,7 @@ input:focus{border-color:#e7c879}.full-button{width:100%;margin-top:16px}
 }
 
 /* City showcase scenes: stylized, responsive scenery panel for each destination. */
-.city-scene{height:230px;position:relative;overflow:hidden;border:1px solid #d7b66a55;margin:0 0 18px;background:linear-gradient(180deg,#6c9aa0,#d5b77b 72%,#6d8160);isolation:isolate}
+.city-scene{height:auto;min-height:220px;max-height:420px;aspect-ratio:16/9;position:relative;overflow:hidden;border:1px solid #d7b66a55;margin:0 0 18px;background:linear-gradient(180deg,#6c9aa0,#d5b77b 72%,#6d8160);isolation:isolate}
 .city-scene:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#fff1c522,transparent 70%),linear-gradient(90deg,#0b1c2455,transparent 45%,#0b1c2433)}
 .scene-sun{position:absolute;right:15%;top:18%;width:65px;height:65px;border-radius:50%;background:#f5d78c;box-shadow:0 0 42px #f5d78c55}
 .scene-hills{position:absolute;left:-8%;right:-8%;bottom:18%;height:65%;background:#536f5c;clip-path:polygon(0 80%,12% 55%,24% 70%,37% 35%,51% 65%,64% 28%,78% 62%,90% 40%,100% 75%,100% 100%,0 100%);opacity:.8}
@@ -284,7 +284,7 @@ input:focus{border-color:#e7c879}.full-button{width:100%;margin-top:16px}
 
 /* Replaceable six-city illustrated scene assets */
 .city-scene{position:relative;isolation:isolate;overflow:hidden;min-height:280px;aspect-ratio:16/9;border:1px solid #d7b66a55;background:#17333a}
-.city-scene-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.city-scene-art{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;background:#183b3a;z-index:-2}
 .city-scene-shade{position:absolute;inset:0;background:linear-gradient(180deg,#08182022 10%,#08182035 48%,#081820c9 100%);z-index:-1}
 .city-scene .scene-feature{position:absolute;left:5%;top:7%;display:flex;flex-direction:column;gap:6px;max-width:65%;padding:12px;background:#07151c99;border:1px solid #d7b66a55;color:#f4dfad}
 .city-scene .scene-feature span{font-size:24px}.city-scene .scene-feature strong{font:600 15px Cinzel,serif;letter-spacing:1px}.city-scene .scene-feature small{font-size:10px;color:#d0d8ce;line-height:1.5}
@@ -315,7 +315,7 @@ input:focus{border-color:#e7c879}.full-button{width:100%;margin-top:16px}
 .character-portrait{overflow:hidden;border-radius:50%}.character-portrait img{width:100%;height:100%;object-fit:cover;display:block}.city-dialogue-portrait{width:34px;height:34px;object-fit:cover;border-radius:50%;vertical-align:middle;border:1px solid #d7b66a;margin-right:6px}
 
 /* V2 artwork presentation: consistent portrait crops and responsive scene framing */
-.city-scene-art{object-fit:cover;object-position:center 48%;image-rendering:auto}
+.city-scene-art{object-fit:contain;object-position:center;background:#183b3a;image-rendering:auto}
 .city-scene-npc{width:clamp(64px,10vw,104px);max-width:18%;height:100%;min-height:76px}
 .city-scene-npc img{width:100%;height:calc(100% - 20px);object-fit:contain;object-position:center bottom;border-radius:8px 8px 2px 2px;background:#07151c44}
 .city-dialogue-portrait{width:42px;height:42px;object-fit:cover;object-position:center 24%;border-radius:50%;vertical-align:middle;border:2px solid #d7b66a;margin-right:8px}

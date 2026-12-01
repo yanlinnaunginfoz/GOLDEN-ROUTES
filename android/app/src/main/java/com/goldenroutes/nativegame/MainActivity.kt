@@ -66,10 +66,10 @@ private fun writeSlot(
  slotStore(context).save(index,SlotSnapshot(city,cash,deposit,inventory,missionDone,vehicle,
   System.currentTimeMillis(),inventoryItems,missionProgress,completedMissions))
 }
-@Composable private fun AssetArt(path:String, modifier:Modifier=Modifier, description:String="Game artwork") {
+@Composable private fun AssetArt(path:String, modifier:Modifier=Modifier, description:String="Game artwork", scale:ContentScale=ContentScale.Fit) {
  val context=LocalContext.current
  val bitmap=remember(path){runCatching{context.assets.open(path).use{BitmapFactory.decodeStream(it)?.asImageBitmap()}}.getOrNull()}
- if(bitmap!=null) Image(bitmap=bitmap,contentDescription=description,modifier=modifier,contentScale=ContentScale.Fit)
+ if(bitmap!=null) Image(bitmap=bitmap,contentDescription=description,modifier=modifier,contentScale=scale)
 }
 private fun cityArtwork(city:String)=when(city){
  "Yangon"->"myanmar_game_assets_hd_all16/locations/01_yangon_port_shwedagon.webp"
@@ -222,7 +222,7 @@ internal fun missionFor(city:String)=when(city){"Yangon"->"အထည် ၁ ထ�
    else->npcArtwork(speaker)
   }
   AssetArt(sceneArt,Modifier.fillMaxWidth().weight(1f).fillMaxHeight(),title+" scene")
-  AssetArt(npcArtwork(speaker),Modifier.size(54.dp).clip(CircleShape),speaker+" portrait")
+  AssetArt(npcArtwork(speaker),Modifier.size(54.dp).clip(CircleShape),speaker+" portrait",ContentScale.Crop)
   Text(speaker,color=Color(0xFF70451E),fontSize=16.sp,fontWeight=FontWeight.Bold)
   Text(description,color=Color(0xFF392310),fontSize=13.sp,maxLines=2)
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){
