@@ -155,6 +155,8 @@ export default function App() {
   }
   function chooseCity(city: string) {
     setSelectedCity(city);
+    // Clear the previous completed journey so the map cannot keep rendering an old route.
+    setTravelReport(null);
     if (profile) { const next = { ...profile, selectedCity: city, market, fleet, saveVersion: 10 }; persist(next, activeSlot); setProfile(next); }
   }
   function startJourney() {
