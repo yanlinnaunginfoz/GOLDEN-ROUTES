@@ -39,3 +39,30 @@ jobs:
           path: dist/
           retention-days: 14
 
+  android-native:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Run native Android unit tests
+        run: gradle -p android :app:testDebugUnitTest --no-daemon
+      - name: Build native Android debug APK
+        run: gradle -p android :app:assembleDebug --no-daemon
+      - name: Upload native Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-routes-native-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
