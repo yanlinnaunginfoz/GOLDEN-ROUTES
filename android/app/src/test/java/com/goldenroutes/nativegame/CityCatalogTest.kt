@@ -2,7 +2,7 @@ package com.goldenroutes.nativegame
 
 import org.junit.Test
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotEquals\nimport org.junit.Assert.assertTrue
 
 class CityCatalogTest {
  @Test fun eightCitiesAreConfigured() { assertEquals(8, cities.size) }
@@ -14,7 +14,7 @@ class CityCatalogTest {
   assertEquals(8, missions.toSet().size)
  }
  @Test fun saveSnapshotCarriesAllSlotFields() {
-  val slot = SlotSnapshot("Yangon", 120_000L, 45_000L, 3, true, "သင်္ဘော", 99L)
+  val slot = SlotSnapshot("Yangon", 120_000L, 45_000L, 3, true, "သင်္ဘော", 99L, mapOf("ဆန်" to 2, "ပိုးထည်" to 1), mapOf("Yangon" to 2, "Mandalay" to 1), setOf("Yangon"))
   assertEquals("Yangon", slot.city)
   assertEquals(120_000L, slot.cash)
   assertEquals(45_000L, slot.deposit)
