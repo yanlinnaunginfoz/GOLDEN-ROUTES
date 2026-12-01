@@ -27,7 +27,7 @@ const cities = [
   { name: "Yangon", region: "Lower Myanmar", specialty: "Port • Textiles", description: "Your starting trading hub and gateway to the sea." },
   { name: "Mandalay", region: "Central Myanmar", specialty: "Silk • Handicrafts", description: "A central market known for traditional crafts." },
   { name: "Bagan", region: "Dry Zone", specialty: "Lacquerware • Crafts", description: "Discover handcrafted goods and a historic trade town." },
-  { name: "Pathein", region: "Ayeyarwady Delta", specialty: "Rice • Umbrellas", description: "Delta goods and famous handmade umbrellas." },
+  { name: "Inle", region: "Shan Highlands", specialty: "Tomato • Handicrafts", description: "Floating gardens and highland craft markets." },
   { name: "Taunggyi", region: "Shan Highlands", specialty: "Tea • Coffee", description: "Highland produce brings new opportunities." },
   { name: "Mawlamyine", region: "Southern Coast", specialty: "Seafood • Rubber", description: "A coastal market with southern trade goods." },
   { name: "Dawei", region: "Tanintharyi Coast", specialty: "Cashew • Fishery", description: "A southern coastal port with regional produce." },
