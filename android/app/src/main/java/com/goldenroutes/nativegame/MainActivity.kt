@@ -1,0 +1,100 @@
+package com.goldenroutes.nativegame
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.*
+import kotlinx.coroutines.delay
+import kotlin.math.hypot
+
+private data class City(val name:String,val x:Float,val y:Float,val goods:String)
+private val cities = listOf(
+ City("Yangon",.37f,.78f,"Port • Textiles"), City("Mandalay",.55f,.35f,"Silk • Handicrafts"),
+ City("Bagan",.39f,.48f,"Lacquerware • Crafts"), City("Pathein",.22f,.70f,"Rice • Umbrellas"),
+ City("Taunggyi",.73f,.47f,"Tea • Coffee"), City("Mawlamyine",.63f,.88f,"Seafood • Rubber"),
+ City("Dawei",.55f,.94f,"Cashew • Fishery"), City("Sittwe",.15f,.51f,"Rice • Marine trade"),
+ City("Inle",.77f,.55f,"Tomato • Handicrafts")
+)
+class MainActivity:ComponentActivity(){
+ override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState)
+ window.decorView.systemUiVisibility=0x00000400 or 0x00000200 or 0x00000100 or 0x00001000
+ setContent { NativeGame() }}
+}
+@Composable private fun NativeGame(){
+ var screen by remember { mutableStateOf("menu") }
+ var selected by remember { mutableStateOf(cities[0]) }; var current by remember { mutableStateOf(cities[0]) }
+ var cash by remember { mutableLongStateOf(500000L) }; var deposit by remember { mutableLongStateOf(0L) }
+ var zoom by remember { mutableFloatStateOf(1f) }; var pan by remember { mutableStateOf(Offset.Zero) }
+ var travelling by remember { mutableStateOf(false) }; var progress by remember { mutableFloatStateOf(0f) }
+ LaunchedEffect(travelling){if(travelling){repeat(60){progress=(it+1)/60f;delay(35)};current=selected;travelling=false;screen="map"}}
+ MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFFE2B85F),background=Color(0xFF102A31),surface=Color(0xFF2B1A10))){
+ Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1B5964),Color(0xFF102A31))))){
+ Column(Modifier.fillMaxSize().padding(12.dp)){
+ Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
+ Text("GOLDEN ROUTES · MYANMAR TRADING ADVENTURE",color=Color(0xFFFFD879),fontWeight=FontWeight.Bold,fontSize=18.sp)
+ Text("ငွေ "+cash+" ကျပ်  ·  ဘဏ် "+deposit+" ကျပ်",color=Color(0xFFFFE8B0),fontSize=14.sp)}
+ Spacer(Modifier.height(8.dp))
+ when(screen){
+ "menu"->Column(Modifier.fillMaxSize(),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
+ Text("မြန်မာ့ကုန်သွယ်ရေးခရီးစဉ်",color=Color(0xFFFFD879),fontSize=30.sp,fontWeight=FontWeight.Bold)
+ Button(onClick={screen="map"}){Text("ဂိမ်းစတင်ရန်")}}
+ "map"->Row(Modifier.fillMaxSize(),horizontalArrangement=Arrangement.spacedBy(12.dp)){
+ Column(Modifier.weight(1f).fillMaxHeight()){
+ Text("လက်တစ်ချောင်းဖြင့် မြေပုံရွှေ့ပါ · လက်နှစ်ချောင်းဖြင့် ချဲ့/ချုံ့ပါ",color=Color(0xFFFFE8B0),fontSize=12.sp)
+ Canvas(Modifier.weight(1f).fillMaxWidth()
+ .pointerInput(Unit){detectTransformGestures{_,delta,scale,_->zoom=(zoom*scale).coerceIn(.8f,2.8f);pan+=delta}}
+ .pointerInput(zoom,pan){detectTapGestures{tap->
+ val local=(tap-Offset(size.width/2f,size.height/2f)-pan)/zoom+Offset(size.width/2f,size.height/2f)
+ cities.minByOrNull{hypot(local.x/size.width-it.x,local.y/size.height-it.y)}?.let{city->if(hypot(local.x/size.width-city.x,local.y/size.height-city.y)<.065f)selected=city}
+ }}){withTransform({translate(pan.x,pan.y);scale(zoom,zoom,Offset(size.width/2,size.height/2))}){
+ val w=size.width;val h=size.height
+ drawRect(Color(0xFF26798B))
+ val land=Path().apply{moveTo(w*.16f,h*.13f);lineTo(w*.43f,h*.08f);lineTo(w*.66f,h*.18f);lineTo(w*.82f,h*.37f);lineTo(w*.77f,h*.58f);lineTo(w*.68f,h*.72f);lineTo(w*.65f,h*.96f);lineTo(w*.52f,h*.91f);lineTo(w*.47f,h*.73f);lineTo(w*.31f,h*.83f);lineTo(w*.17f,h*.69f);lineTo(w*.11f,h*.42f);close()}
+ drawPath(land,Color(0xFF527B50));drawPath(land,Color(0xFFD5B36A),style=Stroke(4f))
+ drawLine(Color(0xFFFFD879),Offset(w*cities[0].x,h*cities[0].y),Offset(w*selected.x,h*selected.y),4f)
+ cities.forEach{c->val p=Offset(w*c.x,h*c.y);drawCircle(if(c==selected)Color(0xFFFFE7A0) else Color(0xFFD8B66A),if(c==selected)17f else 11f,p);drawCircle(Color(0xFF1B302D),if(c==selected)12f else 7f,p)}
+ if(travelling){val p=Offset(w*(current.x+(selected.x-current.x)*progress),h*(current.y+(selected.y-current.y)*progress));drawCircle(Color(0xFFFFF1B8),13f,p)}
+ }}
+ }
+ Column(Modifier.width(225.dp).fillMaxHeight().background(Color(0xFF2C1B10),RoundedCornerShape(12.dp)).padding(12.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
+ Text("DESTINATION",color=Color(0xFFE2B85F),fontWeight=FontWeight.Bold)
+ Text(selected.name,color=Color(0xFFFFE8B0),fontSize=23.sp,fontWeight=FontWeight.Bold);Text(selected.goods,color=Color(0xFFD8C39A))
+ Text("လက်ရှိမြို့ · "+current.name,color=Color.White,fontSize=12.sp)
+ Button(onClick={if(selected!=current&&cash>=5000){cash-=5000;travelling=true;screen="travel"}},enabled=selected!=current&&!travelling){Text("ယာဉ်ဖြင့် ခရီးထွက်ရန်")}
+ OutlinedButton(onClick={screen="city"}){Text("မြို့ထဲဝင်ရန်")};OutlinedButton(onClick={screen="market"}){Text("ဈေး")};OutlinedButton(onClick={screen="bank"}){Text("ဘဏ်")};OutlinedButton(onClick={screen="depot"}){Text("ယာဉ်စခန်း")}
+ OutlinedButton(onClick={screen="menu"}){Text("မီနူး")}
+ }}
+ "city"->Business("မြို့တွင်း · "+current.name,"မေသဇင် · ဒေသခံကုန်သည်","ဒေသထွက်ကုန်ဈေးနှုန်းနှင့် ခရီးစဉ်အကြံဉာဏ်များကို မေးမြန်းပါ။",{screen="dialogue"},{screen="market"},{screen="map"})
+ "dialogue"->Business("NPC စကားပြော","မေသဇင် · ကုန်သည်အကြံပေး","မင်္ဂလာပါ။ ဆန်နှင့် လက်ဖက်ဈေးနှုန်းကို နှိုင်းယှဉ်ပြီး ကုန်တင်ပို့မှုကို စီစဉ်ပါ။",{screen="market"},{screen="depot"},{screen="city"})
+ "market"->Business("ကုန်သွယ်ရေးဈေး","ဒေသထွက်ကုန်ပစ္စည်းများ","ဆန် · အထည် · လက်ဖက် · သစ်သား · ဆား · ပဲ",{if(cash>=10000)cash-=10000;screen="map"},{screen="city"},{screen="map"})
+ "bank"->Business("ကုန်သည်ဘဏ်","ဦးဘ · ဘဏ်မန်နေဂျာ","လက်ကျန် "+cash+" ကျပ် · အပ်ငွေ "+deposit+" ကျပ်",{val n=minOf(cash,50000L);cash-=n;deposit+=n},{val n=minOf(deposit,50000L);deposit-=n;cash+=n},{screen="map"})
+ "depot"->Business("ယာဉ်စခန်း","သီရိ · ခရီးစဉ်စီမံသူ","ကုန်းလမ်းကား · ကမ်းရိုးတန်းသင်္ဘော · လေကြောင်းခရီးစဉ်",{screen="map"},{screen="map"},{screen="map"})
+ "travel"->Business("ခရီးသွားနေသည်","ယာဉ်ခရီး animation",current.name+" မှ "+selected.name+" သို့ ခရီးစဉ် လုပ်ဆောင်နေသည်",{screen="map"},{screen="map"},{screen="map"})
+ }
+ }
+ }
+ }
+}
+@Composable private fun Business(title:String,speaker:String,description:String,primary:()->Unit,secondary:()->Unit,back:()->Unit){
+ Column(Modifier.fillMaxSize().padding(22.dp).background(Color(0xFFF1D8A6),RoundedCornerShape(14.dp)).padding(22.dp),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
+ Text(title,color=Color(0xFF4C2A14),fontSize=28.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(12.dp))
+ Text(speaker,color=Color(0xFF70451E),fontSize=20.sp,fontWeight=FontWeight.Bold);Text(description,color=Color(0xFF392310),fontSize=16.sp)
+ Spacer(Modifier.height(18.dp));Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
+ Button(onClick=primary){Text("ဆောင်ရွက်ရန်")};OutlinedButton(onClick=secondary){Text("နောက်တစ်ခု")};OutlinedButton(onClick=back){Text("ပြန်")}
+ }}
+}
