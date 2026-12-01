@@ -1,6 +1,7 @@
 package com.goldenroutes.nativegame
 
 import android.os.Bundle
+import android.view.View
 import android.graphics.BitmapFactory
 import android.content.Context
 import org.json.JSONObject
@@ -89,7 +90,7 @@ private fun npcArtwork(speaker:String)=when {
 }
 class MainActivity:ComponentActivity(){
  override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState)
- window.decorView.systemUiVisibility=0x00000400 or 0x00000200 or 0x00000100 or 0x00001000
+ window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
  setContent { NativeGame() }}
 }
 @Composable private fun NativeGame(){

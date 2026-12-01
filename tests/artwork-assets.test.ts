@@ -133,6 +133,8 @@ describe("eight-city world map and mobile navigation", () => {
     expect(activity).toContain("setContent");
     expect(activity).not.toContain("WebView");
     expect(activity).toContain("detectTransformGestures");
+    expect(activity).toContain("View.SYSTEM_UI_FLAG_FULLSCREEN");
+    expect(activity).toContain("View.SYSTEM_UI_FLAG_HIDE_NAVIGATION");
   });
 
 describe("Myanmar game asset pack integration", () => {
