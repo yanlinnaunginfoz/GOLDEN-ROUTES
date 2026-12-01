@@ -3,10 +3,10 @@ import { CITY_QUESTS, INITIAL_CITY_QUEST_STATE, cityQuestsFor, cityQuestProgress
 import { CITY_STOPS, stopsForCity } from "../src/game/cityExplore";
 
 describe("city exploration and reputation quests", () => {
-  it("provides three distinct local stops for each of six cities", () => {
-    expect(CITY_STOPS).toHaveLength(18);
-    expect(new Set(CITY_STOPS.map(stop => stop.id)).size).toBe(18);
-    for (const city of ["Yangon", "Mandalay", "Bagan", "Pathein", "Taunggyi", "Mawlamyine"]) expect(stopsForCity(city)).toHaveLength(3);
+  it("provides three distinct local stops for all nine trading cities", () => {
+    expect(CITY_STOPS).toHaveLength(27);
+    expect(new Set(CITY_STOPS.map(stop => stop.id)).size).toBe(27);
+    for (const city of ["Yangon", "Mandalay", "Bagan", "Pathein", "Taunggyi", "Mawlamyine", "Dawei", "Sittwe", "Inle"]) expect(stopsForCity(city)).toHaveLength(3);
   });
   it("progress is city-specific, deduplicated, and capped at the objective", () => {
     const quest = cityQuestsFor("Yangon")[0];
@@ -39,8 +39,8 @@ describe("city exploration and reputation quests", () => {
     expect(reputationAdjustedPurchasePrice(-1, 4)).toBe(0);
   });
   it("contains one quest per city and positive rewards", () => {
-    expect(CITY_QUESTS).toHaveLength(6);
-    expect(new Set(CITY_QUESTS.map(q => q.city)).size).toBe(6);
+    expect(CITY_QUESTS).toHaveLength(9);
+    expect(new Set(CITY_QUESTS.map(q => q.city)).size).toBe(9);
     expect(CITY_QUESTS.every(q => q.reward > 0 && q.objective > 0 && q.reputation > 0)).toBe(true);
   });
 });
