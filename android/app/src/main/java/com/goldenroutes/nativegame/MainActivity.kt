@@ -170,7 +170,7 @@ class MainActivity:ComponentActivity(){
  Text(selected.name,color=Color(0xFFFFE8B0),fontSize=23.sp,fontWeight=FontWeight.Bold);Text(selected.goods,color=Color(0xFFD8C39A))
  Text("လက်ရှိမြို့ · "+current.name,color=Color.White,fontSize=12.sp)
   Text("ကုန်လက်ကျန် · $inventory · Mission "+if(missionDone)"ပြီး" else "မပြီးသေး",color=Color(0xFFFFE8B0),fontSize=12.sp)
- Button(onClick={if(selected!=current&&cash>=5000){cash-=5000;progress=0f;travelling=true;screen="travel"}},enabled=selected!=current&&!travelling){Text("သွားမည် · ခရီးစတင်ရန်")}
+ Button(onClick={if(selected!=current&&cash>=5000){cash-=5000;progress=0f;travelling=true}},enabled=selected!=current&&!travelling){Text("သွားမည် · ခရီးစတင်ရန်")}
  OutlinedButton(onClick={screen="city"}){Text("မြို့ထဲဝင်ရန်")};OutlinedButton(onClick={screen="market"}){Text("ဈေး")};OutlinedButton(onClick={screen="bank"}){Text("ဘဏ်")};OutlinedButton(onClick={screen="depot"}){Text("ယာဉ်စခန်း")}
  OutlinedButton(onClick={screen="menu"}){Text("မီနူး")}
  }}
