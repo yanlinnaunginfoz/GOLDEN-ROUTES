@@ -13,6 +13,9 @@ const CITY_POINTS = [
   { name: "Pathein", x: 0.22, y: 0.70, goods: "Rice • Umbrellas" },
   { name: "Taunggyi", x: 0.73, y: 0.47, goods: "Tea • Coffee" },
   { name: "Mawlamyine", x: 0.63, y: 0.88, goods: "Seafood • Rubber" },
+  { name: "Dawei", x: 0.55, y: 0.94, goods: "Cashew • Fishery" },
+  { name: "Sittwe", x: 0.15, y: 0.51, goods: "Rice • Marine trade" },
+  { name: "Inle", x: 0.77, y: 0.55, goods: "Tomato • Handicrafts" },
 ];
 
 class MyanmarMapScene extends Phaser.Scene {
@@ -22,7 +25,7 @@ class MyanmarMapScene extends Phaser.Scene {
   private labels: Phaser.GameObjects.Text[] = [];
   private routeGraphics?: Phaser.GameObjects.Graphics;
   private boat?: Phaser.GameObjects.Text;
-  private cityInfo?: Phaser.GameObjects.Text;
+  private cityInfo?: Phaser.GameObjects.Text;\n  private lastDrag = { x: 0, y: 0 };\n  private pinchDistance = 0;
 
   constructor(initialCity: string | null, onSelect: (city: string) => void) {
     super("MyanmarMap");
@@ -108,7 +111,7 @@ class MyanmarMapScene extends Phaser.Scene {
       marker.setData("halo", halo);
       marker.on("pointerover", () => { marker.setScale(1.5); halo.setAlpha(0.35); this.showCityInfo(city.name, city.goods, x, y); });
       marker.on("pointerout", () => { marker.setScale(this.selectedCity === city.name ? 1.5 : 1); halo.setAlpha(this.selectedCity === city.name ? 0.35 : 0.12); this.cityInfo?.setVisible(false); });
-      marker.on("pointerdown", () => this.selectCity(city.name));
+      marker.on("pointerdown", (pointer: Phaser.Input.Pointer) => { this.lastDrag = { x: pointer.x, y: pointer.y }; });\n      marker.on("pointerup", (pointer: Phaser.Input.Pointer) => { if (Phaser.Math.Distance.Between(this.lastDrag.x, this.lastDrag.y, pointer.x, pointer.y) < 14) this.selectCity(city.name); });
 
       const label = this.add.text(x + 18, y - 13, city.name, {
         fontFamily: "Manrope, sans-serif", fontSize: "13px",
@@ -127,6 +130,21 @@ class MyanmarMapScene extends Phaser.Scene {
       backgroundColor: "#07151c", padding: { x: 9, y: 7 }, stroke: "#d7b66a", strokeThickness: 1,
     }).setDepth(10).setVisible(false);
 
+    const camera = this.cameras.main;
+    camera.setBounds(-width * 0.45, -height * 0.45, width * 1.9, height * 1.9);
+    this.input.on("pointerdown", (pointer: Phaser.Input.Pointer) => { this.lastDrag = { x: pointer.x, y: pointer.y }; if (this.input.pointer1.isDown && this.input.pointer2.isDown) this.pinchDistance = Phaser.Math.Distance.Between(this.input.pointer1.x, this.input.pointer1.y, this.input.pointer2.x, this.input.pointer2.y); });
+    this.input.on("pointermove", (pointer: Phaser.Input.Pointer) => {
+      if (this.input.pointer1.isDown && this.input.pointer2.isDown) {
+        const distance = Phaser.Math.Distance.Between(this.input.pointer1.x, this.input.pointer1.y, this.input.pointer2.x, this.input.pointer2.y);
+        if (this.pinchDistance > 0 && distance > 0) camera.setZoom(Phaser.Math.Clamp(camera.zoom * distance / this.pinchDistance, 0.8, 2.4));
+        this.pinchDistance = distance;
+      } else if (pointer.isDown && pointer.getDistance() > 8) {
+        camera.scrollX -= (pointer.x - this.lastDrag.x) / camera.zoom;
+        camera.scrollY -= (pointer.y - this.lastDrag.y) / camera.zoom;
+        this.lastDrag = { x: pointer.x, y: pointer.y };
+      }
+    });
+    this.input.on("pointerup", () => { this.pinchDistance = 0; });
     this.drawRoute();
     this.scale.on("resize", () => this.scene.restart());
   }
