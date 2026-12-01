@@ -522,7 +522,7 @@ export default function App() {
         <button className="back-button" onClick={() => setScreen("map")}>← WORLD MAP</button>
         <div className="eyebrow">PEOPLE OF THE GOLDEN ROUTES</div><h2>Character Codex</h2>
         <p className="intro market-intro">Meet the traders, guides, and rivals shaping your journey across the six market cities.</p>
-        <div className="character-grid">{GAME_CHARACTERS.map(character => <article className="character-card" key={character.id}><div className="character-portrait">{character.id === "player" ? avatar : character.portrait}</div><div className="eyebrow">{character.role}</div><h3>{character.id === "player" ? (profile?.traderName ?? "Your Trader") : character.name}</h3><p className="character-hometown">FROM {character.hometown.toUpperCase()}</p><strong>{character.personality}</strong><p>{character.biography}</p></article>)}</div>
+        <div className="character-grid">{GAME_CHARACTERS.map(character => <article className="character-card" key={character.id}><div className="character-portrait">{character.portraitAsset ? <img src={character.portraitAsset} alt={character.name} loading="lazy" /> : avatar}</div><div className="eyebrow">{character.role}</div><h3>{character.id === "player" ? (profile?.traderName ?? "Your Trader") : character.name}</h3><p className="character-hometown">FROM {character.hometown.toUpperCase()}</p><strong>{character.personality}</strong><p>{character.biography}</p></article>)}</div>
         <button className="secondary-button" onClick={() => setScreen("map")}>RETURN TO WORLD MAP</button>
       </section>}
       {screen === "rivals" && <section className="market-panel rivals-panel">

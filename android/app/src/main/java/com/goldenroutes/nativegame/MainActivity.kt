@@ -1,12 +1,14 @@
 package com.goldenroutes.nativegame
 
 import android.os.Bundle
+import android.graphics.BitmapFactory
 import android.content.Context
 import org.json.JSONObject
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
@@ -18,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
@@ -58,6 +62,26 @@ private fun writeSlot(
 ) {
  slotStore(context).save(index,SlotSnapshot(city,cash,deposit,inventory,missionDone,vehicle,
   System.currentTimeMillis(),inventoryItems,missionProgress,completedMissions))
+}
+@Composable private fun AssetArt(path:String, modifier:Modifier=Modifier, description:String="Game artwork") {
+ val context=LocalContext.current
+ val bitmap=remember(path){runCatching{context.assets.open(path).use{BitmapFactory.decodeStream(it)?.asImageBitmap()}}.getOrNull()}
+ if(bitmap!=null) Image(bitmap=bitmap,contentDescription=description,modifier=modifier,contentScale=ContentScale.Crop)
+}
+private fun cityArtwork(city:String)=when(city){
+ "Yangon"->"myanmar_game_assets_v2/locations/01_yangon_port_shwedagon.webp"
+ "Mandalay"->"myanmar_game_assets_v2/locations/02_mandalay_palace.webp"
+ "Bagan"->"myanmar_game_assets_v2/locations/03_bagan_temples.webp"
+ "Dawei","Mawlamyine"->"myanmar_game_assets_v2/locations/04_coastal_lighthouse_port.webp"
+ "Taunggyi"->"myanmar_game_assets_v2/locations/06_hillside_market_town.webp"
+ "Sittwe"->"myanmar_game_assets_v2/locations/08_pagoda_hill_village.webp"
+ else->"myanmar_game_assets_v2/locations/07_riverside_trading_post.webp"
+}
+private fun npcArtwork(speaker:String)=when {
+ speaker.contains("မေ") -> "myanmar_game_assets_v2/characters/09_woman_pink_traditional.webp"
+ speaker.contains("သီရိ") || speaker.contains("စိုင်း") -> "myanmar_game_assets_v2/characters/11_adventurer_woman_scarf.webp"
+ speaker.contains("ဦး") -> "myanmar_game_assets_v2/characters/12_elder_villager_man.webp"
+ else -> "myanmar_game_assets_v2/characters/10_merchant_scholar_man.webp"
 }
 class MainActivity:ComponentActivity(){
  override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState)
@@ -159,6 +183,7 @@ internal fun missionFor(city:String)=when(city){"Yangon"->"အထည် ၁ ထ�
  val inventory=inventoryItems.values.sum()
  Column(Modifier.fillMaxSize().padding(18.dp).background(Color(0xFF3A2819),RoundedCornerShape(14.dp)).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
  Text(city.name+" · ကုန်သွယ်ရေးဈေး",color=Color(0xFFFFD879),fontSize=25.sp,fontWeight=FontWeight.Bold)
+ AssetArt("myanmar_game_assets_v2/scenes/14_traditional_market_stall.webp",Modifier.fillMaxWidth().height(118.dp), "ရိုးရာဈေးဆိုင်")
  Row(horizontalArrangement=Arrangement.spacedBy(14.dp),verticalAlignment=Alignment.CenterVertically){
  listOf("ဆန်","ပိုးထည်","လက်ဖက်").forEachIndexed{i,name->Column(Modifier.weight(1f).background(if(selectedGood==name)Color(0xFFFFE6B5) else Color(0xFFF0D7A2),RoundedCornerShape(10.dp)).padding(10.dp).pointerInput(name){detectTapGestures(onTap={selectedGood=name})},horizontalAlignment=Alignment.CenterHorizontally){
  Canvas(Modifier.size(70.dp)){when(i){0->for(k in 0..4)drawOval(Color(0xFFE8D6A2),topLeft=Offset(size.width*(.12f+k*.13f),size.height*.25f),size=androidx.compose.ui.geometry.Size(size.width*.2f,size.height*.5f));1->drawRect(Color(0xFF9A4B37),topLeft=Offset(size.width*.18f,size.height*.15f),size=androidx.compose.ui.geometry.Size(size.width*.64f,size.height*.7f));else->for(k in 0..3)drawOval(Color(0xFF477A45),topLeft=Offset(size.width*(.12f+k*.19f),size.height*.2f),size=androidx.compose.ui.geometry.Size(size.width*.22f,size.height*.62f))}}
@@ -172,6 +197,7 @@ internal fun missionFor(city:String)=when(city){"Yangon"->"အထည် ၁ ထ�
 @Composable private fun NativeCityScene(city:City, talk:()->Unit, market:()->Unit, depot:()->Unit, back:()->Unit){
  Column(Modifier.fillMaxSize().padding(14.dp).background(Color(0xFF2C1B10),RoundedCornerShape(12.dp)).padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
  Text(city.name+" · CITY DISTRICT",color=Color(0xFFFFD879),fontSize=22.sp,fontWeight=FontWeight.Bold)
+ AssetArt(cityArtwork(city.name),Modifier.fillMaxWidth().height(150.dp),city.name+" မြို့နောက်ခံ")
  Canvas(Modifier.fillMaxWidth().weight(1f)){
  val w=size.width;val h=size.height
  val palette=when(city.name){"Bagan"->listOf(Color(0xFFDBA96E),Color(0xFFB86C42));"Inle"->listOf(Color(0xFF4C8C9A),Color(0xFF7D9C5C));"Taunggyi"->listOf(Color(0xFF9CB7A0),Color(0xFF587D68));"Sittwe","Dawei","Mawlamyine"->listOf(Color(0xFF63A9B7),Color(0xFF4D806B));else->listOf(Color(0xFF8FC3D0),Color(0xFF6B9367))}
@@ -188,6 +214,8 @@ internal fun missionFor(city:String)=when(city){"Yangon"->"အထည် ၁ ထ�
 @Composable private fun Business(title:String,speaker:String,description:String,primary:()->Unit,secondary:()->Unit,back:()->Unit){
  Column(Modifier.fillMaxSize().padding(22.dp).background(Color(0xFFF1D8A6),RoundedCornerShape(14.dp)).padding(22.dp),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
  Text(title,color=Color(0xFF4C2A14),fontSize=28.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(8.dp))
+ val sceneArt=when { title.contains("ဘဏ်")->"myanmar_game_assets_v2/scenes/13_bank_office_counter.webp"; title.contains("ယာဉ်စခန်း")->"myanmar_game_assets_v2/scenes/16_oxcart_truck_warehouse.webp"; title.contains("ခရီး")->"myanmar_game_assets_v2/scenes/15_river_cargo_dock.webp"; else->npcArtwork(speaker) }
+ AssetArt(sceneArt,Modifier.size(width=180.dp,height=116.dp),speaker+" ပုံ")
  Canvas(Modifier.size(width=94.dp,height=102.dp)){drawCircle(Color(0xFFB66D3C),radius=size.minDimension*.47f,center=Offset(size.width/2,size.height*.38f));drawCircle(Color(0xFFEDC18A),radius=size.minDimension*.29f,center=Offset(size.width/2,size.height*.34f));drawOval(Color(0xFF3D2520),topLeft=Offset(size.width*.20f,size.height*.62f),size=androidx.compose.ui.geometry.Size(size.width*.60f,size.height*.40f));drawOval(Color(0xFF29201D),topLeft=Offset(size.width*.34f,size.height*.12f),size=androidx.compose.ui.geometry.Size(size.width*.32f,size.height*.22f))}
  Text(speaker,color=Color(0xFF70451E),fontSize=20.sp,fontWeight=FontWeight.Bold);Text(description,color=Color(0xFF392310),fontSize=16.sp)
  Spacer(Modifier.height(18.dp));Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
