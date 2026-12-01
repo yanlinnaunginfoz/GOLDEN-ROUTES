@@ -28,14 +28,37 @@ class CityCatalogTest {
   assertEquals(mapOf("Yangon" to 2, "Mandalay" to 1), slot.missionProgress)
   assertEquals(setOf("Yangon"), slot.completedMissions)
  }
- @Test fun saveSlotCodecRoundTripsEveryGameField() {
+ @Test fun saveSlotCodecRoundTripsEveryGameFieldIncludingBankAndVehicle() {
   val original = SlotSnapshot("Mawlamyine", 987_654L, 123_456L, 4, true, "သင်္ဘော", 123L,
-   mapOf("ဆန်" to 2, "ပိုးထည်; အနီ" to 2),
+   mapOf("ဆန်" to 2, "ပိုးထည်" to 1, "လက်ဖက်" to 1),
    mapOf("Yangon" to 1, "Mandalay" to 3), setOf("Yangon", "Taunggyi"))
   assertEquals(original, SlotSnapshotCodec.decode(SlotSnapshotCodec.encode(original)))
  }
+ @Test fun threeSlotsStayIsolatedAndContinueRestoresMostRecentlySavedSlot() {
+  val backing=mutableMapOf<Int,String>()
+  val store=SlotSnapshotStore(readRaw={backing[it]},writeRaw={index,raw->backing[index]=raw})
+  val slot1=SlotSnapshot("Yangon",100_000L,20_000L,2,false,"ကား",100L,mapOf("ဆန်" to 2),mapOf("Yangon" to 1),emptySet())
+  val slot2=SlotSnapshot("Mandalay",200_000L,40_000L,1,true,"သင်္ဘော",200L,mapOf("ပိုးထည်" to 1),mapOf("Mandalay" to 2),setOf("Mandalay"))
+  val slot3=SlotSnapshot("Inle",300_000L,60_000L,3,false,"ကား",300L,mapOf("လက်ဖက်" to 3),mapOf("Inle" to 3),emptySet())
+  store.save(1,slot1);store.save(2,slot2);store.save(3,slot3)
+  assertEquals(slot1,store.load(1))
+  assertEquals(slot2,store.load(2))
+  assertEquals(slot3,store.load(3))
+  assertEquals(3,store.latest()?.first)
+  assertEquals(slot3,store.latest()?.second)
+  store.save(2,slot2.copy(cash=250_000L,updated=400L))
+  assertEquals(2,store.latest()?.first)
+  assertEquals(250_000L,store.latest()?.second?.cash)
+  assertEquals(slot1,store.load(1))
+  assertEquals(slot3,store.load(3))
+ }
+ @Test fun invalidSlotIndexesAreRejected() {
+  val store=SlotSnapshotStore({null},{_,_->})
+  assertTrue(runCatching { store.load(0) }.isFailure)
+  assertTrue(runCatching { store.save(4,SlotSnapshot("Yangon",1,0,0,false,"ကား",1)) }.isFailure)
+ }
  @Test fun saveSlotCodecReadsLegacySevenFieldSnapshot() {
-  val restored = SlotSnapshotCodec.decode("Yangon|500000|10000|2|false|%E1%80%80%E1%80%AC%E1%80%B8|99")
+  val restored = SlotSnapshotCodec.decode("Yangon|500000|10000|2|false|%E1%80%80%E1%80%B0|99")
   assertTrue(restored != null)
   assertEquals(emptyMap<String, Int>(), restored?.inventoryItems)
   assertEquals(emptyMap<String, Int>(), restored?.missionProgress)
@@ -48,12 +71,25 @@ class CityCatalogTest {
   assertEquals(54_000L, sold.cash)
   assertEquals(0, sold.inventory)
  }
+ @Test fun buyingAndSellingPreservesTheChosenInventoryItemType() {
+  val bought=buyInventoryItem(50_000L,emptyMap(),"ပိုးထည်")
+  assertEquals(40_000L,bought.cash)
+  assertEquals(mapOf("ပိုးထည်" to 1),bought.inventoryItems)
+  val tea=buyInventoryItem(bought.cash,bought.inventoryItems,"လက်ဖက်")
+  assertEquals(mapOf("ပိုးထည်" to 1,"လက်ဖက်" to 1),tea.inventoryItems)
+  val sold=sellInventoryItem(tea.cash,tea.inventoryItems,"ပိုးထည်")
+  assertEquals(54_000L,sold.cash)
+  assertEquals(mapOf("လက်ဖက်" to 1),sold.inventoryItems)
+  assertEquals(1,sold.inventory)
+ }
  @Test fun marketRejectsUnaffordableBuyAndEmptySell() {
   val poor = EconomyState(5_000L, 0L, 0, false)
   assertEquals(poor, buyGoods(poor))
   assertEquals(poor, sellGoods(poor))
+  assertEquals(5_000L,buyInventoryItem(5_000L,emptyMap(),"ဆန်").cash)
+  assertEquals(emptyMap<String,Int>(),sellInventoryItem(5_000L,emptyMap(),"ဆန်").inventoryItems)
  }
- @Test fun bankDepositAndWithdrawPreserveTotalFunds() {
+ @Test fun bankDepositAndWithdrawPreserveTotalFundsAndSavedBalances() {
   val initial = EconomyState(100_000L, 20_000L, 2, false)
   val deposited = depositFunds(initial)
   assertEquals(50_000L, deposited.cash)
@@ -61,6 +97,10 @@ class CityCatalogTest {
   val withdrawn = withdrawFunds(deposited)
   assertEquals(100_000L, withdrawn.cash)
   assertEquals(20_000L, withdrawn.deposit)
+  val saved=SlotSnapshotCodec.decode(SlotSnapshotCodec.encode(
+   SlotSnapshot("Yangon",withdrawn.cash,withdrawn.deposit,2,false,"ကား",500L,mapOf("ဆန်" to 2),emptyMap(),emptySet())))
+  assertEquals(100_000L,saved?.cash)
+  assertEquals(20_000L,saved?.deposit)
  }
  @Test fun missionRewardRequiresGoodsAndConsumesOneUnit() {
   val noGoods = EconomyState(10_000L, 0L, 0, false)
@@ -75,6 +115,9 @@ class CityCatalogTest {
  @Test fun vehicleChoiceAndTravelAnimationUseSelectedVehicleAndProgress() {
   assertEquals("သင်္ဘော", vehicleForTravel("သင်္ဘော"))
   assertEquals("ကား", vehicleForTravel("ကား"))
+  val saved=SlotSnapshotCodec.decode(SlotSnapshotCodec.encode(
+   SlotSnapshot("Mandalay",50_000L,30_000L,0,false,"သင်္ဘော",50L,emptyMap(),emptyMap(),emptySet())))
+  assertEquals("သင်္ဘော",saved?.vehicle)
   assertEquals(0.5f to 0.5f, travelPosition(0f, 0f, 1f, 1f, 0.5f))
   assertNotEquals(0f to 0f, travelPosition(0f, 0f, 1f, 1f, 0.5f))
  }

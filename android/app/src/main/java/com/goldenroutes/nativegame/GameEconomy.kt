@@ -95,3 +95,51 @@ internal object SlotSnapshotCodec {
         )
     }.getOrNull()
 }
+
+
+internal data class ItemTradeResult(val cash: Long, val inventoryItems: Map<String, Int>) {
+    val inventory: Int get() = inventoryItems.values.sum()
+}
+
+internal fun buyInventoryItem(
+    cash: Long,
+    inventoryItems: Map<String, Int>,
+    item: String,
+    price: Long = 10_000L
+): ItemTradeResult =
+    if (item.isNotBlank() && price > 0L && cash >= price) {
+        ItemTradeResult(cash - price, inventoryItems + (item to ((inventoryItems[item] ?: 0) + 1)))
+    } else ItemTradeResult(cash, inventoryItems)
+
+internal fun sellInventoryItem(
+    cash: Long,
+    inventoryItems: Map<String, Int>,
+    item: String,
+    price: Long = 14_000L
+): ItemTradeResult {
+    val count = inventoryItems[item] ?: 0
+    if (item.isBlank() || price <= 0L || count <= 0) return ItemTradeResult(cash, inventoryItems)
+    val remaining = count - 1
+    val updated = if (remaining == 0) inventoryItems - item else inventoryItems + (item to remaining)
+    return ItemTradeResult(cash + price, updated)
+}
+
+/** SharedPreferences-backed through callbacks in the app and in-memory in unit tests. */
+internal class SlotSnapshotStore(
+    private val readRaw: (Int) -> String?,
+    private val writeRaw: (Int, String) -> Unit
+) {
+    fun save(index: Int, snapshot: SlotSnapshot) {
+        require(index in 1..3) { "Save slot must be between 1 and 3" }
+        writeRaw(index, SlotSnapshotCodec.encode(snapshot))
+    }
+
+    fun load(index: Int): SlotSnapshot? {
+        require(index in 1..3) { "Save slot must be between 1 and 3" }
+        return readRaw(index)?.let(SlotSnapshotCodec::decode)
+    }
+
+    fun latest(): Pair<Int, SlotSnapshot>? =
+        (1..3).mapNotNull { index -> load(index)?.let { index to it } }
+            .maxByOrNull { it.second.updated }
+}

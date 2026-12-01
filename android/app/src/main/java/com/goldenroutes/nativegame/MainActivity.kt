@@ -34,11 +34,18 @@ internal val cities = listOf(
  City("Dawei",.55f,.94f,"Cashew • Fishery"), City("Sittwe",.15f,.51f,"Rice • Marine trade"),
  City("Inle",.77f,.55f,"Tomato • Handicrafts")
 )
+private fun slotStore(context:Context):SlotSnapshotStore {
+ val prefs=context.getSharedPreferences("golden_routes_slots",Context.MODE_PRIVATE)
+ return SlotSnapshotStore(
+  readRaw={index->prefs.getString("slot_$index",null)},
+  writeRaw={index,raw->prefs.edit().putString("slot_$index",raw).apply()}
+ )
+}
 private fun readSlot(context:Context,index:Int):SlotSnapshot? {
  val raw=context.getSharedPreferences("golden_routes_slots",Context.MODE_PRIVATE)
   .getString("slot_$index",null) ?: return null
  return SlotSnapshotCodec.decode(raw) ?: runCatching {
-  val j=org.json.JSONObject(raw)
+  val j=JSONObject(raw)
   SlotSnapshot(j.getString("city"),j.getLong("cash"),j.getLong("deposit"),
    j.optInt("inventory",0),j.optBoolean("missionDone",false),
    j.optString("vehicle","ကား"),j.getLong("updated"))
@@ -49,10 +56,23 @@ private fun writeSlot(
  missionDone:Boolean,vehicle:String,inventoryItems:Map<String,Int>,
  missionProgress:Map<String,Int>,completedMissions:Set<String>
 ) {
- val snapshot=SlotSnapshot(city,cash,deposit,inventory,missionDone,vehicle,
-  System.currentTimeMillis(),inventoryItems,missionProgress,completedMissions)
- context.getSharedPreferences("golden_routes_slots",Context.MODE_PRIVATE).edit()
-  .putString("slot_$index",SlotSnapshotCodec.encode(snapshot)).apply()
+ slotStore(context).save(index,SlotSnapshot(city,cash,deposit,inventory,missionDone,vehicle,
+  System.currentTimeMillis(),inventoryItems,missionProgress,completedMissions))
+}
+private fun restoreSlot(slot:SlotSnapshot) {
+ // Legacy saves only had an aggregate count; restore it as rice to keep totals consistent.
+ val restoredItems=if(slot.inventoryItems.isEmpty() && slot.inventory>0)
+  mapOf("ဆန်" to slot.inventory) else slot.inventoryItems
+ current=cities.firstOrNull{it.name==slot.city}?:cities[0]
+ selected=current
+ cash=slot.cash
+ deposit=slot.deposit
+ inventoryItems=restoredItems
+ inventory=restoredItems.values.sum()
+ missionDone=current.name in slot.completedMissions || slot.missionDone
+ vehicle=slot.vehicle
+ missionProgress=slot.missionProgress
+ completedMissions=slot.completedMissions
 }
 class MainActivity:ComponentActivity(){
  override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState)
@@ -87,10 +107,10 @@ class MainActivity:ComponentActivity(){
  Text("Save Slots · ခရီးစဉ် ၃ ခု",color=Color(0xFFFFE8B0))
  Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){(1..3).forEach{idx->
  val slot=readSlot(context,idx)
- Card(onClick={activeSlot=idx;if(slot==null){current=cities[0];selected=current;cash=500000L;deposit=0L;inventory=0;missionDone=false;inventoryItems=emptyMap();missionProgress=emptyMap();completedMissions=emptySet()}else{current=cities.firstOrNull{it.name==slot.city}?:cities[0];selected=current;cash=slot.cash;deposit=slot.deposit;inventory=slot.inventory;missionDone=slot.missionDone;vehicle=slot.vehicle;inventoryItems=slot.inventoryItems;missionProgress=slot.missionProgress;completedMissions=slot.completedMissions};screen="map"},colors=CardDefaults.cardColors(containerColor=Color(0xFF50351F))){
+ Card(onClick={activeSlot=idx;if(slot==null){current=cities[0];selected=current;cash=500000L;deposit=0L;inventory=0;missionDone=false;vehicle="ကား";inventoryItems=emptyMap();missionProgress=emptyMap();completedMissions=emptySet()}else{restoreSlot(slot)};screen="map"},colors=CardDefaults.cardColors(containerColor=Color(0xFF50351F))){
  Column(Modifier.width(165.dp).padding(12.dp)){Text("SLOT $idx",color=Color(0xFFFFD879));Text(slot?.let{it.city+" · "+it.cash+" ကျပ်"}?:"အသစ်စတင်ရန်",color=Color.White)}
  }}}
- Button(onClick={val slot=(1..3).mapNotNull{idx->readSlot(context,idx)?.let{idx to it}}.maxByOrNull{it.second.updated};if(slot!=null){activeSlot=slot.first;current=cities.firstOrNull{it.name==slot.second.city}?:cities[0];selected=current;cash=slot.second.cash;deposit=slot.second.deposit;inventory=slot.second.inventory;missionDone=slot.second.missionDone;vehicle=slot.second.vehicle;inventoryItems=slot.second.inventoryItems;missionProgress=slot.second.missionProgress;completedMissions=slot.second.completedMissions;screen="map"}}){Text("Continue")}
+ Button(onClick={val slot=slotStore(context).latest();if(slot!=null){activeSlot=slot.first;restoreSlot(slot.second);screen="map"}}){Text("Continue")}
 }
  "map"->Row(Modifier.fillMaxSize(),horizontalArrangement=Arrangement.spacedBy(12.dp)){
  Column(Modifier.weight(1f).fillMaxHeight()){
@@ -121,8 +141,8 @@ class MainActivity:ComponentActivity(){
  OutlinedButton(onClick={screen="menu"}){Text("မီနူး")}
  }}
  "city"->NativeCityScene(current,{screen="dialogue"},{screen="market"},{screen="depot"},{screen="map"})
- "dialogue"->Business("မြို့ခံကုန်သည်",npcFor(current.name)+" · ဒေသခံကုန်သည်",npcLine(current.name)+"\nတာဝန်: "+missionFor(current.name),{screen="market"},{missionDone=current.name in completedMissions;val previousInventory=inventory;val e=claimMissionReward(EconomyState(cash,deposit,inventory,missionDone));cash=e.cash;inventory=e.inventory;missionDone=e.missionDone;if(e.inventory<previousInventory){val count=((inventoryItems["ဆန်"]?:0)-1).coerceAtLeast(0);inventoryItems=if(count==0)inventoryItems-"ဆန်" else inventoryItems+("ဆန်" to count)};if(e.missionDone){completedMissions=completedMissions+current.name;missionProgress=missionProgress+(current.name to 1)};screen="city"},{screen="city"})
- "market"->ProductMarket(current,inventory,cash,{val e=buyGoods(EconomyState(cash,deposit,inventory,missionDone));cash=e.cash;inventory=e.inventory;if(e.inventory>inventory){inventoryItems=inventoryItems+("ဆန်" to ((inventoryItems["ဆန်"]?:0)+1));missionProgress=missionProgress+(current.name to ((missionProgress[current.name]?:0)+1))}},{val e=sellGoods(EconomyState(cash,deposit,inventory,missionDone));cash=e.cash;inventory=e.inventory;if(e.inventory<inventory){val count=((inventoryItems["ဆန်"]?:0)-1).coerceAtLeast(0);inventoryItems=if(count==0)inventoryItems-"ဆန်" else inventoryItems+("ဆန်" to count)}},{screen="city"})
+ "dialogue"->Business("မြို့ခံကုန်သည်",npcFor(current.name)+" · ဒေသခံကုန်သည်",npcLine(current.name)+"\nတာဝန်: "+missionFor(current.name),{screen="market"},{missionDone=current.name in completedMissions;val previousInventory=inventory;val e=claimMissionReward(EconomyState(cash,deposit,inventory,missionDone));cash=e.cash;inventory=e.inventory;missionDone=e.missionDone;if(e.inventory<previousInventory){val itemToConsume=inventoryItems.entries.firstOrNull{it.value>0}?.key;if(itemToConsume!=null){val count=inventoryItems.getValue(itemToConsume)-1;inventoryItems=if(count==0)inventoryItems-itemToConsume else inventoryItems+(itemToConsume to count)}};if(e.missionDone){completedMissions=completedMissions+current.name;missionProgress=missionProgress+(current.name to 1)};screen="city"},{screen="city"})
+ "market"->ProductMarket(current,inventoryItems,cash,{item->val e=buyInventoryItem(cash,inventoryItems,item);cash=e.cash;inventoryItems=e.inventoryItems;inventory=e.inventory;if(e.cash<cash+10_000L)missionProgress=missionProgress+(current.name to ((missionProgress[current.name]?:0)+1))},{item->val e=sellInventoryItem(cash,inventoryItems,item);cash=e.cash;inventoryItems=e.inventoryItems;inventory=e.inventory},{screen="city"})
  "bank"->Business("ကုန်သည်ဘဏ်","ဦးဘ · ဘဏ်မန်နေဂျာ","လက်ကျန် "+cash+" ကျပ် · အပ်ငွေ "+deposit+" ကျပ်",{val e=depositFunds(EconomyState(cash,deposit,inventory,missionDone));cash=e.cash;deposit=e.deposit},{val e=withdrawFunds(EconomyState(cash,deposit,inventory,missionDone));cash=e.cash;deposit=e.deposit},{screen="map"})
  "depot"->Business("ယာဉ်စခန်း","သီရိ · ခရီးစဉ်စီမံသူ","ရွေးချယ်ထားသော ယာဉ်: "+vehicle,{vehicle="ကား";screen="city"},{vehicle="သင်္ဘော";screen="city"},{screen="city"})
  "travel"->Business("ခရီးသွားနေသည်","ယာဉ်ခရီး animation",current.name+" မှ "+selected.name+" သို့ ခရီးစဉ် လုပ်ဆောင်နေသည်",{screen="map"},{screen="map"},{screen="map"})
@@ -134,16 +154,18 @@ class MainActivity:ComponentActivity(){
 internal fun npcFor(city:String)=when(city){"Yangon"->"မေသဇင်";"Mandalay"->"ကိုသီဟ";"Bagan"->"ဒေါ်ခင်လှ";"Taunggyi"->"စိုင်းထွန်း";"Mawlamyine"->"မင်းသက်";"Dawei"->"မေဖြိုး";"Sittwe"->"ဦးအောင်";else->"နန်းဝါ"}
 private fun npcLine(city:String)=when(city){"Yangon"->"ဆိပ်ကမ်းကနေ အထည်နဲ့ ဆန်ကုန်သွယ်မှုက အကျိုးအမြတ်ကောင်းပါတယ်။";"Mandalay"->"ပိုးထည်နဲ့ လက်မှုပစ္စည်းတွေကို မြို့အနှံ့ တင်ပို့နိုင်ပါတယ်။";"Bagan"->"ယွန်းထည်နဲ့ ဒေသထွက်လက်မှုပစ္စည်းတွေကို စုဆောင်းပါ။";"Taunggyi"->"လက်ဖက်နဲ့ ကော်ဖီဟာ ဒီဒေသရဲ့ အဓိကကုန်ပစ္စည်းပါ။";"Mawlamyine"->"ရော်ဘာနဲ့ ပင်လယ်စာတွေကို ဈေးကောင်းရချိန် ရောင်းပါ။";"Dawei"->"သီဟိုဠ်စေ့နဲ့ ငါးလုပ်ငန်းကုန်တွေကို စမ်းသပ်ပါ။";"Sittwe"->"ဆန်နဲ့ ရေထွက်ကုန်တွေကို ကမ်းရိုးတန်းတစ်လျှောက် ရောင်းဝယ်ပါ။";else->"အင်းလေးဒေသထွက် ခရမ်းချဉ်သီးနဲ့ လက်မှုပစ္စည်းတွေကို ကုန်သွယ်ပါ။"}
 internal fun missionFor(city:String)=when(city){"Yangon"->"အထည် ၁ ထုပ် ဝယ်ယူရန်";"Mandalay"->"ပိုးထည် ၁ ထုပ် ရောင်းချရန်";"Bagan"->"ယွန်းထည် ကုန်သွယ်ရန်";"Taunggyi"->"လက်ဖက်ကုန် ဝယ်ယူရန်";"Mawlamyine"->"ရော်ဘာ ကုန်သွယ်ရန်";"Dawei"->"သီဟိုဠ်စေ့ ဝယ်ယူရန်";"Sittwe"->"ဆန် ကုန်သွယ်ရန်";else->"ဒေသထွက်ကုန် ဝယ်ယူရန်"}
-@Composable private fun ProductMarket(city:City,inventory:Int,cash:Long,buy:()->Unit,sell:()->Unit,back:()->Unit){
+@Composable private fun ProductMarket(city:City,inventoryItems:Map<String,Int>,cash:Long,buy:(String)->Unit,sell:(String)->Unit,back:()->Unit){
+ var selectedGood by remember { mutableStateOf("ဆန်") }
+ val inventory=inventoryItems.values.sum()
  Column(Modifier.fillMaxSize().padding(18.dp).background(Color(0xFF3A2819),RoundedCornerShape(14.dp)).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
  Text(city.name+" · ကုန်သွယ်ရေးဈေး",color=Color(0xFFFFD879),fontSize=25.sp,fontWeight=FontWeight.Bold)
  Row(horizontalArrangement=Arrangement.spacedBy(14.dp),verticalAlignment=Alignment.CenterVertically){
- listOf("ဆန်","ပိုးထည်","လက်ဖက်").forEachIndexed{i,name->Column(Modifier.weight(1f).background(Color(0xFFF0D7A2),RoundedCornerShape(10.dp)).padding(10.dp),horizontalAlignment=Alignment.CenterHorizontally){
+ listOf("ဆန်","ပိုးထည်","လက်ဖက်").forEachIndexed{i,name->Column(Modifier.weight(1f).background(if(selectedGood==name)Color(0xFFFFE6B5) else Color(0xFFF0D7A2),RoundedCornerShape(10.dp)).padding(10.dp).pointerInput(name){detectTapGestures(onTap={selectedGood=name})},horizontalAlignment=Alignment.CenterHorizontally){
  Canvas(Modifier.size(70.dp)){when(i){0->for(k in 0..4)drawOval(Color(0xFFE8D6A2),topLeft=Offset(size.width*(.12f+k*.13f),size.height*.25f),size=androidx.compose.ui.geometry.Size(size.width*.2f,size.height*.5f));1->drawRect(Color(0xFF9A4B37),topLeft=Offset(size.width*.18f,size.height*.15f),size=androidx.compose.ui.geometry.Size(size.width*.64f,size.height*.7f));else->for(k in 0..3)drawOval(Color(0xFF477A45),topLeft=Offset(size.width*(.12f+k*.19f),size.height*.2f),size=androidx.compose.ui.geometry.Size(size.width*.22f,size.height*.62f))}}
- Text(name,color=Color(0xFF422815),fontWeight=FontWeight.Bold);Text("10,000 ကျပ်",color=Color(0xFF70451E),fontSize=12.sp)
+ Text(name,color=Color(0xFF422815),fontWeight=FontWeight.Bold);Text("10,000 ကျပ်",color=Color(0xFF70451E),fontSize=12.sp);Text("လက်ကျန် "+(inventoryItems[name]?:0),color=Color(0xFF70451E),fontSize=10.sp)
  }}
  Text("ငွေ: "+cash+" ကျပ် · ကုန်လက်ကျန်: "+inventory,color=Color.White)
- Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){Button(onClick=buy){Text("ကုန်ဝယ်ရန်")};Button(onClick=sell){Text("ကုန်ရောင်းရန်")};OutlinedButton(onClick=back){Text("ပြန်")}}
+ Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){Button(onClick={buy(selectedGood)}){Text(selectedGood+" ဝယ်ရန်")};Button(onClick={sell(selectedGood)},enabled=(inventoryItems[selectedGood]?:0)>0){Text(selectedGood+" ရောင်းရန်")};OutlinedButton(onClick=back){Text("ပြန်")}}
  }
 }
 }
