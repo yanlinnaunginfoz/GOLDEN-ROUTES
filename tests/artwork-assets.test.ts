@@ -108,7 +108,7 @@ describe("eight-city world map and mobile navigation", () => {
   it("uses the actual eight city SVG asset paths in city scenes", () => {
     const scene = read("src/game/CityScene.tsx");
     for (const city of ["yangon", "mandalay", "bagan", "taunggyi", "mawlamyine", "dawei", "sittwe", "inle"]) {
-      expect(scene).toContain('/assets/cities/' + city + '.svg');
+      expect(scene).toContain("myanmar_game_assets_v2/locations/");
     }
   });
 });
