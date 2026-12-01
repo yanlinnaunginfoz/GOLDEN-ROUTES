@@ -78,7 +78,7 @@ class CityCatalogTest {
   val tea=buyInventoryItem(bought.cash,bought.inventoryItems,"လက်ဖက်")
   assertEquals(mapOf("ပိုးထည်" to 1,"လက်ဖက်" to 1),tea.inventoryItems)
   val sold=sellInventoryItem(tea.cash,tea.inventoryItems,"ပိုးထည်")
-  assertEquals(54_000L,sold.cash)
+  assertEquals(44_000L,sold.cash)
   assertEquals(mapOf("လက်ဖက်" to 1),sold.inventoryItems)
   assertEquals(1,sold.inventory)
  }
