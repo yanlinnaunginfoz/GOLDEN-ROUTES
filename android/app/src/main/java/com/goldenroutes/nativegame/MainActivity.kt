@@ -34,14 +34,14 @@ internal val cities = listOf(
  City("Dawei",.55f,.94f,"Cashew • Fishery"), City("Sittwe",.15f,.51f,"Rice • Marine trade"),
  City("Inle",.77f,.55f,"Tomato • Handicrafts")
 )
-internal data class SlotSnapshot(val city:String,val cash:Long,val deposit:Long,val updated:Long)
+internal data class SlotSnapshot(val city:String,val cash:Long,val deposit:Long,val inventory:Int,val missionDone:Boolean,val vehicle:String,val updated:Long)
 private fun readSlot(context:Context,index:Int):SlotSnapshot?=runCatching {
  val raw=context.getSharedPreferences("golden_routes_slots",Context.MODE_PRIVATE).getString("slot_$index",null) ?: return null
  val j=JSONObject(raw)
- SlotSnapshot(j.getString("city"),j.getLong("cash"),j.getLong("deposit"),j.getLong("updated"))
+ SlotSnapshot(j.getString("city"),j.getLong("cash"),j.getLong("deposit"),j.optInt("inventory",0),j.optBoolean("missionDone",false),j.optString("vehicle","ကား"),j.getLong("updated"))
 }.getOrNull()
-private fun writeSlot(context:Context,index:Int,city:String,cash:Long,deposit:Long) {
- val j=JSONObject().put("city",city).put("cash",cash).put("deposit",deposit).put("updated",System.currentTimeMillis())
+private fun writeSlot(context:Context,index:Int,city:String,cash:Long,deposit:Long,inventory:Int,missionDone:Boolean,vehicle:String) {
+ val j=JSONObject().put("city",city).put("cash",cash).put("deposit",deposit).put("inventory",inventory).put("missionDone",missionDone).put("vehicle",vehicle).put("updated",System.currentTimeMillis())
  context.getSharedPreferences("golden_routes_slots",Context.MODE_PRIVATE).edit().putString("slot_$index",j.toString()).apply()
 }
 class MainActivity:ComponentActivity(){
@@ -74,10 +74,10 @@ class MainActivity:ComponentActivity(){
  Text("Save Slots · ခရီးစဉ် ၃ ခု",color=Color(0xFFFFE8B0))
  Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){(1..3).forEach{idx->
  val slot=readSlot(context,idx)
- Card(onClick={activeSlot=idx;if(slot==null){current=cities[0];selected=current;cash=500000L;deposit=0L;inventory=0;missionDone=false}else{current=cities.firstOrNull{it.name==slot.city}?:cities[0];selected=current;cash=slot.cash;deposit=slot.deposit};screen="map"},colors=CardDefaults.cardColors(containerColor=Color(0xFF50351F))){
+ Card(onClick={activeSlot=idx;if(slot==null){current=cities[0];selected=current;cash=500000L;deposit=0L;inventory=0;missionDone=false}else{current=cities.firstOrNull{it.name==slot.city}?:cities[0];selected=current;cash=slot.cash;deposit=slot.deposit;inventory=slot.inventory;missionDone=slot.missionDone;vehicle=slot.vehicle};screen="map"},colors=CardDefaults.cardColors(containerColor=Color(0xFF50351F))){
  Column(Modifier.width(165.dp).padding(12.dp)){Text("SLOT $idx",color=Color(0xFFFFD879));Text(slot?.let{it.city+" · "+it.cash+" ကျပ်"}?:"အသစ်စတင်ရန်",color=Color.White)}
  }}}
- Button(onClick={val slot=(1..3).mapNotNull{idx->readSlot(context,idx)?.let{idx to it}}.maxByOrNull{it.second.updated};if(slot!=null){activeSlot=slot.first;current=cities.firstOrNull{it.name==slot.second.city}?:cities[0];selected=current;cash=slot.second.cash;deposit=slot.second.deposit;screen="map"}}){Text("Continue")}
+ Button(onClick={val slot=(1..3).mapNotNull{idx->readSlot(context,idx)?.let{idx to it}}.maxByOrNull{it.second.updated};if(slot!=null){activeSlot=slot.first;current=cities.firstOrNull{it.name==slot.second.city}?:cities[0];selected=current;cash=slot.second.cash;deposit=slot.second.deposit;inventory=slot.second.inventory;missionDone=slot.second.missionDone;vehicle=slot.second.vehicle;screen="map"}}){Text("Continue")}
 }
  "map"->Row(Modifier.fillMaxSize(),horizontalArrangement=Arrangement.spacedBy(12.dp)){
  Column(Modifier.weight(1f).fillMaxHeight()){
@@ -99,15 +99,16 @@ class MainActivity:ComponentActivity(){
  }
  Column(Modifier.width(225.dp).fillMaxHeight().background(Color(0xFF2C1B10),RoundedCornerShape(12.dp)).padding(12.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
  Text("DESTINATION · SLOT $activeSlot",color=Color(0xFFE2B85F),fontWeight=FontWeight.Bold)
- OutlinedButton(onClick={writeSlot(context,activeSlot,current.name,cash,deposit)}){Text("ဂိမ်းသိမ်းရန် · Save")}
+ OutlinedButton(onClick={writeSlot(context,activeSlot,current.name,cash,deposit,inventory,missionDone,vehicle)}){Text("ဂိမ်းသိမ်းရန် · Save")}
  Text(selected.name,color=Color(0xFFFFE8B0),fontSize=23.sp,fontWeight=FontWeight.Bold);Text(selected.goods,color=Color(0xFFD8C39A))
  Text("လက်ရှိမြို့ · "+current.name,color=Color.White,fontSize=12.sp)
+  Text("ကုန်လက်ကျန် · $inventory · Mission "+if(missionDone)"ပြီး" else "မပြီးသေး",color=Color(0xFFFFE8B0),fontSize=12.sp)
  Button(onClick={if(selected!=current&&cash>=5000){cash-=5000;travelling=true;screen="travel"}},enabled=selected!=current&&!travelling){Text("ယာဉ်ဖြင့် ခရီးထွက်ရန်")}
  OutlinedButton(onClick={screen="city"}){Text("မြို့ထဲဝင်ရန်")};OutlinedButton(onClick={screen="market"}){Text("ဈေး")};OutlinedButton(onClick={screen="bank"}){Text("ဘဏ်")};OutlinedButton(onClick={screen="depot"}){Text("ယာဉ်စခန်း")}
  OutlinedButton(onClick={screen="menu"}){Text("မီနူး")}
  }}
  "city"->NativeCityScene(current,{screen="dialogue"},{screen="market"},{screen="depot"},{screen="map"})
- "dialogue"->Business("မြို့ခံကုန်သည်",npcFor(current.name)+" · ဒေသခံကုန်သည်",npcLine(current.name)+"\nတာဝန်: "+missionFor(current.name),{screen="market"},{missionDone=true;cash+=25000;screen="city"},{screen="city"})
+ "dialogue"->Business("မြို့ခံကုန်သည်",npcFor(current.name)+" · ဒေသခံကုန်သည်",npcLine(current.name)+"\nတာဝန်: "+missionFor(current.name),{screen="market"},{if(!missionDone){missionDone=true;cash+=25000};screen="city"},{screen="city"})
  "market"->ProductMarket(current,inventory,cash,{if(cash>=10000){cash-=10000;inventory++}},{if(inventory>0){inventory--;cash+=14000}},{screen="city"})
  "bank"->Business("ကုန်သည်ဘဏ်","ဦးဘ · ဘဏ်မန်နေဂျာ","လက်ကျန် "+cash+" ကျပ် · အပ်ငွေ "+deposit+" ကျပ်",{val n=minOf(cash,50000L);cash-=n;deposit+=n},{val n=minOf(deposit,50000L);deposit-=n;cash+=n},{screen="map"})
  "depot"->Business("ယာဉ်စခန်း","သီရိ · ခရီးစဉ်စီမံသူ","ရွေးချယ်ထားသော ယာဉ်: "+vehicle,{vehicle="ကား";screen="city"},{vehicle="သင်္ဘော";screen="city"},{screen="city"})
