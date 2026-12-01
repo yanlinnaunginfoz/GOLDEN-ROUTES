@@ -55,7 +55,7 @@ class MainActivity:ComponentActivity(){
  var activeSlot by remember { mutableIntStateOf(1) }
  var vehicle by remember { mutableStateOf("ကား") }
  var inventory by remember { mutableIntStateOf(0) }
- var missionDone by remember { mutableStateOf(false) }
+ var missionDone by remember { mutableStateOf(false) }\n var inventoryItems by remember { mutableStateOf(mapOf<String,Int>()) }\n var missionProgress by remember { mutableStateOf(mapOf<String,Int>()) }\n var completedMissions by remember { mutableStateOf(setOf<String>()) }
  var selected by remember { mutableStateOf(cities[0]) }; var current by remember { mutableStateOf(cities[0]) }
  var cash by remember { mutableLongStateOf(500000L) }; var deposit by remember { mutableLongStateOf(0L) }
  var zoom by remember { mutableFloatStateOf(1f) }; var pan by remember { mutableStateOf(Offset.Zero) }
@@ -74,10 +74,10 @@ class MainActivity:ComponentActivity(){
  Text("Save Slots · ခရီးစဉ် ၃ ခု",color=Color(0xFFFFE8B0))
  Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){(1..3).forEach{idx->
  val slot=readSlot(context,idx)
- Card(onClick={activeSlot=idx;if(slot==null){current=cities[0];selected=current;cash=500000L;deposit=0L;inventory=0;missionDone=false}else{current=cities.firstOrNull{it.name==slot.city}?:cities[0];selected=current;cash=slot.cash;deposit=slot.deposit;inventory=slot.inventory;missionDone=slot.missionDone;vehicle=slot.vehicle};screen="map"},colors=CardDefaults.cardColors(containerColor=Color(0xFF50351F))){
+ Card(onClick={activeSlot=idx;if(slot==null){current=cities[0];selected=current;cash=500000L;deposit=0L;inventory=0;missionDone=false;inventoryItems=emptyMap();missionProgress=emptyMap();completedMissions=emptySet()}else{current=cities.firstOrNull{it.name==slot.city}?:cities[0];selected=current;cash=slot.cash;deposit=slot.deposit;inventory=slot.inventory;missionDone=slot.missionDone;vehicle=slot.vehicle;inventoryItems=slot.inventoryItems;missionProgress=slot.missionProgress;completedMissions=slot.completedMissions};screen="map"},colors=CardDefaults.cardColors(containerColor=Color(0xFF50351F))){
  Column(Modifier.width(165.dp).padding(12.dp)){Text("SLOT $idx",color=Color(0xFFFFD879));Text(slot?.let{it.city+" · "+it.cash+" ကျပ်"}?:"အသစ်စတင်ရန်",color=Color.White)}
  }}}
- Button(onClick={val slot=(1..3).mapNotNull{idx->readSlot(context,idx)?.let{idx to it}}.maxByOrNull{it.second.updated};if(slot!=null){activeSlot=slot.first;current=cities.firstOrNull{it.name==slot.second.city}?:cities[0];selected=current;cash=slot.second.cash;deposit=slot.second.deposit;inventory=slot.second.inventory;missionDone=slot.second.missionDone;vehicle=slot.second.vehicle;screen="map"}}){Text("Continue")}
+ Button(onClick={val slot=(1..3).mapNotNull{idx->readSlot(context,idx)?.let{idx to it}}.maxByOrNull{it.second.updated};if(slot!=null){activeSlot=slot.first;current=cities.firstOrNull{it.name==slot.second.city}?:cities[0];selected=current;cash=slot.second.cash;deposit=slot.second.deposit;inventory=slot.second.inventory;missionDone=slot.second.missionDone;vehicle=slot.second.vehicle;inventoryItems=slot.second.inventoryItems;missionProgress=slot.second.missionProgress;completedMissions=slot.second.completedMissions;screen="map"}}){Text("Continue")}
 }
  "map"->Row(Modifier.fillMaxSize(),horizontalArrangement=Arrangement.spacedBy(12.dp)){
  Column(Modifier.weight(1f).fillMaxHeight()){
@@ -99,7 +99,7 @@ class MainActivity:ComponentActivity(){
  }
  Column(Modifier.width(225.dp).fillMaxHeight().background(Color(0xFF2C1B10),RoundedCornerShape(12.dp)).padding(12.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
  Text("DESTINATION · SLOT $activeSlot",color=Color(0xFFE2B85F),fontWeight=FontWeight.Bold)
- OutlinedButton(onClick={writeSlot(context,activeSlot,current.name,cash,deposit,inventory,missionDone,vehicle)}){Text("ဂိမ်းသိမ်းရန် · Save")}
+ OutlinedButton(onClick={writeSlot(context,activeSlot,current.name,cash,deposit,inventory,missionDone,vehicle,inventoryItems,missionProgress,completedMissions)}){Text("ဂိမ်းသိမ်းရန် · Save")}
  Text(selected.name,color=Color(0xFFFFE8B0),fontSize=23.sp,fontWeight=FontWeight.Bold);Text(selected.goods,color=Color(0xFFD8C39A))
  Text("လက်ရှိမြို့ · "+current.name,color=Color.White,fontSize=12.sp)
   Text("ကုန်လက်ကျန် · $inventory · Mission "+if(missionDone)"ပြီး" else "မပြီးသေး",color=Color(0xFFFFE8B0),fontSize=12.sp)
@@ -108,8 +108,8 @@ class MainActivity:ComponentActivity(){
  OutlinedButton(onClick={screen="menu"}){Text("မီနူး")}
  }}
  "city"->NativeCityScene(current,{screen="dialogue"},{screen="market"},{screen="depot"},{screen="map"})
- "dialogue"->Business("မြို့ခံကုန်သည်",npcFor(current.name)+" · ဒေသခံကုန်သည်",npcLine(current.name)+"\nတာဝန်: "+missionFor(current.name),{screen="market"},{val e=claimMissionReward(EconomyState(cash,deposit,inventory,missionDone));cash=e.cash;missionDone=e.missionDone;screen="city"},{screen="city"})
- "market"->ProductMarket(current,inventory,cash,{val e=buyGoods(EconomyState(cash,deposit,inventory,missionDone));cash=e.cash;inventory=e.inventory},{val e=sellGoods(EconomyState(cash,deposit,inventory,missionDone));cash=e.cash;inventory=e.inventory},{screen="city"})
+ "dialogue"->Business("မြို့ခံကုန်သည်",npcFor(current.name)+" · ဒေသခံကုန်သည်",npcLine(current.name)+"\nတာဝန်: "+missionFor(current.name),{screen="market"},{val e=claimMissionReward(EconomyState(cash,deposit,inventory,missionDone));cash=e.cash;missionDone=e.missionDone;if(e.missionDone){completedMissions=completedMissions+current.name;missionProgress=missionProgress+(current.name to 1)};screen="city"},{screen="city"})
+ "market"->ProductMarket(current,inventory,cash,{val e=buyGoods(EconomyState(cash,deposit,inventory,missionDone));cash=e.cash;inventory=e.inventory;if(e.inventory>inventory){inventoryItems=inventoryItems+("ဆန်" to ((inventoryItems["ဆန်"]?:0)+1));missionProgress=missionProgress+(current.name to ((missionProgress[current.name]?:0)+1))}},{val e=sellGoods(EconomyState(cash,deposit,inventory,missionDone));cash=e.cash;inventory=e.inventory;if(e.inventory<inventory){val count=((inventoryItems["ဆန်"]?:0)-1).coerceAtLeast(0);inventoryItems=if(count==0)inventoryItems-"ဆန်" else inventoryItems+("ဆန်" to count)}},{screen="city"})
  "bank"->Business("ကုန်သည်ဘဏ်","ဦးဘ · ဘဏ်မန်နေဂျာ","လက်ကျန် "+cash+" ကျပ် · အပ်ငွေ "+deposit+" ကျပ်",{val e=depositFunds(EconomyState(cash,deposit,inventory,missionDone));cash=e.cash;deposit=e.deposit},{val e=withdrawFunds(EconomyState(cash,deposit,inventory,missionDone));cash=e.cash;deposit=e.deposit},{screen="map"})
  "depot"->Business("ယာဉ်စခန်း","သီရိ · ခရီးစဉ်စီမံသူ","ရွေးချယ်ထားသော ယာဉ်: "+vehicle,{vehicle="ကား";screen="city"},{vehicle="သင်္ဘော";screen="city"},{screen="city"})
  "travel"->Business("ခရီးသွားနေသည်","ယာဉ်ခရီး animation",current.name+" မှ "+selected.name+" သို့ ခရီးစဉ် လုပ်ဆောင်နေသည်",{screen="map"},{screen="map"},{screen="map"})
