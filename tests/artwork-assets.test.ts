@@ -83,3 +83,32 @@ describe("dedicated business scenes and NPC interactions", () => {
     expect(html).toContain("else if(hit.label==='ယာဉ်စခန်း')dealer()");
   });
 });
+
+describe("eight-city world map and mobile navigation", () => {
+  it("uses exactly the eight available city illustrations", () => {
+    const app = read("src/App.tsx");
+    const map = read("src/game/PhaserWorldMap.tsx");
+    for (const city of ["Yangon", "Mandalay", "Bagan", "Taunggyi", "Mawlamyine", "Dawei", "Sittwe", "Inle"]) {
+      expect(app).toContain('name: "' + city + '"');
+      expect(map).toContain('name: "' + city + '"');
+      expect(existsSync(resolve(root, "assets/cities/" + city.toLowerCase() + ".svg"))).toBe(true);
+    }
+    expect(map).not.toContain('name: "Pathein"');
+  });
+
+  it("supports one-finger map panning and two-finger pinch zoom", () => {
+    const map = read("src/game/PhaserWorldMap.tsx");
+    expect(map).toContain('this.input.on("pointermove"');
+    expect(map).toContain('this.input.pointer1.isDown && this.input.pointer2.isDown');
+    expect(map).toContain("camera.setZoom");
+    expect(map).toContain("camera.scrollX");
+    expect(map).toContain("camera.scrollY");
+  });
+
+  it("uses the actual eight city SVG asset paths in city scenes", () => {
+    const scene = read("src/game/CityScene.tsx");
+    for (const city of ["yangon", "mandalay", "bagan", "taunggyi", "mawlamyine", "dawei", "sittwe", "inle"]) {
+      expect(scene).toContain('/assets/cities/' + city + '.svg');
+    }
+  });
+});
