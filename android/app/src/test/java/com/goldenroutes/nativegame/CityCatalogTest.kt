@@ -1,6 +1,9 @@
 package com.goldenroutes.nativegame
+
 import org.junit.Test
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+
 class CityCatalogTest {
  @Test fun eightCitiesAreConfigured() { assertEquals(8, cities.size) }
  @Test fun cityNamesAreUnique() { assertEquals(cities.size, cities.map { it.name }.toSet().size) }
@@ -9,5 +12,49 @@ class CityCatalogTest {
   val missions = cities.map { missionFor(it.name) }
   assertEquals(8, names.toSet().size)
   assertEquals(8, missions.toSet().size)
+ }
+ @Test fun saveSnapshotCarriesAllSlotFields() {
+  val slot = SlotSnapshot("Yangon", 120_000L, 45_000L, 3, true, "သင်္ဘော", 99L)
+  assertEquals("Yangon", slot.city)
+  assertEquals(120_000L, slot.cash)
+  assertEquals(45_000L, slot.deposit)
+  assertEquals(3, slot.inventory)
+  assertEquals(true, slot.missionDone)
+  assertEquals("သင်္ဘော", slot.vehicle)
+ }
+ @Test fun marketBuyAndSellUpdateCashAndInventory() {
+  val bought = buyGoods(EconomyState(50_000L, 0L, 0, false))
+  assertEquals(40_000L, bought.cash)
+  assertEquals(1, bought.inventory)
+  val sold = sellGoods(bought)
+  assertEquals(54_000L, sold.cash)
+  assertEquals(0, sold.inventory)
+ }
+ @Test fun marketRejectsUnaffordableBuyAndEmptySell() {
+  val poor = EconomyState(5_000L, 0L, 0, false)
+  assertEquals(poor, buyGoods(poor))
+  assertEquals(poor, sellGoods(poor))
+ }
+ @Test fun bankDepositAndWithdrawPreserveTotalFunds() {
+  val initial = EconomyState(100_000L, 20_000L, 2, false)
+  val deposited = depositFunds(initial)
+  assertEquals(50_000L, deposited.cash)
+  assertEquals(70_000L, deposited.deposit)
+  val withdrawn = withdrawFunds(deposited)
+  assertEquals(100_000L, withdrawn.cash)
+  assertEquals(20_000L, withdrawn.deposit)
+ }
+ @Test fun missionRewardCanOnlyBeClaimedOnce() {
+  val initial = EconomyState(10_000L, 0L, 1, false)
+  val first = claimMissionReward(initial)
+  val second = claimMissionReward(first)
+  assertEquals(35_000L, first.cash)
+  assertEquals(first, second)
+ }
+ @Test fun vehicleChoiceAndTravelAnimationUseSelectedVehicleAndProgress() {
+  assertEquals("သင်္ဘော", vehicleForTravel("သင်္ဘော"))
+  assertEquals("ကား", vehicleForTravel("ကား"))
+  assertEquals(0.5f to 0.5f, travelPosition(0f, 0f, 1f, 1f, 0.5f))
+  assertNotEquals(0f to 0f, travelPosition(0f, 0f, 1f, 1f, 0.5f))
  }
 }
