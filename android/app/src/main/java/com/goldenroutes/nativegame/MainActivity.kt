@@ -94,7 +94,7 @@ class MainActivity:ComponentActivity(){
  drawPath(land,Color(0xFF527B50));drawPath(land,Color(0xFFD5B36A),style=Stroke(4f))
  drawLine(Color(0xFFFFD879),Offset(w*cities[0].x,h*cities[0].y),Offset(w*selected.x,h*selected.y),4f)
  cities.forEach{c->val p=Offset(w*c.x,h*c.y);drawCircle(if(c==selected)Color(0xFFFFE7A0) else Color(0xFFD8B66A),if(c==selected)17f else 11f,p);drawCircle(Color(0xFF1B302D),if(c==selected)12f else 7f,p)}
- if(travelling){val p=Offset(w*(current.x+(selected.x-current.x)*progress),h*(current.y+(selected.y-current.y)*progress));drawLine(Color(0xFFFFE3A0),Offset(p.x-22f,p.y+12f),Offset(p.x+22f,p.y+12f),3f);if(vehicle=="သင်္ဘော"){drawPath(Path().apply{moveTo(p.x-18f,p.y);lineTo(p.x+18f,p.y);lineTo(p.x+10f,p.y+13f);lineTo(p.x-10f,p.y+13f);close()},Color(0xFF8B4B2C));drawLine(Color.White,Offset(p.x,p.y-20f),Offset(p.x,p.y-2f),3f);drawPath(Path().apply{moveTo(p.x+2f,p.y-19f);lineTo(p.x+17f,p.y-6f);lineTo(p.x+2f,p.y-6f);close()},Color(0xFFFFE5A0))}else{drawRoundRect(Color(0xFFB65E32),topLeft=Offset(p.x-17f,p.y-10f),size=androidx.compose.ui.geometry.Size(34f,19f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(5f));drawCircle(Color(0xFF242424),5f,Offset(p.x-10f,p.y+10f));drawCircle(Color(0xFF242424),5f,Offset(p.x+10f,p.y+10f))}}
+ if(travelling){val pos=travelPosition(current.x,current.y,selected.x,selected.y,progress);val p=Offset(w*pos.first,h*pos.second);drawLine(Color(0xFFFFE3A0),Offset(p.x-22f,p.y+12f),Offset(p.x+22f,p.y+12f),3f);if(vehicleForTravel(vehicle)=="သင်္ဘော"){drawPath(Path().apply{moveTo(p.x-18f,p.y);lineTo(p.x+18f,p.y);lineTo(p.x+10f,p.y+13f);lineTo(p.x-10f,p.y+13f);close()},Color(0xFF8B4B2C));drawLine(Color.White,Offset(p.x,p.y-20f),Offset(p.x,p.y-2f),3f);drawPath(Path().apply{moveTo(p.x+2f,p.y-19f);lineTo(p.x+17f,p.y-6f);lineTo(p.x+2f,p.y-6f);close()},Color(0xFFFFE5A0))}else{drawRoundRect(Color(0xFFB65E32),topLeft=Offset(p.x-17f,p.y-10f),size=androidx.compose.ui.geometry.Size(34f,19f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(5f));drawCircle(Color(0xFF242424),5f,Offset(p.x-10f,p.y+10f));drawCircle(Color(0xFF242424),5f,Offset(p.x+10f,p.y+10f))}}
  }}
  }
  Column(Modifier.width(225.dp).fillMaxHeight().background(Color(0xFF2C1B10),RoundedCornerShape(12.dp)).padding(12.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
@@ -108,9 +108,9 @@ class MainActivity:ComponentActivity(){
  OutlinedButton(onClick={screen="menu"}){Text("မီနူး")}
  }}
  "city"->NativeCityScene(current,{screen="dialogue"},{screen="market"},{screen="depot"},{screen="map"})
- "dialogue"->Business("မြို့ခံကုန်သည်",npcFor(current.name)+" · ဒေသခံကုန်သည်",npcLine(current.name)+"\nတာဝန်: "+missionFor(current.name),{screen="market"},{if(!missionDone){missionDone=true;cash+=25000};screen="city"},{screen="city"})
- "market"->ProductMarket(current,inventory,cash,{if(cash>=10000){cash-=10000;inventory++}},{if(inventory>0){inventory--;cash+=14000}},{screen="city"})
- "bank"->Business("ကုန်သည်ဘဏ်","ဦးဘ · ဘဏ်မန်နေဂျာ","လက်ကျန် "+cash+" ကျပ် · အပ်ငွေ "+deposit+" ကျပ်",{val n=minOf(cash,50000L);cash-=n;deposit+=n},{val n=minOf(deposit,50000L);deposit-=n;cash+=n},{screen="map"})
+ "dialogue"->Business("မြို့ခံကုန်သည်",npcFor(current.name)+" · ဒေသခံကုန်သည်",npcLine(current.name)+"\nတာဝန်: "+missionFor(current.name),{screen="market"},{val e=claimMissionReward(EconomyState(cash,deposit,inventory,missionDone));cash=e.cash;missionDone=e.missionDone;screen="city"},{screen="city"})
+ "market"->ProductMarket(current,inventory,cash,{val e=buyGoods(EconomyState(cash,deposit,inventory,missionDone));cash=e.cash;inventory=e.inventory},{val e=sellGoods(EconomyState(cash,deposit,inventory,missionDone));cash=e.cash;inventory=e.inventory},{screen="city"})
+ "bank"->Business("ကုန်သည်ဘဏ်","ဦးဘ · ဘဏ်မန်နေဂျာ","လက်ကျန် "+cash+" ကျပ် · အပ်ငွေ "+deposit+" ကျပ်",{val e=depositFunds(EconomyState(cash,deposit,inventory,missionDone));cash=e.cash;deposit=e.deposit},{val e=withdrawFunds(EconomyState(cash,deposit,inventory,missionDone));cash=e.cash;deposit=e.deposit},{screen="map"})
  "depot"->Business("ယာဉ်စခန်း","သီရိ · ခရီးစဉ်စီမံသူ","ရွေးချယ်ထားသော ယာဉ်: "+vehicle,{vehicle="ကား";screen="city"},{vehicle="သင်္ဘော";screen="city"},{screen="city"})
  "travel"->Business("ခရီးသွားနေသည်","ယာဉ်ခရီး animation",current.name+" မှ "+selected.name+" သို့ ခရီးစဉ် လုပ်ဆောင်နေသည်",{screen="map"},{screen="map"},{screen="map"})
  }
