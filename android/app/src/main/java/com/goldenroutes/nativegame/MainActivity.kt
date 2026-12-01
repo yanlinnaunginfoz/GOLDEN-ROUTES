@@ -107,10 +107,10 @@ class MainActivity:ComponentActivity(){
  OutlinedButton(onClick={screen="menu"}){Text("မီနူး")}
  }}
  "city"->NativeCityScene(current,{screen="dialogue"},{screen="market"},{screen="depot"},{screen="map"})
- "dialogue"->Business("NPC စကားပြော","မေသဇင် · ကုန်သည်အကြံပေး","မင်္ဂလာပါ။ ဆန်နှင့် လက်ဖက်ဈေးနှုန်းကို နှိုင်းယှဉ်ပြီး ကုန်တင်ပို့မှုကို စီစဉ်ပါ။",{screen="market"},{screen="depot"},{screen="city"})
+ "dialogue"->Business("မြို့ခံကုန်သည်",npcFor(current.name)+" · ဒေသခံကုန်သည်",npcLine(current.name)+"\nတာဝန်: "+missionFor(current.name),{screen="market"},{missionDone=true;cash+=25000;screen="city"},{screen="city"})
  "market"->Business("ကုန်သွယ်ရေးဈေး","ဒေသထွက်ကုန်ပစ္စည်းများ","ဆန် · အထည် · လက်ဖက် · သစ်သား · ဆား · ပဲ",{if(cash>=10000)cash-=10000;screen="map"},{screen="city"},{screen="map"})
  "bank"->Business("ကုန်သည်ဘဏ်","ဦးဘ · ဘဏ်မန်နေဂျာ","လက်ကျန် "+cash+" ကျပ် · အပ်ငွေ "+deposit+" ကျပ်",{val n=minOf(cash,50000L);cash-=n;deposit+=n},{val n=minOf(deposit,50000L);deposit-=n;cash+=n},{screen="map"})
- "depot"->Business("ယာဉ်စခန်း","သီရိ · ခရီးစဉ်စီမံသူ","ကုန်းလမ်းကား · ကမ်းရိုးတန်းသင်္ဘော · လေကြောင်းခရီးစဉ်",{screen="map"},{screen="map"},{screen="map"})
+ "depot"->Business("ယာဉ်စခန်း","သီရိ · ခရီးစဉ်စီမံသူ","ရွေးချယ်ထားသော ယာဉ်: "+vehicle,{vehicle="ကား";screen="city"},{vehicle="သင်္ဘော";screen="city"},{screen="city"})
  "travel"->Business("ခရီးသွားနေသည်","ယာဉ်ခရီး animation",current.name+" မှ "+selected.name+" သို့ ခရီးစဉ် လုပ်ဆောင်နေသည်",{screen="map"},{screen="map"},{screen="map"})
  }
  }
@@ -118,6 +118,9 @@ class MainActivity:ComponentActivity(){
  }
 }
 
+private fun npcFor(city:String)=when(city){"Yangon"->"မေသဇင်";"Mandalay"->"ကိုသီဟ";"Bagan"->"ဒေါ်ခင်လှ";"Taunggyi"->"စိုင်းထွန်း";"Mawlamyine"->"မင်းသက်";"Dawei"->"မေဖြိုး";"Sittwe"->"ဦးအောင်";else->"နန်းဝါ"}
+private fun npcLine(city:String)=when(city){"Yangon"->"ဆိပ်ကမ်းကနေ အထည်နဲ့ ဆန်ကုန်သွယ်မှုက အကျိုးအမြတ်ကောင်းပါတယ်။";"Mandalay"->"ပိုးထည်နဲ့ လက်မှုပစ္စည်းတွေကို မြို့အနှံ့ တင်ပို့နိုင်ပါတယ်။";"Bagan"->"ယွန်းထည်နဲ့ ဒေသထွက်လက်မှုပစ္စည်းတွေကို စုဆောင်းပါ။";"Taunggyi"->"လက်ဖက်နဲ့ ကော်ဖီဟာ ဒီဒေသရဲ့ အဓိကကုန်ပစ္စည်းပါ။";"Mawlamyine"->"ရော်ဘာနဲ့ ပင်လယ်စာတွေကို ဈေးကောင်းရချိန် ရောင်းပါ။";"Dawei"->"သီဟိုဠ်စေ့နဲ့ ငါးလုပ်ငန်းကုန်တွေကို စမ်းသပ်ပါ။";"Sittwe"->"ဆန်နဲ့ ရေထွက်ကုန်တွေကို ကမ်းရိုးတန်းတစ်လျှောက် ရောင်းဝယ်ပါ။";else->"အင်းလေးဒေသထွက် ခရမ်းချဉ်သီးနဲ့ လက်မှုပစ္စည်းတွေကို ကုန်သွယ်ပါ။"}
+private fun missionFor(city:String)=when(city){"Yangon"->"အထည် ၁ ထုပ် ဝယ်ယူရန်";"Mandalay"->"ပိုးထည် ၁ ထုပ် ရောင်းချရန်";"Bagan"->"ယွန်းထည် ကုန်သွယ်ရန်";"Taunggyi"->"လက်ဖက်ကုန် ဝယ်ယူရန်";"Mawlamyine"->"ရော်ဘာ ကုန်သွယ်ရန်";"Dawei"->"သီဟိုဠ်စေ့ ဝယ်ယူရန်";"Sittwe"->"ဆန် ကုန်သွယ်ရန်";else->"ဒေသထွက်ကုန် ဝယ်ယူရန်"}
 @Composable private fun NativeCityScene(city:City, talk:()->Unit, market:()->Unit, depot:()->Unit, back:()->Unit){
  Column(Modifier.fillMaxSize().padding(14.dp).background(Color(0xFF2C1B10),RoundedCornerShape(12.dp)).padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
  Text(city.name+" · CITY DISTRICT",color=Color(0xFFFFD879),fontSize=22.sp,fontWeight=FontWeight.Bold)
