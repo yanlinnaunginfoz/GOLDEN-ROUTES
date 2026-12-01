@@ -310,7 +310,8 @@ export default function App() {
     const item = BUSINESS_CATALOG[type];
     if (business.buildings.some(building => building.type === type)) { setNotice("You already own this business."); return; }
     if (market.wallet < item.price) { setNotice("Not enough ကျပ် to establish this business."); return; }
-    const next = { ...business, buildings: [...business.buildings, { id: type, type, name: item.name, level: 1 }] };
+    const location = selectedCity ?? currentCity;
+    const next = { ...business, buildings: [...business.buildings, { id: type, type, name: item.name, level: 1, city: location }] };
     saveBusiness(next, market.wallet - item.price);
     setNotice(item.name + " established.");
   }

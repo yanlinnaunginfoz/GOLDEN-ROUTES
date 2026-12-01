@@ -1,6 +1,6 @@
 export type BusinessType = "trading-post" | "warehouse" | "workshop" | "transport-office" | "port-office";
 export type EmployeeRole = "manager" | "accountant" | "warehouse-worker" | "driver" | "salesperson";
-export type OwnedBusiness = { id: string; type: BusinessType; name: string; level: number };
+export type OwnedBusiness = { id: string; type: BusinessType; name: string; level: number; city?: string };
 export type Employee = { id: string; role: EmployeeRole; name: string; salary: number };
 export type BusinessState = { buildings: OwnedBusiness[]; employees: Employee[]; treasury: number; lastCollectedDay: number };
 
@@ -20,8 +20,16 @@ export const EMPLOYEE_CATALOG: Record<EmployeeRole, { name: string; salary: numb
 };
 export const INITIAL_BUSINESS: BusinessState = { buildings: [], employees: [], treasury: 0, lastCollectedDay: 1 };
 
+export function businessCitySpecialtyBonus(type: BusinessType, city?: string): number {
+  const specialties: Partial<Record<string, BusinessType[]>> = {
+    Yangon: ["trading-post", "port-office"], Mandalay: ["trading-post", "workshop"],
+    Bagan: ["workshop"], Taunggyi: ["workshop"], Mawlamyine: ["warehouse", "port-office"],
+    Dawei: ["warehouse", "workshop"], Sittwe: ["warehouse", "port-office"], Inle: ["workshop", "warehouse"]
+  };
+  return city && specialties[city]?.includes(type) ? 0.15 : 0;
+}
 export function businessDailyIncome(state: BusinessState): number {
-  const buildingIncome = state.buildings.reduce((sum, building) => sum + BUSINESS_CATALOG[building.type].baseIncome * building.level, 0);
+  const buildingIncome = state.buildings.reduce((sum, building) => sum + BUSINESS_CATALOG[building.type].baseIncome * building.level * (1 + businessCitySpecialtyBonus(building.type, building.city)), 0);
   const employeeBonus = state.employees.reduce((sum, employee) => sum + (EMPLOYEE_CATALOG[employee.role]?.bonus ?? 0), 0);
   return Math.round(buildingIncome * (1 + employeeBonus));
 }

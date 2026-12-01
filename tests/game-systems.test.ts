@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { GOODS, INITIAL_MARKET, cityPrice, recordMarketTransaction, applyPurchaseCostBasis, applySaleCostBasis, saleProfitAtAverageCost, migrateMarketState, formatMMK, inventoryCostValue, summarizeMarketLedger } from "../src/game/economy";
 import { INITIAL_FLEET, cargoUnits, loadCargo, unloadCargo } from "../src/game/fleet";
-import { INITIAL_BUSINESS, advanceBusinessDay, businessDailyExpenses, businessDailyIncome } from "../src/game/business";
+import { INITIAL_BUSINESS, advanceBusinessDay, businessDailyExpenses, businessDailyIncome, businessCitySpecialtyBonus } from "../src/game/business";
 import { CAMPAIGN_CHAPTERS, campaignComplete, campaignProgress, campaignEnding, recordStoryChoice, completeCampaignChapter, relationshipStatus, INITIAL_CAMPAIGN } from "../src/game/campaign";
 import { INITIAL_RIVALS, rivalMarketMultiplier, simulateRivalDays } from "../src/game/rivals";
 import { marketEventForDay, marketEventMultiplier } from "../src/game/marketEvents";
@@ -111,6 +111,16 @@ describe("business finance", () => {
   it("starts with no income or expenses", () => {
     expect(businessDailyIncome(INITIAL_BUSINESS)).toBe(0);
     expect(businessDailyExpenses(INITIAL_BUSINESS)).toBe(0);
+  });
+  it("rewards businesses established in their city specialist trade", () => {
+    expect(businessCitySpecialtyBonus("port-office", "Yangon")).toBe(0.15);
+    expect(businessCitySpecialtyBonus("workshop", "Bagan")).toBe(0.15);
+    expect(businessCitySpecialtyBonus("warehouse", "Dawei")).toBe(0.15);
+    expect(businessCitySpecialtyBonus("port-office", "Inle")).toBe(0);
+    const specialist = { ...INITIAL_BUSINESS, buildings: [{ id: "workshop", type: "workshop" as const, name: "Workshop", level: 1, city: "Inle" }] };
+    const generic = { ...INITIAL_BUSINESS, buildings: [{ id: "workshop", type: "workshop" as const, name: "Workshop", level: 1 }] };
+    expect(businessDailyIncome(specialist)).toBe(276);
+    expect(businessDailyIncome(generic)).toBe(240);
   });
   it("settles exactly the elapsed days and does not double collect", () => {
     const state = {
