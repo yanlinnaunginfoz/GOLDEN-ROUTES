@@ -14,6 +14,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -72,8 +74,10 @@ private fun cityArtwork(city:String)=when(city){
  "Yangon"->"myanmar_game_assets_v2/locations/01_yangon_port_shwedagon.webp"
  "Mandalay"->"myanmar_game_assets_v2/locations/02_mandalay_palace.webp"
  "Bagan"->"myanmar_game_assets_v2/locations/03_bagan_temples.webp"
- "Dawei","Mawlamyine"->"myanmar_game_assets_v2/locations/04_coastal_lighthouse_port.webp"
+ "Dawei"->"myanmar_game_assets_v2/locations/04_coastal_lighthouse_port.webp"
+ "Mawlamyine"->"myanmar_game_assets_v2/locations/05_river_bridge_town.webp"
  "Taunggyi"->"myanmar_game_assets_v2/locations/06_hillside_market_town.webp"
+ "Inle"->"myanmar_game_assets_v2/locations/07_riverside_trading_post.webp"
  "Sittwe"->"myanmar_game_assets_v2/locations/08_pagoda_hill_village.webp"
  else->"myanmar_game_assets_v2/locations/07_riverside_trading_post.webp"
 }
@@ -183,7 +187,7 @@ internal fun missionFor(city:String)=when(city){"Yangon"->"အထည် ၁ ထ�
  val inventory=inventoryItems.values.sum()
  Column(Modifier.fillMaxSize().padding(18.dp).background(Color(0xFF3A2819),RoundedCornerShape(14.dp)).padding(18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
  Text(city.name+" · ကုန်သွယ်ရေးဈေး",color=Color(0xFFFFD879),fontSize=25.sp,fontWeight=FontWeight.Bold)
- AssetArt("myanmar_game_assets_v2/scenes/14_traditional_market_stall.webp",Modifier.fillMaxWidth().height(118.dp), "ရိုးရာဈေးဆိုင်")
+ AssetArt("myanmar_game_assets_v2/scenes/14_traditional_market_stall.webp",Modifier.fillMaxWidth().height(154.dp), "ရိုးရာဈေးဆိုင်")
  Row(horizontalArrangement=Arrangement.spacedBy(14.dp),verticalAlignment=Alignment.CenterVertically){
  listOf("ဆန်","ပိုးထည်","လက်ဖက်").forEachIndexed{i,name->Column(Modifier.weight(1f).background(if(selectedGood==name)Color(0xFFFFE6B5) else Color(0xFFF0D7A2),RoundedCornerShape(10.dp)).padding(10.dp).pointerInput(name){detectTapGestures(onTap={selectedGood=name})},horizontalAlignment=Alignment.CenterHorizontally){
  Canvas(Modifier.size(70.dp)){when(i){0->for(k in 0..4)drawOval(Color(0xFFE8D6A2),topLeft=Offset(size.width*(.12f+k*.13f),size.height*.25f),size=androidx.compose.ui.geometry.Size(size.width*.2f,size.height*.5f));1->drawRect(Color(0xFF9A4B37),topLeft=Offset(size.width*.18f,size.height*.15f),size=androidx.compose.ui.geometry.Size(size.width*.64f,size.height*.7f));else->for(k in 0..3)drawOval(Color(0xFF477A45),topLeft=Offset(size.width*(.12f+k*.19f),size.height*.2f),size=androidx.compose.ui.geometry.Size(size.width*.22f,size.height*.62f))}}
@@ -198,14 +202,7 @@ internal fun missionFor(city:String)=when(city){"Yangon"->"အထည် ၁ ထ�
  Column(Modifier.fillMaxSize().padding(14.dp).background(Color(0xFF2C1B10),RoundedCornerShape(12.dp)).padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
  Text(city.name+" · CITY DISTRICT",color=Color(0xFFFFD879),fontSize=22.sp,fontWeight=FontWeight.Bold)
  AssetArt(cityArtwork(city.name),Modifier.fillMaxWidth().height(150.dp),city.name+" မြို့နောက်ခံ")
- Canvas(Modifier.fillMaxWidth().weight(1f)){
- val w=size.width;val h=size.height
- val palette=when(city.name){"Bagan"->listOf(Color(0xFFDBA96E),Color(0xFFB86C42));"Inle"->listOf(Color(0xFF4C8C9A),Color(0xFF7D9C5C));"Taunggyi"->listOf(Color(0xFF9CB7A0),Color(0xFF587D68));"Sittwe","Dawei","Mawlamyine"->listOf(Color(0xFF63A9B7),Color(0xFF4D806B));else->listOf(Color(0xFF8FC3D0),Color(0xFF6B9367))}
- drawRect(palette[0]);drawRect(palette[1],topLeft=Offset(0f,h*.62f),size=androidx.compose.ui.geometry.Size(w,h*.38f))
- if(city.name in listOf("Yangon","Sittwe","Dawei","Mawlamyine","Inle")) drawRect(Color(0xFF287E9A),topLeft=Offset(0f,h*.78f),size=androidx.compose.ui.geometry.Size(w,h*.22f))
- for(i in 0..4){val x=w*(.07f+i*.19f);val bh=h*(.22f+(i%3)*.06f);drawRect(Color(0xFF9C603B),topLeft=Offset(x,h*.62f-bh),size=androidx.compose.ui.geometry.Size(w*.13f,bh));drawPath(Path().apply{moveTo(x-w*.015f,h*.62f-bh);lineTo(x+w*.065f,h*.62f-bh-h*.12f);lineTo(x+w*.145f,h*.62f-bh);close()},Color(0xFFE4BD76));drawRect(Color(0xFFB7DDE0),topLeft=Offset(x+w*.035f,h*.62f-bh*.72f),size=androidx.compose.ui.geometry.Size(w*.035f,bh*.18f))}
- if(city.name=="Bagan"){for(i in 0..3){val x=w*(.18f+i*.21f);drawCircle(Color(0xFFD39B61),h*.09f,Offset(x,h*.42f));drawPath(Path().apply{moveTo(x-h*.07f,h*.43f);lineTo(x,h*.18f);lineTo(x+h*.07f,h*.43f);close()},Color(0xFFB56C3E))}}
- }
+ AssetArt(cityArtwork(city.name),Modifier.fillMaxWidth().weight(1f).heightIn(min=130.dp),city.name+" မြို့နောက်ခံ")
  Text(city.goods,color=Color(0xFFE8C987),fontSize=13.sp)
  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){Button(onClick=talk){Text("NPC နှင့် စကားပြော")};Button(onClick=market){Text("ဈေး")};Button(onClick=depot){Text("ယာဉ်စခန်း")};OutlinedButton(onClick=back){Text("ပြန်")}}
  }
@@ -215,8 +212,8 @@ internal fun missionFor(city:String)=when(city){"Yangon"->"အထည် ၁ ထ�
  Column(Modifier.fillMaxSize().padding(22.dp).background(Color(0xFFF1D8A6),RoundedCornerShape(14.dp)).padding(22.dp),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
  Text(title,color=Color(0xFF4C2A14),fontSize=28.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(8.dp))
  val sceneArt=when { title.contains("ဘဏ်")->"myanmar_game_assets_v2/scenes/13_bank_office_counter.webp"; title.contains("ယာဉ်စခန်း")->"myanmar_game_assets_v2/scenes/16_oxcart_truck_warehouse.webp"; title.contains("ခရီး")->"myanmar_game_assets_v2/scenes/15_river_cargo_dock.webp"; else->npcArtwork(speaker) }
- AssetArt(sceneArt,Modifier.size(width=180.dp,height=116.dp),speaker+" ပုံ")
- Canvas(Modifier.size(width=94.dp,height=102.dp)){drawCircle(Color(0xFFB66D3C),radius=size.minDimension*.47f,center=Offset(size.width/2,size.height*.38f));drawCircle(Color(0xFFEDC18A),radius=size.minDimension*.29f,center=Offset(size.width/2,size.height*.34f));drawOval(Color(0xFF3D2520),topLeft=Offset(size.width*.20f,size.height*.62f),size=androidx.compose.ui.geometry.Size(size.width*.60f,size.height*.40f));drawOval(Color(0xFF29201D),topLeft=Offset(size.width*.34f,size.height*.12f),size=androidx.compose.ui.geometry.Size(size.width*.32f,size.height*.22f))}
+ AssetArt(sceneArt,Modifier.fillMaxWidth().height(150.dp),title+" scene")
+ AssetArt(npcArtwork(speaker),Modifier.size(76.dp).clip(CircleShape),speaker+" portrait")
  Text(speaker,color=Color(0xFF70451E),fontSize=20.sp,fontWeight=FontWeight.Bold);Text(description,color=Color(0xFF392310),fontSize=16.sp)
  Spacer(Modifier.height(18.dp));Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
  Button(onClick=primary){Text("ဆောင်ရွက်ရန်")};OutlinedButton(onClick=secondary){Text("နောက်တစ်ခု")};OutlinedButton(onClick=back){Text("ပြန်")}

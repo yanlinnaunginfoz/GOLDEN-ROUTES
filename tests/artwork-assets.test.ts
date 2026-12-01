@@ -105,11 +105,13 @@ describe("eight-city world map and mobile navigation", () => {
     expect(map).toContain("camera.scrollY");
   });
 
-  it("uses the actual eight city SVG asset paths in city scenes", () => {
+  it("uses a dedicated v2 location illustration for each selectable city", () => {
     const scene = read("src/game/CityScene.tsx");
-    for (const city of ["yangon", "mandalay", "bagan", "taunggyi", "mawlamyine", "dawei", "sittwe", "inle"]) {
-      expect(scene).toContain("myanmar_game_assets_v2/locations/");
+    for (const asset of ["01_yangon_port_shwedagon.webp","02_mandalay_palace.webp","03_bagan_temples.webp","04_coastal_lighthouse_port.webp","05_river_bridge_town.webp","06_hillside_market_town.webp","07_riverside_trading_post.webp","08_pagoda_hill_village.webp"]) {
+      expect(scene).toContain(asset);
     }
+    expect(scene).toContain("<img src={item.portraitAsset}");
+    expect(scene).not.toContain("/assets/characters/npc-");
   });
 });
 
@@ -163,5 +165,9 @@ describe("Myanmar game asset pack integration", () => {
     const native = read("android/app/src/main/java/com/goldenroutes/nativegame/MainActivity.kt");
     expect(native).toContain("14_traditional_market_stall.webp");
     expect(native).toContain("13_bank_office_counter.webp");
+    expect(native).toContain("08_pagoda_hill_village.webp");
+    expect(native).toContain("07_riverside_trading_post.webp");
+    expect(native).toContain("ContentScale.Crop");
+    expect(native).toContain("CircleShape");
   });
 });
