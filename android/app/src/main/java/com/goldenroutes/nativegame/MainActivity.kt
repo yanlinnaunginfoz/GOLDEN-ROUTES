@@ -59,21 +59,6 @@ private fun writeSlot(
  slotStore(context).save(index,SlotSnapshot(city,cash,deposit,inventory,missionDone,vehicle,
   System.currentTimeMillis(),inventoryItems,missionProgress,completedMissions))
 }
-private fun restoreSlot(slot:SlotSnapshot) {
- // Legacy saves only had an aggregate count; restore it as rice to keep totals consistent.
- val restoredItems=if(slot.inventoryItems.isEmpty() && slot.inventory>0)
-  mapOf("ဆန်" to slot.inventory) else slot.inventoryItems
- current=cities.firstOrNull{it.name==slot.city}?:cities[0]
- selected=current
- cash=slot.cash
- deposit=slot.deposit
- inventoryItems=restoredItems
- inventory=restoredItems.values.sum()
- missionDone=current.name in slot.completedMissions || slot.missionDone
- vehicle=slot.vehicle
- missionProgress=slot.missionProgress
- completedMissions=slot.completedMissions
-}
 class MainActivity:ComponentActivity(){
  override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState)
  window.decorView.systemUiVisibility=0x00000400 or 0x00000200 or 0x00000100 or 0x00001000
@@ -93,6 +78,21 @@ class MainActivity:ComponentActivity(){
  var cash by remember { mutableLongStateOf(500000L) }; var deposit by remember { mutableLongStateOf(0L) }
  var zoom by remember { mutableFloatStateOf(1f) }; var pan by remember { mutableStateOf(Offset.Zero) }
  var travelling by remember { mutableStateOf(false) }; var progress by remember { mutableFloatStateOf(0f) }
+ fun restoreSlot(slot:SlotSnapshot) {
+  // Legacy saves only had an aggregate count; restore it as rice to keep totals consistent.
+  val restoredItems=if(slot.inventoryItems.isEmpty() && slot.inventory>0)
+   mapOf("ဆန်" to slot.inventory) else slot.inventoryItems
+  current=cities.firstOrNull{it.name==slot.city}?:cities[0]
+  selected=current
+  cash=slot.cash
+  deposit=slot.deposit
+  inventoryItems=restoredItems
+  inventory=restoredItems.values.sum()
+  missionDone=current.name in slot.completedMissions || slot.missionDone
+  vehicle=slot.vehicle
+  missionProgress=slot.missionProgress
+  completedMissions=slot.completedMissions
+ }
  LaunchedEffect(travelling){if(travelling){repeat(60){progress=(it+1)/60f;delay(35)};current=selected;missionDone=selected.name in completedMissions;travelling=false;screen="map"}}
  MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFFE2B85F),background=Color(0xFF102A31),surface=Color(0xFF2B1A10))){
  Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1B5964),Color(0xFF102A31))))){
@@ -110,7 +110,7 @@ class MainActivity:ComponentActivity(){
  Card(onClick={activeSlot=idx;if(slot==null){current=cities[0];selected=current;cash=500000L;deposit=0L;inventory=0;missionDone=false;vehicle="ကား";inventoryItems=emptyMap();missionProgress=emptyMap();completedMissions=emptySet()}else{restoreSlot(slot)};screen="map"},colors=CardDefaults.cardColors(containerColor=Color(0xFF50351F))){
  Column(Modifier.width(165.dp).padding(12.dp)){Text("SLOT $idx",color=Color(0xFFFFD879));Text(slot?.let{it.city+" · "+it.cash+" ကျပ်"}?:"အသစ်စတင်ရန်",color=Color.White)}
  }}}
- Button(onClick={val slot=slotStore(context).latest();if(slot!=null){activeSlot=slot.first;restoreSlot(slot.second);screen="map"}}){Text("Continue")}
+ Button(onClick={val slot=(1..3).mapNotNull{idx->readSlot(context,idx)?.let{idx to it}}.maxByOrNull{it.second.updated};if(slot!=null){activeSlot=slot.first;restoreSlot(slot.second);screen="map"}}){Text("Continue")}
 }
  "map"->Row(Modifier.fillMaxSize(),horizontalArrangement=Arrangement.spacedBy(12.dp)){
  Column(Modifier.weight(1f).fillMaxHeight()){
