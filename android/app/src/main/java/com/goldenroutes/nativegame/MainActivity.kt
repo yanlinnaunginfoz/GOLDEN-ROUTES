@@ -1,6 +1,9 @@
 package com.goldenroutes.nativegame
 
 import android.os.Bundle
+import android.content.Context
+import org.json.JSONObject
+import androidx.compose.ui.platform.LocalContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Canvas
