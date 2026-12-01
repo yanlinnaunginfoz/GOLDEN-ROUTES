@@ -24,7 +24,8 @@ internal fun withdrawFunds(state: EconomyState, requested: Long = 50_000L): Econ
 }
 
 internal fun claimMissionReward(state: EconomyState, reward: Long = 25_000L): EconomyState =
-    if (state.missionDone) state else state.copy(cash = state.cash + reward.coerceAtLeast(0L), missionDone = true)
+    if (state.missionDone || state.inventory < 1 || reward < 0L) state
+    else state.copy(cash = state.cash + reward, inventory = state.inventory - 1, missionDone = true)
 
 internal fun vehicleForTravel(selectedVehicle: String): String =
     if (selectedVehicle == "သင်္ဘော") "သင်္ဘော" else "ကား"
