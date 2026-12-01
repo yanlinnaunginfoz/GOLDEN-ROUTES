@@ -34,15 +34,25 @@ internal val cities = listOf(
  City("Dawei",.55f,.94f,"Cashew • Fishery"), City("Sittwe",.15f,.51f,"Rice • Marine trade"),
  City("Inle",.77f,.55f,"Tomato • Handicrafts")
 )
-internal data class SlotSnapshot(val city:String,val cash:Long,val deposit:Long,val inventory:Int,val missionDone:Boolean,val vehicle:String,val updated:Long)
-private fun readSlot(context:Context,index:Int):SlotSnapshot?=runCatching {
- val raw=context.getSharedPreferences("golden_routes_slots",Context.MODE_PRIVATE).getString("slot_$index",null) ?: return null
- val j=JSONObject(raw)
- SlotSnapshot(j.getString("city"),j.getLong("cash"),j.getLong("deposit"),j.optInt("inventory",0),j.optBoolean("missionDone",false),j.optString("vehicle","ကား"),j.getLong("updated"))
-}.getOrNull()
-private fun writeSlot(context:Context,index:Int,city:String,cash:Long,deposit:Long,inventory:Int,missionDone:Boolean,vehicle:String) {
- val j=JSONObject().put("city",city).put("cash",cash).put("deposit",deposit).put("inventory",inventory).put("missionDone",missionDone).put("vehicle",vehicle).put("updated",System.currentTimeMillis())
- context.getSharedPreferences("golden_routes_slots",Context.MODE_PRIVATE).edit().putString("slot_$index",j.toString()).apply()
+private fun readSlot(context:Context,index:Int):SlotSnapshot? {
+ val raw=context.getSharedPreferences("golden_routes_slots",Context.MODE_PRIVATE)
+  .getString("slot_$index",null) ?: return null
+ return SlotSnapshotCodec.decode(raw) ?: runCatching {
+  val j=org.json.JSONObject(raw)
+  SlotSnapshot(j.getString("city"),j.getLong("cash"),j.getLong("deposit"),
+   j.optInt("inventory",0),j.optBoolean("missionDone",false),
+   j.optString("vehicle","ကား"),j.getLong("updated"))
+ }.getOrNull()
+}
+private fun writeSlot(
+ context:Context,index:Int,city:String,cash:Long,deposit:Long,inventory:Int,
+ missionDone:Boolean,vehicle:String,inventoryItems:Map<String,Int>,
+ missionProgress:Map<String,Int>,completedMissions:Set<String>
+) {
+ val snapshot=SlotSnapshot(city,cash,deposit,inventory,missionDone,vehicle,
+  System.currentTimeMillis(),inventoryItems,missionProgress,completedMissions)
+ context.getSharedPreferences("golden_routes_slots",Context.MODE_PRIVATE).edit()
+  .putString("slot_$index",SlotSnapshotCodec.encode(snapshot)).apply()
 }
 class MainActivity:ComponentActivity(){
  override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState)
