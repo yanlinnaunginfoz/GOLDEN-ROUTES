@@ -51,3 +51,37 @@ describe("illustrated game assets", () => {
     expect(html).toContain("requestAnimationFrame(animateRoute)");
   });
 });
+
+describe("dedicated business scenes and NPC interactions", () => {
+  it("ships separate market, bank and transport depot interiors", () => {
+    for (const path of [
+      "assets/scenes/market-hall.svg",
+      "assets/scenes/bank-hall.svg",
+      "assets/scenes/depot-yard.svg",
+    ]) {
+      expect(existsSync(resolve(root, path)), path).toBe(true);
+      expect(read(path)).toContain("<svg");
+    }
+    const html = read("index.html");
+    expect(html).toContain("scene-market");
+    expect(html).toContain("scene-bank");
+    expect(html).toContain("scene-depot");
+  });
+
+  it("provides banker and travel-adviser portrait dialogue actions", () => {
+    const html = read("index.html");
+    expect(html).toContain("function npcAdvice(type)");
+    expect(html).toContain("assets/portraits/banker-u-ba.svg");
+    expect(html).toContain("assets/portraits/adventurer-thiri.svg");
+    expect(html).toContain("onclick=\"npcAdvice('bank')\"");
+    expect(html).toContain("onclick=\"npcAdvice('travel')\"");
+  });
+
+  it("makes bank and vehicle depot buildings directly tappable in city scenes", () => {
+    const html = read("index.html");
+    expect(html).toContain("label:'ဘဏ်'");
+    expect(html).toContain("label:'ယာဉ်စခန်း'");
+    expect(html).toContain("else if(hit.label==='ဘဏ်')bank()");
+    expect(html).toContain("else if(hit.label==='ယာဉ်စခန်း')dealer()");
+  });
+});
