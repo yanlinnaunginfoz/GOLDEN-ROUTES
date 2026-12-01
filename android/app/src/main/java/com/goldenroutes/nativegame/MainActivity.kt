@@ -79,7 +79,7 @@ class MainActivity:ComponentActivity(){
  OutlinedButton(onClick={screen="city"}){Text("မြို့ထဲဝင်ရန်")};OutlinedButton(onClick={screen="market"}){Text("ဈေး")};OutlinedButton(onClick={screen="bank"}){Text("ဘဏ်")};OutlinedButton(onClick={screen="depot"}){Text("ယာဉ်စခန်း")}
  OutlinedButton(onClick={screen="menu"}){Text("မီနူး")}
  }}
- "city"->Business("မြို့တွင်း · "+current.name,"မေသဇင် · ဒေသခံကုန်သည်","ဒေသထွက်ကုန်ဈေးနှုန်းနှင့် ခရီးစဉ်အကြံဉာဏ်များကို မေးမြန်းပါ။",{screen="dialogue"},{screen="market"},{screen="map"})
+ "city"->NativeCityScene(current,{screen="dialogue"},{screen="market"},{screen="depot"},{screen="map"})
  "dialogue"->Business("NPC စကားပြော","မေသဇင် · ကုန်သည်အကြံပေး","မင်္ဂလာပါ။ ဆန်နှင့် လက်ဖက်ဈေးနှုန်းကို နှိုင်းယှဉ်ပြီး ကုန်တင်ပို့မှုကို စီစဉ်ပါ။",{screen="market"},{screen="depot"},{screen="city"})
  "market"->Business("ကုန်သွယ်ရေးဈေး","ဒေသထွက်ကုန်ပစ္စည်းများ","ဆန် · အထည် · လက်ဖက် · သစ်သား · ဆား · ပဲ",{if(cash>=10000)cash-=10000;screen="map"},{screen="city"},{screen="map"})
  "bank"->Business("ကုန်သည်ဘဏ်","ဦးဘ · ဘဏ်မန်နေဂျာ","လက်ကျန် "+cash+" ကျပ် · အပ်ငွေ "+deposit+" ကျပ်",{val n=minOf(cash,50000L);cash-=n;deposit+=n},{val n=minOf(deposit,50000L);deposit-=n;cash+=n},{screen="map"})
@@ -90,9 +90,27 @@ class MainActivity:ComponentActivity(){
  }
  }
 }
+
+@Composable private fun NativeCityScene(city:City, talk:()->Unit, market:()->Unit, depot:()->Unit, back:()->Unit){
+ Column(Modifier.fillMaxSize().padding(14.dp).background(Color(0xFF2C1B10),RoundedCornerShape(12.dp)).padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+ Text(city.name+" · CITY DISTRICT",color=Color(0xFFFFD879),fontSize=22.sp,fontWeight=FontWeight.Bold)
+ Canvas(Modifier.fillMaxWidth().weight(1f)){
+ val w=size.width;val h=size.height
+ val palette=when(city.name){"Bagan"->listOf(Color(0xFFDBA96E),Color(0xFFB86C42));"Inle"->listOf(Color(0xFF4C8C9A),Color(0xFF7D9C5C));"Taunggyi"->listOf(Color(0xFF9CB7A0),Color(0xFF587D68));"Sittwe","Dawei","Mawlamyine"->listOf(Color(0xFF63A9B7),Color(0xFF4D806B));else->listOf(Color(0xFF8FC3D0),Color(0xFF6B9367))}
+ drawRect(palette[0]);drawRect(palette[1],topLeft=Offset(0f,h*.62f),size=androidx.compose.ui.geometry.Size(w,h*.38f))
+ if(city.name in listOf("Yangon","Sittwe","Dawei","Mawlamyine","Inle")) drawRect(Color(0xFF287E9A),topLeft=Offset(0f,h*.78f),size=androidx.compose.ui.geometry.Size(w,h*.22f))
+ for(i in 0..4){val x=w*(.07f+i*.19f);val bh=h*(.22f+(i%3)*.06f);drawRect(Color(0xFF9C603B),topLeft=Offset(x,h*.62f-bh),size=androidx.compose.ui.geometry.Size(w*.13f,bh));drawPath(Path().apply{moveTo(x-w*.015f,h*.62f-bh);lineTo(x+w*.065f,h*.62f-bh-h*.12f);lineTo(x+w*.145f,h*.62f-bh);close()},Color(0xFFE4BD76));drawRect(Color(0xFFB7DDE0),topLeft=Offset(x+w*.035f,h*.62f-bh*.72f),size=androidx.compose.ui.geometry.Size(w*.035f,bh*.18f))}
+ if(city.name=="Bagan"){for(i in 0..3){val x=w*(.18f+i*.21f);drawCircle(Color(0xFFD39B61),h*.09f,Offset(x,h*.42f));drawPath(Path().apply{moveTo(x-h*.07f,h*.43f);lineTo(x,h*.18f);lineTo(x+h*.07f,h*.43f);close()},Color(0xFFB56C3E))}}
+ }
+ Text(city.goods,color=Color(0xFFE8C987),fontSize=13.sp)
+ Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){Button(onClick=talk){Text("NPC နှင့် စကားပြော")};Button(onClick=market){Text("ဈေး")};Button(onClick=depot){Text("ယာဉ်စခန်း")};OutlinedButton(onClick=back){Text("ပြန်")}}
+ }
+}
+
 @Composable private fun Business(title:String,speaker:String,description:String,primary:()->Unit,secondary:()->Unit,back:()->Unit){
  Column(Modifier.fillMaxSize().padding(22.dp).background(Color(0xFFF1D8A6),RoundedCornerShape(14.dp)).padding(22.dp),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
- Text(title,color=Color(0xFF4C2A14),fontSize=28.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(12.dp))
+ Text(title,color=Color(0xFF4C2A14),fontSize=28.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(8.dp))
+ Canvas(Modifier.size(width=94.dp,height=102.dp)){drawCircle(Color(0xFFB66D3C),radius=size.minDimension*.47f,center=Offset(size.width/2,size.height*.38f));drawCircle(Color(0xFFEDC18A),radius=size.minDimension*.29f,center=Offset(size.width/2,size.height*.34f));drawOval(Color(0xFF3D2520),topLeft=Offset(size.width*.20f,size.height*.62f),size=androidx.compose.ui.geometry.Size(size.width*.60f,size.height*.40f));drawOval(Color(0xFF29201D),topLeft=Offset(size.width*.34f,size.height*.12f),size=androidx.compose.ui.geometry.Size(size.width*.32f,size.height*.22f))}
  Text(speaker,color=Color(0xFF70451E),fontSize=20.sp,fontWeight=FontWeight.Bold);Text(description,color=Color(0xFF392310),fontSize=16.sp)
  Spacer(Modifier.height(18.dp));Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
  Button(onClick=primary){Text("ဆောင်ရွက်ရန်")};OutlinedButton(onClick=secondary){Text("နောက်တစ်ခု")};OutlinedButton(onClick=back){Text("ပြန်")}
