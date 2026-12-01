@@ -68,7 +68,7 @@ private fun writeSlot(
 @Composable private fun AssetArt(path:String, modifier:Modifier=Modifier, description:String="Game artwork") {
  val context=LocalContext.current
  val bitmap=remember(path){runCatching{context.assets.open(path).use{BitmapFactory.decodeStream(it)?.asImageBitmap()}}.getOrNull()}
- if(bitmap!=null) Image(bitmap=bitmap,contentDescription=description,modifier=modifier,contentScale=ContentScale.Crop)
+ if(bitmap!=null) Image(bitmap=bitmap,contentDescription=description,modifier=modifier,contentScale=ContentScale.Fit)
 }
 private fun cityArtwork(city:String)=when(city){
  "Yangon"->"myanmar_game_assets_v2/locations/01_yangon_port_shwedagon.webp"
@@ -201,21 +201,33 @@ internal fun missionFor(city:String)=when(city){"Yangon"->"အထည် ၁ ထ�
 @Composable private fun NativeCityScene(city:City, talk:()->Unit, market:()->Unit, depot:()->Unit, back:()->Unit){
  Column(Modifier.fillMaxSize().padding(14.dp).background(Color(0xFF2C1B10),RoundedCornerShape(12.dp)).padding(12.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
  Text(city.name+" · CITY DISTRICT",color=Color(0xFFFFD879),fontSize=22.sp,fontWeight=FontWeight.Bold)
- AssetArt(cityArtwork(city.name),Modifier.fillMaxWidth().height(150.dp),city.name+" မြို့နောက်ခံ")
- AssetArt(cityArtwork(city.name),Modifier.fillMaxWidth().weight(1f).heightIn(min=130.dp),city.name+" မြို့နောက်ခံ")
+ // Render the city illustration once. Fit preserves the complete artwork instead of
+ // stretching a narrow crop across the landscape screen.
+ AssetArt(cityArtwork(city.name),Modifier.fillMaxWidth().weight(1f).fillMaxHeight(),city.name+" မြို့နောက်ခံ")
  Text(city.goods,color=Color(0xFFE8C987),fontSize=13.sp)
  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){Button(onClick=talk){Text("NPC နှင့် စကားပြော")};Button(onClick=market){Text("ဈေး")};Button(onClick=depot){Text("ယာဉ်စခန်း")};OutlinedButton(onClick=back){Text("ပြန်")}}
  }
 }
 
 @Composable private fun Business(title:String,speaker:String,description:String,primary:()->Unit,secondary:()->Unit,back:()->Unit){
- Column(Modifier.fillMaxSize().padding(22.dp).background(Color(0xFFF1D8A6),RoundedCornerShape(14.dp)).padding(22.dp),verticalArrangement=Arrangement.Center,horizontalAlignment=Alignment.CenterHorizontally){
- Text(title,color=Color(0xFF4C2A14),fontSize=28.sp,fontWeight=FontWeight.Bold);Spacer(Modifier.height(8.dp))
- val sceneArt=when { title.contains("ဘဏ်")->"myanmar_game_assets_v2/scenes/13_bank_office_counter.webp"; title.contains("ယာဉ်စခန်း")->"myanmar_game_assets_v2/scenes/16_oxcart_truck_warehouse.webp"; title.contains("ခရီး")->"myanmar_game_assets_v2/scenes/15_river_cargo_dock.webp"; else->npcArtwork(speaker) }
- AssetArt(sceneArt,Modifier.fillMaxWidth().height(150.dp),title+" scene")
- AssetArt(npcArtwork(speaker),Modifier.size(76.dp).clip(CircleShape),speaker+" portrait")
- Text(speaker,color=Color(0xFF70451E),fontSize=20.sp,fontWeight=FontWeight.Bold);Text(description,color=Color(0xFF392310),fontSize=16.sp)
- Spacer(Modifier.height(18.dp));Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
- Button(onClick=primary){Text("ဆောင်ရွက်ရန်")};OutlinedButton(onClick=secondary){Text("နောက်တစ်ခု")};OutlinedButton(onClick=back){Text("ပြန်")}
- }}
+ Column(Modifier.fillMaxSize().padding(12.dp).background(Color(0xFFF1D8A6),RoundedCornerShape(14.dp)).padding(12.dp),
+  verticalArrangement=Arrangement.spacedBy(5.dp),horizontalAlignment=Alignment.CenterHorizontally){
+  Text(title,color=Color(0xFF4C2A14),fontSize=23.sp,fontWeight=FontWeight.Bold)
+  val sceneArt=when {
+   title.contains("ဘဏ်")->"myanmar_game_assets_v2/scenes/13_bank_office_counter.webp"
+   title.contains("ဈေး") || title.contains("ဈေးကွက်")->"myanmar_game_assets_v2/scenes/14_traditional_market_stall.webp"
+   title.contains("ယာဉ်စခန်း")->"myanmar_game_assets_v2/scenes/16_oxcart_truck_warehouse.webp"
+   title.contains("ခရီး")->"myanmar_game_assets_v2/scenes/15_river_cargo_dock.webp"
+   else->npcArtwork(speaker)
+  }
+  AssetArt(sceneArt,Modifier.fillMaxWidth().weight(1f).fillMaxHeight(),title+" scene")
+  AssetArt(npcArtwork(speaker),Modifier.size(54.dp).clip(CircleShape),speaker+" portrait")
+  Text(speaker,color=Color(0xFF70451E),fontSize=16.sp,fontWeight=FontWeight.Bold)
+  Text(description,color=Color(0xFF392310),fontSize=13.sp,maxLines=2)
+  Row(horizontalArrangement=Arrangement.spacedBy(8.dp),verticalAlignment=Alignment.CenterVertically){
+   Button(onClick=primary){Text("ဆောင်ရွက်ရန်")}
+   OutlinedButton(onClick=secondary){Text("နောက်တစ်ခု")}
+   OutlinedButton(onClick=back){Text("ပြန်")}
+  }
+ }
 }
