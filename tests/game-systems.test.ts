@@ -171,6 +171,19 @@ describe("events and transport quotes", () => {
     expect(quote.fare).toBeGreaterThan(0);
     expect(quote.capacity).toBe(300);
   });
+  it("allows onward journeys from Mandalay to every other playable city", () => {
+    const cities = ["Yangon", "Mandalay", "Bagan", "Taunggyi", "Mawlamyine", "Dawei", "Sittwe", "Inle"];
+    const destinations = cities.filter(city => city !== "Mandalay");
+    expect(destinations).toHaveLength(7);
+    for (const destination of destinations) {
+      for (const mode of ["boat", "truck", "train"] as const) {
+        const quote = journeyQuote("Mandalay", destination, mode);
+        expect(quote.km, destination + " distance").toBeGreaterThan(0);
+        expect(quote.hours, destination + " duration").toBeGreaterThan(0);
+        expect(quote.fare, destination + " fare").toBeGreaterThan(0);
+      }
+    }
+  });
 });
 
 describe("offline rival simulation", () => {
