@@ -33,6 +33,5 @@ jobs:
           path: dist/
       - id: deployment
         uses: actions/deploy-pages@v4
-        with:
 
-# Deployment retry after transient GitHub Pages artifact lookup failure.
+# Deployment uses the default github-pages artifact name for deploy-pages compatibility.
