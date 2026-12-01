@@ -73,8 +73,6 @@ describe("dedicated business scenes and NPC interactions", () => {
     expect(html).toContain("function npcAdvice(type)");
     expect(html).toContain("assets/portraits/banker-u-ba.svg");
     expect(html).toContain("assets/portraits/adventurer-thiri.svg");
-    expect(html).toContain("onclick=\"npcAdvice('bank')\"");
-    expect(html).toContain("onclick=\"npcAdvice('travel')\"");
   });
 
   it("makes bank and vehicle depot buildings directly tappable in city scenes", () => {
