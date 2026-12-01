@@ -122,3 +122,18 @@ class CityCatalogTest {
   assertNotEquals(0f to 0f, travelPosition(0f, 0f, 1f, 1f, 0.5f))
  }
 }
+
+    @org.junit.Test
+    fun cityRouteTravelDurationIsDistanceBased() {
+        val yangon = cities.first { it.name == "Yangon" }
+        val taunggyi = cities.first { it.name == "Taunggyi" }
+        val mandalay = cities.first { it.name == "Mandalay" }
+        val start = routePosition(yangon, taunggyi, 0f)
+        val end = routePosition(yangon, taunggyi, 1f)
+        assertEquals(yangon.x, start.first, 0.0001f)
+        assertEquals(yangon.y, start.second, 0.0001f)
+        assertEquals(taunggyi.x, end.first, 0.0001f)
+        assertEquals(taunggyi.y, end.second, 0.0001f)
+        assertTrue(travelDurationMillis(yangon, taunggyi) > travelDurationMillis(mandalay, taunggyi))
+        assertTrue(travelDurationMillis(yangon, taunggyi) in 4500L..12000L)
+    }

@@ -123,7 +123,7 @@ class MainActivity:ComponentActivity(){
   missionProgress=slot.missionProgress
   completedMissions=slot.completedMissions
  }
- LaunchedEffect(travelling){if(travelling){progress=0f;repeat(90){progress=(it+1)/90f;delay(45)};current=selected;missionDone=selected.name in completedMissions;travelling=false;progress=1f;screen="arrival"}}
+ LaunchedEffect(travelling){if(travelling){progress=0f;val frames=(travelDurationMillis(current,selected)/45L).toInt().coerceAtLeast(90);repeat(frames){progress=(it+1).toFloat()/frames;delay(45)};current=selected;missionDone=selected.name in completedMissions;travelling=false;progress=1f;screen="arrival"}}
  MaterialTheme(colorScheme=darkColorScheme(primary=Color(0xFFE2B85F),background=Color(0xFF102A31),surface=Color(0xFF2B1A10))){
  Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1B5964),Color(0xFF102A31))))){
  Column(Modifier.fillMaxSize().padding(12.dp)){
@@ -157,7 +157,7 @@ class MainActivity:ComponentActivity(){
  drawPath(land,Color(0xFF527B50));drawPath(land,Color(0xFFD5B36A),style=Stroke(4f))
  if(travelling){val route=travelRoutePath(w,h,current,selected);drawPath(route,Color(0xFFFFD879),style=Stroke(width=5f));drawPath(route,Color(0xFFFFF1C9),style=Stroke(width=1.5f))}
  cities.forEach{c->val p=Offset(w*c.x,h*c.y);drawCircle(if(c==selected)Color(0xFFFFE7A0) else Color(0xFFD8B66A),if(c==selected)17f else 11f,p);drawCircle(Color(0xFF1B302D),if(c==selected)12f else 7f,p)}
- if(travelling){val pos=travelPosition(current.x,current.y,selected.x,selected.y,progress);val p=Offset(w*pos.first,h*pos.second);if(vehicleForTravel(vehicle)=="သင်္ဘော"){drawPath(Path().apply{moveTo(p.x-18f,p.y);lineTo(p.x+18f,p.y);lineTo(p.x+10f,p.y+13f);lineTo(p.x-10f,p.y+13f);close()},Color(0xFF8B4B2C));drawLine(Color.White,Offset(p.x,p.y-20f),Offset(p.x,p.y-2f),3f);drawPath(Path().apply{moveTo(p.x+2f,p.y-19f);lineTo(p.x+17f,p.y-6f);lineTo(p.x+2f,p.y-6f);close()},Color(0xFFFFE5A0)) }else{rotate(degrees=travelHeading(current,selected),pivot=p){
+ if(travelling){val pos=routePosition(current,selected,progress);val p=Offset(w*pos.first,h*pos.second);if(vehicleForTravel(vehicle)=="သင်္ဘော"){drawPath(Path().apply{moveTo(p.x-18f,p.y);lineTo(p.x+18f,p.y);lineTo(p.x+10f,p.y+13f);lineTo(p.x-10f,p.y+13f);close()},Color(0xFF8B4B2C));drawLine(Color.White,Offset(p.x,p.y-20f),Offset(p.x,p.y-2f),3f);drawPath(Path().apply{moveTo(p.x+2f,p.y-19f);lineTo(p.x+17f,p.y-6f);lineTo(p.x+2f,p.y-6f);close()},Color(0xFFFFE5A0)) }else{rotate(degrees=travelHeading(current,selected),pivot=p){
  drawRoundRect(Color(0xFFB65E32),topLeft=Offset(p.x-18f,p.y-10f),size=androidx.compose.ui.geometry.Size(36f,20f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(5f))
  drawRoundRect(Color(0xFFEDC58A),topLeft=Offset(p.x-7f,p.y-7f),size=androidx.compose.ui.geometry.Size(14f,14f),cornerRadius=androidx.compose.ui.geometry.CornerRadius(3f))
  drawCircle(Color(0xFF242424),5f,Offset(p.x-11f,p.y+10f));drawCircle(Color(0xFF242424),5f,Offset(p.x+11f,p.y+10f))
@@ -171,7 +171,7 @@ class MainActivity:ComponentActivity(){
  Text("လက်ရှိမြို့ · "+current.name,color=Color.White,fontSize=12.sp)
   Text("ကုန်လက်ကျန် · $inventory · Mission "+if(missionDone)"ပြီး" else "မပြီးသေး",color=Color(0xFFFFE8B0),fontSize=12.sp)
  Button(onClick={if(selected!=current&&cash>=5000){cash-=5000;progress=0f;travelling=true}},enabled=selected!=current&&!travelling){Text("သွားမည် · ခရီးစတင်ရန်")}
- OutlinedButton(onClick={screen="city"}){Text("မြို့ထဲဝင်ရန်")};OutlinedButton(onClick={screen="market"}){Text("ဈေး")};OutlinedButton(onClick={screen="bank"}){Text("ဘဏ်")};OutlinedButton(onClick={screen="depot"}){Text("ယာဉ်စခန်း")}
+ OutlinedButton(onClick={selected=current;screen="city"}){Text("လက်ရှိမြို့ထဲဝင်ရန်")};OutlinedButton(onClick={screen="market"}){Text("ဈေး")};OutlinedButton(onClick={screen="bank"}){Text("ဘဏ်")};OutlinedButton(onClick={screen="depot"}){Text("ယာဉ်စခန်း")}
  OutlinedButton(onClick={screen="menu"}){Text("မီနူး")}
  }}
  "city"->NativeCityScene(current,{screen="dialogue"},{screen="market"},{screen="depot"},{screen="map"})
@@ -200,24 +200,37 @@ class MainActivity:ComponentActivity(){
  }
 }
 
-internal fun travelPosition(fromX:Float,fromY:Float,toX:Float,toY:Float,t:Float):Pair<Float,Float>{
- val p=t.coerceIn(0f,1f);val dx=toX-fromX;val dy=toY-fromY
- val bend=if(dx>=0f) .10f else -.10f
- val cx=(fromX+toX)/2f-dy*bend;val cy=(fromY+toY)/2f+dx*bend
- val u=1f-p
- return Pair(u*u*fromX+2f*u*p*cx+p*p*toX,u*u*fromY+2f*u*p*cy+p*p*toY)
+private fun routeCurveBias(from:City,to:City):Float {
+ val key=from.name+"-"+to.name
+ return when(key) {
+  "Yangon-Mandalay","Mandalay-Yangon" -> .16f
+  "Yangon-Taunggyi","Taunggyi-Yangon" -> -.12f
+  "Yangon-Mawlamyine","Mawlamyine-Yangon" -> .18f
+  "Yangon-Dawei","Dawei-Yangon" -> .20f
+  "Yangon-Sittwe","Sittwe-Yangon" -> -.22f
+  "Mandalay-Bagan","Bagan-Mandalay" -> -.10f
+  "Mandalay-Taunggyi","Taunggyi-Mandalay" -> .13f
+  "Taunggyi-Inle","Inle-Taunggyi" -> .08f
+  else -> if(from.x <= to.x) .12f else -.12f
+ }
 }
-internal fun travelRoutePath(width:Float,height:Float,from:City,to:City):Path{
- val p=Path();val start=Offset(width*from.x,height*from.y);val end=Offset(width*to.x,height*to.y)
- val dx=end.x-start.x;val dy=end.y-start.y;val bend=if(dx>=0f).10f else -.10f
- val control=Offset((start.x+end.x)/2f-dy*bend,(start.y+end.y)/2f+dx*bend)
- p.moveTo(start.x,start.y);p.quadraticTo(control.x,control.y,end.x,end.y);return p
+internal fun routePosition(from:City,to:City,t:Float):Pair<Float,Float> {
+ val p=t.coerceIn(0f,1f);val dx=to.x-from.x;val dy=to.y-from.y;val bend=routeCurveBias(from,to)
+ val cx=(from.x+to.x)/2f-dy*bend;val cy=(from.y+to.y)/2f+dx*bend;val u=1f-p
+ return (u*u*from.x+2f*u*p*cx+p*p*to.x) to (u*u*from.y+2f*u*p*cy+p*p*to.y)
 }
-internal fun travelHeading(from:City,to:City):Float{
- return Math.toDegrees(kotlin.math.atan2((to.y-from.y).toDouble(),(to.x-from.x).toDouble())).toFloat()
+internal fun travelRoutePath(width:Float,height:Float,from:City,to:City):Path {
+ val dx=to.x-from.x;val dy=to.y-from.y;val bend=routeCurveBias(from,to)
+ val control=Offset(width*((from.x+to.x)/2f-dy*bend),height*((from.y+to.y)/2f+dx*bend))
+ return Path().apply { moveTo(width*from.x,height*from.y);quadraticTo(control.x,control.y,width*to.x,height*to.y) }
 }
-private fun vehicleForTravel(vehicle:String)=if(vehicle.contains("သင်္ဘော"))"သင်္ဘော" else "ကား"
-
+internal fun travelHeading(from:City,to:City):Float = Math.toDegrees(kotlin.math.atan2((to.y-from.y).toDouble(),(to.x-from.x).toDouble())).toFloat()
+internal fun travelDurationMillis(from:City,to:City):Long {
+ val dx=(to.x-from.x)*1000f;val dy=(to.y-from.y)*1000f;val distance=kotlin.math.sqrt(dx*dx+dy*dy)
+ val key=from.name+"-"+to.name
+ val factor=when(key) { "Yangon-Taunggyi","Taunggyi-Yangon","Yangon-Mandalay","Mandalay-Yangon" -> 1.25f; "Yangon-Dawei","Dawei-Yangon","Yangon-Sittwe","Sittwe-Yangon" -> 1.45f; "Mandalay-Bagan","Bagan-Mandalay","Taunggyi-Inle","Inle-Taunggyi" -> .85f; else -> 1f }
+ return (2200L+(distance*4.2f*factor).toLong()).coerceIn(4500L,12000L)
+}
 internal fun npcFor(city:String)=when(city){"Yangon"->"မေသဇင်";"Mandalay"->"ကိုသီဟ";"Bagan"->"ဒေါ်ခင်လှ";"Taunggyi"->"စိုင်းထွန်း";"Mawlamyine"->"မင်းသက်";"Dawei"->"မေဖြိုး";"Sittwe"->"ဦးအောင်";else->"နန်းဝါ"}
 private fun npcLine(city:String)=when(city){"Yangon"->"ဆိပ်ကမ်းကနေ အထည်နဲ့ ဆန်ကုန်သွယ်မှုက အကျိုးအမြတ်ကောင်းပါတယ်။";"Mandalay"->"ပိုးထည်နဲ့ လက်မှုပစ္စည်းတွေကို မြို့အနှံ့ တင်ပို့နိုင်ပါတယ်။";"Bagan"->"ယွန်းထည်နဲ့ ဒေသထွက်လက်မှုပစ္စည်းတွေကို စုဆောင်းပါ။";"Taunggyi"->"လက်ဖက်နဲ့ ကော်ဖီဟာ ဒီဒေသရဲ့ အဓိကကုန်ပစ္စည်းပါ။";"Mawlamyine"->"ရော်ဘာနဲ့ ပင်လယ်စာတွေကို ဈေးကောင်းရချိန် ရောင်းပါ။";"Dawei"->"သီဟိုဠ်စေ့နဲ့ ငါးလုပ်ငန်းကုန်တွေကို စမ်းသပ်ပါ။";"Sittwe"->"ဆန်နဲ့ ရေထွက်ကုန်တွေကို ကမ်းရိုးတန်းတစ်လျှောက် ရောင်းဝယ်ပါ။";else->"အင်းလေးဒေသထွက် ခရမ်းချဉ်သီးနဲ့ လက်မှုပစ္စည်းတွေကို ကုန်သွယ်ပါ။"}
 internal fun missionFor(city:String)=when(city){"Yangon"->"အထည် ၁ ထုပ် ဝယ်ယူရန်";"Mandalay"->"ပိုးထည် ၁ ထုပ် ရောင်းချရန်";"Bagan"->"ယွန်းထည် ကုန်သွယ်ရန်";"Taunggyi"->"လက်ဖက်ကုန် ဝယ်ယူရန်";"Mawlamyine"->"ရော်ဘာ ကုန်သွယ်ရန်";"Dawei"->"သီဟိုဠ်စေ့ ဝယ်ယူရန်";"Sittwe"->"ဆန် ကုန်သွယ်ရန်";else->"ဒေသထွက်ကုန် ဝယ်ယူရန်"}
