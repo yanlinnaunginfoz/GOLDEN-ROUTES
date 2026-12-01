@@ -25,7 +25,7 @@ import kotlin.math.hypot
 private data class City(val name:String,val x:Float,val y:Float,val goods:String)
 private val cities = listOf(
  City("Yangon",.37f,.78f,"Port • Textiles"), City("Mandalay",.55f,.35f,"Silk • Handicrafts"),
- City("Bagan",.39f,.48f,"Lacquerware • Crafts"), City("Pathein",.22f,.70f,"Rice • Umbrellas"),
+ City("Bagan",.39f,.48f,"Lacquerware • Crafts"),
  City("Taunggyi",.73f,.47f,"Tea • Coffee"), City("Mawlamyine",.63f,.88f,"Seafood • Rubber"),
  City("Dawei",.55f,.94f,"Cashew • Fishery"), City("Sittwe",.15f,.51f,"Rice • Marine trade"),
  City("Inle",.77f,.55f,"Tomato • Handicrafts")
