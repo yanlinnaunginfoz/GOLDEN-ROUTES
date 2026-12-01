@@ -131,10 +131,18 @@ class MyanmarMapScene extends Phaser.Scene {
     }
     const sx = width * origin.x, sy = height * origin.y, ex = width * destination.x, ey = height * destination.y;
     const cx = (sx + ex) / 2 + (ey - sy) * 0.18, cy = (sy + ey) / 2 - (ex - sx) * 0.18;
-    this.routeGraphics.lineStyle(7, 0x2c2112, 0.6);
-    this.routeGraphics.beginPath(); this.routeGraphics.moveTo(sx, sy); this.routeGraphics.quadraticBezierTo(cx, cy, ex, ey); this.routeGraphics.strokePath();
-    this.routeGraphics.lineStyle(3, 0xf0cb72, 1);
-    this.routeGraphics.beginPath(); this.routeGraphics.moveTo(sx, sy); this.routeGraphics.quadraticBezierTo(cx, cy, ex, ey); this.routeGraphics.strokePath();
+    const drawCurve = (lineWidth: number, color: number, alpha: number) => {
+      this.routeGraphics!.lineStyle(lineWidth, color, alpha);
+      this.routeGraphics!.beginPath();
+      this.routeGraphics!.moveTo(sx, sy);
+      for (let step = 1; step <= 32; step++) {
+        const t = step / 32, inv = 1 - t;
+        this.routeGraphics!.lineTo(inv * inv * sx + 2 * inv * t * cx + t * t * ex, inv * inv * sy + 2 * inv * t * cy + t * t * ey);
+      }
+      this.routeGraphics!.strokePath();
+    };
+    drawCurve(7, 0x2c2112, 0.6);
+    drawCurve(3, 0xf0cb72, 1);
     const t = Phaser.Math.Clamp(route.progress, 0, 1), inv = 1 - t;
     const x = inv * inv * sx + 2 * inv * t * cx + t * t * ex;
     const y = inv * inv * sy + 2 * inv * t * cy + t * t * ey;
